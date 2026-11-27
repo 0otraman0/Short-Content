@@ -4,6 +4,7 @@ Same style as routers/gemini_router.py: APIRouter + HTTPException
 with friendly Vietnamese messages, no business logic here.
 """
 
+from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -18,11 +19,18 @@ class TopicCreate(BaseModel):
     source: str = ""
 
 
+class TopicGenerateRequest(BaseModel):
+    count: int = 10
+    exclude_hooks: List[str] = Field(default_factory=list)
+
+
 @router.post("/generate")
-async def api_generate_topic(count: int = 10):
-    """Ask Gemini for new topics not in the bank (AI-suggested, unverified)."""
+async def api_generate_topic(payload: Optional[TopicGenerateRequest] = None, count: int = 10):
+    """Ask Gemini for new topics not in the bank, avoiding recent or provided hooks."""
+    target_count = payload.count if payload else count
+    exclude = payload.exclude_hooks if payload else []
     try:
-        topics = await TopicService.generate_topics(count=count)
+        topics = await TopicService.generate_topics(count=target_count, exclude_hooks=exclude)
         return {
             "success": True,
             "topics": topics,

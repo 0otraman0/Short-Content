@@ -22,6 +22,7 @@
   const sourceInput = document.getElementById("new-topic-source");
   const saveBtn = document.getElementById("btn-save-new-topic");
   const statusEl = document.getElementById("new-topic-status");
+  const sessionGeneratedHooks = [];
   if (!modalEl || !listEl || !openBtn) return; // Modal HTML not added yet: do nothing.
 
   function openModal() {
@@ -196,20 +197,29 @@
   async function generateTopic() {
     genBtn.disabled = true;
     genBtn.textContent = "⏳ Đang tạo 10 chủ đề...";
-    topicsStatus.textContent = "Đang nhờ AI nghĩ 10 chủ đề mới độc đáo...";
-    aiSlot.innerHTML = "<p class='empty-hint' style='text-align:center;padding:12px;'>⏳ Đang kết nối Gemini để tạo 10 chủ đề độc đáo...</p>";
+    topicsStatus.textContent = "Đang nhờ AI nghĩ 10 chủ đề mới độc đáo, không trùng lặp...";
+    aiSlot.innerHTML = "<p class='empty-hint' style='text-align:center;padding:12px;'>⏳ Đang kết nối Gemini để tạo 10 chủ đề mới độc đáo...</p>";
     try {
-      const res = await fetch("/api/topics/generate?count=10", { method: "POST" });
+      const res = await fetch("/api/topics/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 10, exclude_hooks: sessionGeneratedHooks }),
+      });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error((data && data.detail) || "Không tạo được chủ đề.");
       const topics = data.topics || (data.topic ? [data.topic] : []);
+      topics.forEach(function (t) {
+        if (t.hook && !sessionGeneratedHooks.includes(t.hook)) {
+          sessionGeneratedHooks.push(t.hook);
+        }
+      });
       renderAiTopics(topics);
-      topicsStatus.textContent = "Đã tạo thành công " + topics.length + " chủ đề mới!";
+      topicsStatus.textContent = "Đã tạo thành công " + topics.length + " chủ đề mới ngẫu nhiên!";
     } catch (e) {
       topicsStatus.textContent = "Lỗi: " + e.message;
     } finally {
       genBtn.disabled = false;
-      genBtn.textContent = "🔄 Tạo lại 10 chủ đề";
+      genBtn.textContent = "🔄 Tạo 10 chủ đề khác";
     }
   }
 

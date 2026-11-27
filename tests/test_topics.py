@@ -168,6 +168,31 @@ class TestGenerateTopicAI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(topics[0]["hook"], "Unique Hook 1")
         self.assertEqual(topics[9]["hook"], "Unique Hook 10")
 
+    async def test_consecutive_generations_exclude_previous_hooks(self):
+        batch1 = json.dumps([
+            {"hook": f"Batch1 Hook {i}", "fact": f"Fact {i}", "source": "NASA"}
+            for i in range(1, 11)
+        ])
+        stub1 = AsyncMock(return_value=batch1)
+        res1 = await generate_topics(count=10, path=self.path, _generate_text=stub1)
+        self.assertEqual(len(res1), 10)
+
+        mixed_batch = json.dumps([
+            {"hook": "Batch1 Hook 1", "fact": "Old fact", "source": "NASA"},
+            {"hook": "Batch2 Hook 1", "fact": "New fact 1", "source": "Nature"},
+            {"hook": "Batch2 Hook 2", "fact": "New fact 2", "source": "Nature"},
+        ])
+        stub2 = AsyncMock(return_value=mixed_batch)
+        res2 = await generate_topics(
+            count=2,
+            path=self.path,
+            exclude_hooks=[t["hook"] for t in res1],
+            _generate_text=stub2,
+        )
+        hooks2 = [t["hook"] for t in res2]
+        self.assertNotIn("Batch1 Hook 1", hooks2)
+        self.assertEqual(hooks2, ["Batch2 Hook 1", "Batch2 Hook 2"])
+
 
 class TestTopicsIntegrationAndCaching(unittest.TestCase):
     def test_cache_busting_and_no_cache_headers(self):

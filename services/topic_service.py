@@ -20,6 +20,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_TOPICS_PATH = BASE_DIR / "data" / "topics.json"
 
 REQUIRED_FIELDS = ("id", "hook", "fact", "source", "status")
+_RECENT_AI_HOOKS = set()
+
+FACT_DOMAINS = [
+    "deep sea mysteries, abyssal creatures, and ocean trench adaptations",
+    "astronomy, exoplanets, strange asteroids, and stellar phenomena",
+    "ancient archaeology, forgotten civilizations, and lost engineering",
+    "quantum mechanics, exotic physics, and bizarre materials",
+    "neuroscience, memory illusions, and human physiological oddities",
+    "paleontology, prehistoric monsters, and evolution anomalies",
+    "bizarre botany, carnivorous flora, and subterranean fungal networks",
+    "animal superpowers, extreme venom, and collective insect intelligence",
+    "geology, subterranean crystals, extreme volcanism, and rare minerals",
+    "historical coincidences, bizarre expeditions, and historical oddities",
+    "atmospheric physics, upper-atmosphere lightning, and extreme meteorology",
+    "microbiology, extremophile organisms, and cellular biology wonders",
+]
 
 
 def load_topics(path: Optional[Path] = None) -> List[Dict]:
@@ -158,31 +174,48 @@ def parse_generated_topic(text: str) -> Dict:
 async def generate_topics(
     count: int = 10,
     path: Optional[Path] = None,
+    exclude_hooks: Optional[List[str]] = None,
     attempts: int = 3,
     _generate_text=None,
 ) -> List[Dict]:
-    """Ask Gemini for `count` NEW topics not already in the bank.
+    """Ask Gemini for `count` NEW topics not already in the bank or recently suggested.
 
     Returns a list of {hook, fact, source, ai_generated: True}. The topics are NOT
     automatically saved to the bank — caller decides whether to save them.
     Raises RuntimeError when Gemini fails or only suggests duplicates after `attempts` tries.
     """
+    global _RECENT_AI_HOOKS
     if _generate_text is None:
         from services.gemini_service import generate_text as _generate_text
 
     existing = {t["hook"].strip().lower() for t in load_topics(path)}
-    avoid = "; ".join(sorted(existing)[:30]) if existing else "none"
+    existing.update(_RECENT_AI_HOOKS)
+    if exclude_hooks:
+        for h in exclude_hooks:
+            if h and str(h).strip():
+                existing.add(str(h).strip().lower())
+
+    chosen_domains = random.sample(FACT_DOMAINS, k=min(4, len(FACT_DOMAINS)))
+    domains_str = ", ".join(chosen_domains)
+    seed = random.randint(1000, 999999)
+
+    avoid_list = sorted(existing)
+    avoid = "; ".join(avoid_list[-40:] if len(avoid_list) > 40 else avoid_list) if avoid_list else "none"
+
     prompt = (
-        "You are a fact-checker for a YouTube Shorts channel about surprising science, history, and nature facts.\n"
-        f"Suggest {count} distinct, surprising, verified facts suitable for 60-second Shorts.\n"
-        f"They must NOT duplicate any of these already-used hooks: {avoid}.\n"
+        "You are a fact-checker for a YouTube Shorts channel about mind-blowing, verified facts.\n"
+        f"Suggest {count} FRESH, distinct, surprising, verified facts suitable for 60-second Shorts.\n"
+        f"Focus on diverse angles from these fields: {domains_str}.\n"
+        "AVOID overused trivia clichés (e.g. bananas radioactivity, Cleopatra closer to iPhone, honey never spoils, sharks older than trees).\n"
+        f"They must NOT duplicate any of these already-covered hooks: {avoid}.\n"
+        f"Randomization seed: {seed}.\n"
         "Reply with a JSON ARRAY ONLY (no other text, no markdown outside JSON):\n"
         "[\n"
         '  {"hook": "One short surprising sentence, under 15 words.", '
         '"fact": "One or two sentences explaining the fact with the key number or date.", '
-        '"source": "Name of a trustworthy source, e.g. NASA, Nature, Smithsonian Magazine, Britannica."}\n'
+        '"source": "Name of a trustworthy source, e.g. NASA, Nature, Science, Britannica, Smithsonian."}\n'
         "]\n"
-        "Rules: only facts you are confident about; each topic must be distinct. "
+        "Rules: only facts you are confident about; each of the 10 topics must cover a different subject. "
         "Write in English. Never invent numbers, dates, or names."
     )
     last_error = None
@@ -206,7 +239,16 @@ async def generate_topics(
                 unique_batch.append(t)
 
         if unique_batch:
-            return unique_batch[:count]
+            chosen = unique_batch[:count]
+            for t in chosen:
+                _RECENT_AI_HOOKS.add(t["hook"].strip().lower())
+            if len(_RECENT_AI_HOOKS) > 200:
+                # Keep size bounded
+                excess = len(_RECENT_AI_HOOKS) - 100
+                for _ in range(excess):
+                    _RECENT_AI_HOOKS.pop()
+            return chosen
+
         last_error = ValueError("Gemini chỉ gợi ý các chủ đề đã có trong ngân hàng.")
 
     raise RuntimeError(f"Không tạo được danh sách chủ đề mới: {last_error}")
@@ -279,8 +321,8 @@ class TopicService:
         return await generate_topic()
 
     @staticmethod
-    async def generate_topics(count: int = 10) -> List[Dict]:
-        return await generate_topics(count=count)
+    async def generate_topics(count: int = 10, exclude_hooks: Optional[List[str]] = None) -> List[Dict]:
+        return await generate_topics(count=count, exclude_hooks=exclude_hooks)
 
     @staticmethod
     def mark_used(topic_id: str, used: bool = True) -> Dict:

@@ -137,6 +137,9 @@ All finished tasks and notable updates are logged here.
 ## [2026-11-23] - Configuration
 - **Config**: Updated Gemini AI model in `config.yaml` to `gemini-3.1-flash-lite` and appended architectural decision D8 in `DECISIONS.md`.
 
+## [2026-11-27] - Non-Repeating AI Topic Randomization
+- **Fix**: Resolved AI topic repetition on subsequent clicks. Added `FACT_DOMAINS` diversity pool and dynamic randomization seed in `services/topic_service.py`, tracking `_RECENT_AI_HOOKS` and supporting `exclude_hooks`. Updated `routers/topics_router.py` to accept `TopicGenerateRequest` with `exclude_hooks`. Updated `static/topics.js` to track `sessionGeneratedHooks` across clicks and pass to API, and bumped `topics.js?v=22` in `static/index.html`. Added reproducer test `test_consecutive_generations_exclude_previous_hooks` in `tests/test_topics.py` (16/16 pass).
+
 ## [2026-11-27] - Fix Stale Browser Cache on 10-Topic Generation
 - **Fix**: Prevented stale browser cache from loading legacy single-topic `topics.js`. Added `no-cache, no-store, must-revalidate` HTTP headers on `GET /` in `main.py`, added meta no-cache tags and bumped `topics.js?v=21` in `static/index.html`. Cleared `aiSlot` immediately with loading placeholder upon generating. Added reproducer test `test_cache_busting_and_no_cache_headers` in `tests/test_topics.py` (15/15 pass).
 
