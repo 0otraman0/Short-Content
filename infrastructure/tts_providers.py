@@ -213,6 +213,16 @@ class KokoroTTSProvider(TTSProvider):
     def _get_kokoro_instance(self):
         if self._kokoro is None:
             if not self.model_path.exists() or not self.voices_path.exists():
+                cfg = get_config()
+                tts_cfg = cfg.get("tts", {}).get("kokoro", {})
+                default_m = BASE_DIR / tts_cfg.get("model_path", "assets/kokoro/kokoro-v0_19.onnx")
+                default_v = BASE_DIR / tts_cfg.get("voices_path", "assets/kokoro/voices.json")
+                if self.model_path == default_m and self.voices_path == default_v:
+                    try:
+                        ensure_kokoro_models(self.model_path, self.voices_path)
+                    except Exception:
+                        pass
+            if not self.model_path.exists() or not self.voices_path.exists():
                 raise FileNotFoundError(
                     f"Kokoro model files not found. Expected model at '{self.model_path}' "
                     f"and voices at '{self.voices_path}'."

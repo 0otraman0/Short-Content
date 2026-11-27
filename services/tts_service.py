@@ -71,7 +71,15 @@ async def synthesize_narration_with_info(
     output_path = Path(output_path)
     cfg = get_config()
     chosen_voice = voice or get_locked_voice()
-    active_provider = provider or get_tts_provider()
+    if provider is None:
+        if chosen_voice.startswith("am_") or chosen_voice.startswith("bm_"):
+            active_provider = get_tts_provider("kokoro")
+        elif "Neural" in chosen_voice:
+            active_provider = get_tts_provider("edge-tts")
+        else:
+            active_provider = get_tts_provider()
+    else:
+        active_provider = provider
     fallback_provider_name = cfg.get("tts", {}).get("fallback_provider", "kokoro")
 
     segments = parse_script(script, preset_name=preset_name)

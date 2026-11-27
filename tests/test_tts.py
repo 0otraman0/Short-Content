@@ -251,5 +251,35 @@ class TestTTSEngine(unittest.TestCase):
             self.assertEqual(res2.status_code, 200)
             self.assertEqual(res2.json().get("provider"), "edge-tts")
 
+    def test_preview_kokoro_voice_routing(self):
+        """Reproduce and verify bug: preview with Kokoro voice (e.g. am_adam) must route to KokoroTTSProvider, not EdgeTTS."""
+        from fastapi.testclient import TestClient
+        from main import app
+
+        client = TestClient(app)
+        async def mock_kokoro_synth(text, output_file, voice, rate="+0%", pitch="+0Hz", volume="+0%"):
+            import subprocess
+            cmd = [
+                "ffmpeg", "-y",
+                "-f", "lavfi",
+                "-i", "sine=frequency=440:duration=0.5",
+                "-c:a", "libmp3lame",
+                "-b:a", "192k",
+                str(output_file),
+            ]
+            subprocess.run(cmd, check=True, capture_output=True)
+            return Path(output_file)
+
+        with patch.object(KokoroTTSProvider, "synthesize_segment", side_effect=mock_kokoro_synth) as mock_k:
+            res = client.post("/api/tts/preview", json={
+                "text": "Greenland sharks live for over four hundred years.",
+                "voice": "am_adam",
+                "preset": "mystery"
+            })
+            self.assertEqual(res.status_code, 200, f"Preview failed: {res.text}")
+            data = res.json()
+            self.assertTrue(data.get("success"))
+            self.assertTrue(mock_k.called)
+
 if __name__ == "__main__":
     unittest.main()

@@ -502,3 +502,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: `python -m unittest discover tests` -> all 90/90 tests pass with zero regression.
+
+### T17.5: Fix Voice Preview Routing for Kokoro Voices
+- **Goal**: Fix audition preview for Kokoro voices failing with `Invalid voice 'am_adam'` due to missing provider in preview request and defaulting to EdgeTTS.
+- **Files**: `services/tts_service.py`, `routers/tts_router.py`, `static/app.js`, `infrastructure/tts_providers.py`, `tests/test_tts.py`
+- **Requirements**: R2.13
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `test_preview_kokoro_voice_routing` in `tests/test_tts.py` and full test suite (91/91 passing).

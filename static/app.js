@@ -897,6 +897,7 @@ function renderFilteredVoices() {
                     body: JSON.stringify({
                         text: sampleText,
                         voice: v.id,
+                        provider: v.provider,
                         preset: 'mystery'
                     })
                 });

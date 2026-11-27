@@ -44,6 +44,7 @@ class TTSPreviewRequest(BaseModel):
     text: str
     preset: Optional[str] = "mystery"
     voice: Optional[str] = None
+    provider: Optional[str] = None
     scope: Optional[str] = "paragraph"
     enhancements: Optional[Dict[str, bool]] = None
 
@@ -54,6 +55,7 @@ class ParagraphTakeRequest(BaseModel):
     text: str
     preset: Optional[str] = "mystery"
     voice: Optional[str] = None
+    provider: Optional[str] = None
     enhancements: Optional[Dict[str, bool]] = None
 
 
@@ -162,11 +164,13 @@ async def preview_tts(payload: TTSPreviewRequest):
 
     try:
         enhancements = payload.enhancements if payload.enhancements is not None else get_audio_enhancements()
+        selected_provider = get_tts_provider(payload.provider) if payload.provider else None
         _, duration = await synthesize_narration(
             script=text,
             output_path=output_file,
             preset_name=payload.preset or "mystery",
             voice=payload.voice or get_locked_voice(),
+            provider=selected_provider,
             enhancements=enhancements,
         )
         return {
@@ -215,11 +219,13 @@ async def create_paragraph_take(payload: ParagraphTakeRequest):
     take_file = takes_dir / f"{take_id}.mp3"
 
     try:
+        take_provider = get_tts_provider(payload.provider) if payload.provider else None
         _, duration = await synthesize_narration(
             script=clean_text,
             output_path=take_file,
             preset_name=payload.preset or "mystery",
             voice=payload.voice or get_locked_voice(),
+            provider=take_provider,
             enhancements=payload.enhancements,
         )
     except Exception as e:

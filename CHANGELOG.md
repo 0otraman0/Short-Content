@@ -2,6 +2,16 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-27] - Bug Fix: Kokoro Voice Preview Routing
+- **T17.5**: Fixed Kokoro voice preview error (`Invalid voice 'am_adam'`).
+  - **Cause**: Audition preview button in `#voice-modal` sent `POST /api/tts/preview` without specifying `provider`. `TTSPreviewRequest` lacked a `provider` field, and `synthesize_narration` defaulted to the configured provider (`edge-tts`). EdgeTTS threw `Invalid voice 'am_adam'` which wasn't treated as a network error, raising a 500 alert to the user.
+  - **Fix**:
+    1. In `services/tts_service.py`: Auto-infer provider from voice prefix if not explicitly passed (`am_*` and `bm_*` route to `kokoro`, `*Neural` routes to `edge-tts`).
+    2. In `routers/tts_router.py`: Added `provider` to `TTSPreviewRequest` and `ParagraphTakeRequest`, passing `get_tts_provider(payload.provider)` to `synthesize_narration`.
+    3. In `static/app.js`: Send `provider: v.provider` in the audition preview request payload.
+    4. In `infrastructure/tts_providers.py`: Auto-download default Kokoro model assets if missing upon instantiation.
+    5. In `tests/test_tts.py`: Added `test_preview_kokoro_voice_routing` reproducing and verifying the fix. All 91/91 tests in test suite pass.
+
 ## [2026-11-26] - Phase 16
 - **T16.1**: Added Chatterbox as a third TTS provider in `infrastructure/tts_providers.py` (new `ChatterboxTTSProvider`, wired into `get_tts_provider()` so `tts.provider: chatterbox` selects it). It is the provider for emotion: `exaggeration` and `cfg_weight` from `config.yaml` control how dramatic the delivery is, the model is loaded once and cached, and generation runs in a worker thread so the event loop stays free. Chatterbox has no named voices and no native rate/pitch controls — the locked Edge voice is ignored; rate is applied with ffmpeg atempo, volume with ffmpeg volume, and pitch is ignored (documented in the class docstring). A short `.wav` given as `audio_prompt_path` clones a voice; the default Chatterbox voice is female-sounding, so a male narrator needs a male clip. Missing-package and missing-prompt errors are clear RuntimeError/FileNotFoundError messages telling the user to run `pip install -r requirements.txt` or switch back to `edge-tts`. Verified with the new tests in `tests/test_chatterbox_provider.py`. Test passed.
 - **T16.2**: Added the `tts.chatterbox` section to `config.yaml` (exaggeration 0.7, cfg_weight 0.3, device auto, empty audio_prompt_path) with comments explaining the switch and the voice-cloning tip, and added `chatterbox-tts>=0.1.0` to `requirements.txt`. The default provider stays `edge-tts` so nothing breaks on pull; switching is one line (`provider: chatterbox`) after installing requirements. Verified with the new tests in `tests/test_chatterbox_provider.py`. Test passed.
