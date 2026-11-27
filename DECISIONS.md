@@ -52,3 +52,11 @@
 ## D13. Topic Suggestion Feature via Local Pre-Verified JSON Bank
 - **Choice**: Implement topic suggestions using a local JSON bank (`data/topics.json`) containing 10 pre-verified scientific facts (ids 07–16) with hook, fact, and source citations, tracking usage state (`unused`/`used`), without calling Gemini or Reddit RSS.
 - **Reason**: Reddit disabled RSS on 2026-11-13 making external feeds unreliable. A local JSON bank operates 100% offline with zero latency, zero API costs, zero hallucination of fake facts, and persists used status locally so creators never get duplicate suggestions.
+
+## D14. Batch 10-Topic AI Generation with Non-Repeating Randomization
+- **Choice**: Generate 10 distinct topics in a single Gemini API call via structured JSON arrays across diverse domains (deep sea, astrophysics, ancient history, quantum mechanics, extreme geology, biology) with a dynamic randomization seed and tracking recently generated hooks (`_RECENT_AI_HOOKS` + client `exclude_hooks`).
+- **Reason**: Provides high variety, eliminates repetitive clichés (bananas, Cleopatra, etc.), and saves user time by presenting a curated batch of 10 ready-to-use hooks and facts without duplicates across consecutive clicks.
+
+## D15. Multi-Provider Voice Architecture (Edge-TTS & Kokoro Offline)
+- **Choice**: Upgrade voice selection architecture so both online Microsoft Edge-TTS and offline Kokoro ONNX voices can be directly selected and locked as the primary channel voice. Enhanced `lock_voice()` to automatically infer and persist `tts.provider` alongside `tts.voice` in `config.yaml`, and added `ensure_kokoro_models()` to automatically fetch missing ONNX weights if needed.
+- **Reason**: Enables creators to use Kokoro's expressive offline AI voices directly as their primary voice, fulfilling user requests for natural local narration alongside Microsoft online voices.

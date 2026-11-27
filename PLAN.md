@@ -373,10 +373,14 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ### T17.2: API Endpoint Upgrade for Multi-Provider Voice Listing
 - **Goal**: Update `GET /api/tts/voices` in `routers/tts_router.py` to return voices from both Edge-TTS and Kokoro TTS, tagged with `provider: "edge-tts"` and `provider: "kokoro"`. Update `POST /api/tts/lock-voice` to receive and apply provider.
-- **Files**: `routers/tts_router.py`, `tests/test_tts_router.py`
+- **Files**: `routers/tts_router.py`, `tests/test_tts.py`
 - **Requirements**: R2.13
 - **Owner**: Builder
 - **Status**: todo
+- **Where I stopped**:
+  - What is done: T17.1 finished and committed (`8ed03e5`): Kokoro model auto-downloader `ensure_kokoro_models()` and provider-aware `lock_voice(voice_id, provider=None)` implemented in `infrastructure/tts_providers.py`. 11/11 tests pass in `test_tts.py`.
+  - What is left: T17.2 (expose both Edge and Kokoro voices via `GET /api/tts/voices` in `routers/tts_router.py`), T17.3 (UI tabs in `static/index.html` & `static/app.js`), T17.4 (full test suite verification).
+  - Exact next step: Edit `routers/tts_router.py` to query both `EdgeTTSProvider` and `KokoroTTSProvider` in `get_voices()`, tag each voice item with `provider`, and update `lock_voice` route to accept provider.
 - **How to test**: Unit test calling `GET /api/tts/voices` and asserting both Edge and Kokoro voices are returned in the response.
 
 ### T17.3: Voice Selection Modal UI with Microsoft & Kokoro Tabs
