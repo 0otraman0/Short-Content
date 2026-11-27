@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import AsyncMock, patch
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -185,6 +186,32 @@ class TestTTSEngine(unittest.TestCase):
         self.assertIn("reverb", enh)
         self.assertIn("loudnorm", enh)
         self.assertTrue(enh["loudnorm"])
+
+    def test_lock_voice_updates_provider(self):
+        tmp_cfg = self.test_dir / "config.yaml"
+        # Test Edge voice
+        self.assertTrue(lock_voice("en-US-GuyNeural", config_path=tmp_cfg))
+        data = yaml.safe_load(tmp_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(data["tts"]["voice"], "en-US-GuyNeural")
+        self.assertEqual(data["tts"]["provider"], "edge-tts")
+
+        # Test Kokoro voice auto-detection
+        self.assertTrue(lock_voice("am_adam", config_path=tmp_cfg))
+        data = yaml.safe_load(tmp_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(data["tts"]["voice"], "am_adam")
+        self.assertEqual(data["tts"]["provider"], "kokoro")
+
+        # Test British Kokoro voice auto-detection
+        self.assertTrue(lock_voice("bm_george", config_path=tmp_cfg))
+        data = yaml.safe_load(tmp_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(data["tts"]["voice"], "bm_george")
+        self.assertEqual(data["tts"]["provider"], "kokoro")
+
+        # Test explicit provider override
+        self.assertTrue(lock_voice("custom_voice", config_path=tmp_cfg, provider="edge-tts"))
+        data = yaml.safe_load(tmp_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(data["tts"]["voice"], "custom_voice")
+        self.assertEqual(data["tts"]["provider"], "edge-tts")
 
 if __name__ == "__main__":
     unittest.main()

@@ -46,8 +46,12 @@ def get_locked_voice(config_path: Optional[Path] = None) -> str:
     return "en-US-ChristopherNeural"
 
 
-def lock_voice(voice_id: str, config_path: Optional[Path] = None) -> bool:
-    """Lock a chosen English male voice into config.yaml permanently."""
+def lock_voice(
+    voice_id: str,
+    config_path: Optional[Path] = None,
+    provider: Optional[str] = None,
+) -> bool:
+    """Lock a chosen English male voice into config.yaml permanently, updating provider if specified or inferred."""
     cfg_file = config_path or get_config_path()
     try:
         cfg = {}
@@ -56,11 +60,46 @@ def lock_voice(voice_id: str, config_path: Optional[Path] = None) -> bool:
         if "tts" not in cfg:
             cfg["tts"] = {}
         cfg["tts"]["voice"] = voice_id
+
+        target_provider = provider
+        if not target_provider:
+            if str(voice_id).startswith("am_") or str(voice_id).startswith("bm_"):
+                target_provider = "kokoro"
+            else:
+                target_provider = "edge-tts"
+        cfg["tts"]["provider"] = target_provider
+
         cfg_file.write_text(yaml.dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
         return True
     except Exception as e:
         print(f"Error locking voice in config: {e}")
         return False
+
+
+KOKORO_MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/kokoro-v0_19.onnx"
+KOKORO_VOICES_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/voices.json"
+
+
+def ensure_kokoro_models(
+    model_path: Optional[Path] = None,
+    voices_path: Optional[Path] = None,
+) -> bool:
+    """Ensure Kokoro ONNX model and voices.json exist, downloading them if missing."""
+    cfg = get_config()
+    tts_cfg = cfg.get("tts", {}).get("kokoro", {})
+    m_path = model_path or (BASE_DIR / tts_cfg.get("model_path", "assets/kokoro/kokoro-v0_19.onnx"))
+    v_path = voices_path or (BASE_DIR / tts_cfg.get("voices_path", "assets/kokoro/voices.json"))
+    m_path.parent.mkdir(parents=True, exist_ok=True)
+    v_path.parent.mkdir(parents=True, exist_ok=True)
+
+    import urllib.request
+    if not v_path.exists():
+        print(f"[Kokoro] Downloading voices config to {v_path}...")
+        urllib.request.urlretrieve(KOKORO_VOICES_URL, str(v_path))
+    if not m_path.exists():
+        print(f"[Kokoro] Downloading ONNX model (~300MB) to {m_path} (this may take 1-2 minutes)...")
+        urllib.request.urlretrieve(KOKORO_MODEL_URL, str(m_path))
+    return m_path.exists() and v_path.exists()
 
 
 class TTSProvider(ABC):

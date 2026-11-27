@@ -358,3 +358,39 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: `python -m unittest discover -s tests -p "test_topics.py" -v` (14/14 tests pass). Verify endpoint `POST /api/topics/generate?count=10` returns array of 10 topics.
+
+---
+
+## Phase 17: Multi-Provider Voice Selection (Microsoft Edge & Kokoro Offline)
+
+### T17.1: Kokoro Model Auto-Downloader & Provider-Aware Voice Locking
+- **Goal**: Implement automatic downloading of Kokoro ONNX model weights (`kokoro-v0_19.onnx` and `voices.json`) into `assets/kokoro/` if missing when requested. Update `lock_voice(voice_id)` in `infrastructure/tts_providers.py` to auto-detect whether `voice_id` is an Edge-TTS voice or a Kokoro voice (or accept `provider`) and persist both `voice` and `provider` to `config.yaml`.
+- **Files**: `infrastructure/tts_providers.py`, `tests/test_tts.py`
+- **Requirements**: R2.13
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Unit test verifying `lock_voice` updates `tts.voice` and `tts.provider` correctly in `config.yaml` for both Edge and Kokoro voice IDs; verify model downloader helper url/path logic. All 11 tests in `tests/test_tts.py` pass.
+
+### T17.2: API Endpoint Upgrade for Multi-Provider Voice Listing
+- **Goal**: Update `GET /api/tts/voices` in `routers/tts_router.py` to return voices from both Edge-TTS and Kokoro TTS, tagged with `provider: "edge-tts"` and `provider: "kokoro"`. Update `POST /api/tts/lock-voice` to receive and apply provider.
+- **Files**: `routers/tts_router.py`, `tests/test_tts_router.py`
+- **Requirements**: R2.13
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: Unit test calling `GET /api/tts/voices` and asserting both Edge and Kokoro voices are returned in the response.
+
+### T17.3: Voice Selection Modal UI with Microsoft & Kokoro Tabs
+- **Goal**: Update `#voice-modal` in `static/index.html` and `static/app.js` with category tabs or sections ("Microsoft Online" vs "Kokoro Offline AI"), badges, and preview playback for Kokoro voices.
+- **Files**: `static/index.html`, `static/app.js`, `static/style.css`
+- **Requirements**: R2.13
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: Open `#voice-modal` in browser, verify both Microsoft and Kokoro tabs show respective voices, and locking a Kokoro voice updates `config.yaml`.
+
+### T17.4: Verification, Regression & Documentation
+- **Goal**: Run complete test suite, verify end-to-end Kokoro audition and synthesis, update documentation.
+- **Files**: `tests/`, `CHANGELOG.md`, `STATE.md`, `PLAN.md`
+- **Requirements**: R2.13
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `python -m unittest discover tests` -> all tests pass.

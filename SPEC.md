@@ -17,7 +17,7 @@ The user is a beginner who builds by "vibe coding". UI labels are in Vietnamese.
 - Backend: Python 3.11+, FastAPI.
 - Frontend: one simple HTML page with vanilla JS (no build step, no React). Clean modern dark theme.
 - Audio processing: FFmpeg for concatenating segmented TTS audio and EBU R128 loudness normalization (`loudnorm`).
-- TTS: `edge-tts` as the main provider behind a provider interface. Also an OFFLINE fallback provider using Kokoro TTS (open-source, free). Use ONE fixed male English voice, locked in `config.yaml`, never changed per video. On first run list available English male voices, let the user choose once, and save it.
+- TTS: Multi-provider architecture with `edge-tts` (Microsoft online) and `kokoro` (Kokoro ONNX offline AI). Use ONE fixed male English voice, locked in `config.yaml`, never changed per video. The user can select and lock either an Edge-TTS voice or a Kokoro TTS voice in the UI, and Kokoro also acts as offline fallback if Edge-TTS fails.
 - Subtitles: `faster-whisper` for word-level timestamps from the final narration audio, exported as clean standard `.srt` format (full phrases of about 5-8 words per line).
 - Gemini: official `google-genai` Python SDK. Model name lives in `config.yaml` (never hardcoded; the user fills in a currently available free model).
 - Storage: each project is a folder `projects/<id>/` with `project.json` (script, claims, settings), audio, subtitles (`subtitles.srt`), sources (`sources.txt`). No database.
@@ -45,6 +45,7 @@ The user is a beginner who builds by "vibe coding". UI labels are in Vietnamese.
 - R2.10 The markup parser must have simple automated tests.
 - R2.11 Paragraph multi-take regeneration: button "Tạo lại" on paragraphs, generating and keeping up to 4 takes to preview and pick from.
 - R2.12 Audio post-processing chain with on/off toggles: light compression, EQ for a male voice, de-esser, very light reverb, loudness normalization.
+- R2.13 Multi-provider Voice Selection: Modal chọn giọng đọc nam hiển thị cả giọng Microsoft Edge-TTS và giọng Kokoro TTS (11 giọng nam US/UK). Người dùng có thể nghe thử và chọn khóa bất kỳ giọng nào; hệ thống tự động lưu voice và đặt `provider: edge-tts` hoặc `provider: kokoro` trong `config.yaml`, tự động nạp/tải model Kokoro nếu chưa có.
 
 ### R3. Gemini writing assistant (side panel)
 Each button has a free-text "ghi chú cho AI" box.
