@@ -361,6 +361,114 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 14: Core Stability & P0 Defect Hardening
+
+### T14.1: Pacing Presets Config Resolution
+- **Goal**: Read presets from `config.yaml` by default in `services/pacing_service.py` (`mystery`, `hype`, `calm`) instead of falling back to in-code defaults.
+- **Files**: `services/pacing_service.py`, `tests/test_p0_fixes.py`
+- **Requirements**: R2.7
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_p0_fixes.py`
+
+### T14.2: Fact-Check Grounding, Pacing Tag Stripping & Exact Labeling
+- **Goal**: Strip all 10 pacing tags in `clean_pacing_tags()`, strictly validate label `"ĐÃ CHỨNG MINH"` vs `"CHƯA RÕ"`, and filter credible URLs in `services/factcheck_service.py`.
+- **Files**: `services/factcheck_service.py`, `tests/test_p0_fixes.py`
+- **Requirements**: R4.1, R4.2, R4.3
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_p0_fixes.py`
+
+### T14.3: Path Traversal & Identifier Sanitization
+- **Goal**: Implement shared `_sanitize_id()` across projects, export jobs, and paragraph takes to prevent path traversal vulnerabilities.
+- **Files**: `repositories/project_repository.py`, `routers/export_router.py`, `routers/tts_router.py`, `tests/test_p0_fixes.py`
+- **Requirements**: R6.2, R5.8
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_p0_fixes.py`
+
+### T14.4: Atomic Project JSON Persistence
+- **Goal**: Make `save_project()` atomic using `.tmp` file and `os.replace` under thread locking to avoid corrupted JSON during concurrent autosaves/exports.
+- **Files**: `repositories/project_repository.py`, `tests/test_p0_fixes.py`
+- **Requirements**: R1.5, R6.2
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_p0_fixes.py`
+
+### T14.5: Whisper Cached Model Reuse
+- **Goal**: Cache and reuse the `faster-whisper` model (`base.en`) across `transcribe_to_srt()` and `transcribe_and_build_ass()` instead of reloading twice per export.
+- **Files**: `infrastructure/whisper_adapter.py`, `tests/test_p0_fixes.py`
+- **Requirements**: R5.3
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_p0_fixes.py`
+
+### T14.6: Strict Network-Only Kokoro Fallback & Provider Attribution
+- **Goal**: Restrict Kokoro fallback exclusively to network-level errors via `_is_network_error()`, expose `fallback_used` and `used_provider` in `synthesize_narration_with_info()`.
+- **Files**: `services/tts_service.py`, `services/export_service.py`, `tests/test_p0_fixes.py`
+- **Requirements**: R5.7, R7.2
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_p0_fixes.py`
+
+---
+
+## Phase 15: UI Simplification, Layout Polish & Topic Modal Rebuild
+
+### T15.1: Top Action & Collapsible Layout Polish
+- **Goal**: Make sidebar (`#btn-toggle-sidebar`) and right assistant panel (`#btn-toggle-panel`) collapsible in `static/index.html` and `static/style.css` so editor gets maximum width. Enhance readability and responsive grid stacking.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `tests/test_ui_layout.py`
+- **Requirements**: R1.1, R7.1
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_ui_layout.py` (9/9 passed).
+
+### T15.2: Streamlined Pacing Toolbar with "+ Thêm nhịp" Toggle
+- **Goal**: Surface the 4 primary pacing tags (fast, slow, pause, emphasis) with a collapsible "+ Thêm nhịp" drawer for extended tags (whisper, deep, shock, urgent, solemn, loud). Fix bug where tag drawer inserted `[undefined]` tags.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `tests/test_ui_layout.py`
+- **Requirements**: R2.1-R2.6
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_ui_layout.py`
+
+### T15.3: Topic Selection Modal with "Dùng chủ đề" & Custom Topic Form
+- **Goal**: Rebuild topic selection as a dedicated modal `#topics-modal` triggered by "🎲 Chủ đề" on the editor toolbar. Add "Dùng chủ đề này" (injects hook+fact into editor), "✅ Đã dùng" tracking, and "＋ Tạo chủ đề mới" form backed by `POST /api/topics`.
+- **Files**: `static/index.html`, `static/topics.js`, `routers/topics_router.py`, `services/topic_service.py`, `tests/test_topics.py`
+- **Requirements**: R1.1, R2.13
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_topics.py`
+
+### T15.4: AI Topic Regeneration in Modal
+- **Goal**: Add "🔄 Tạo lại chủ đề" button in `#topics-modal` calling `POST /api/topics/generate` to request brand new topics with Gemini and preview with "Dùng chủ đề này" / "💾 Lưu vào ngân hàng".
+- **Files**: `static/index.html`, `static/topics.js`, `routers/topics_router.py`, `services/topic_service.py`, `tests/test_topics.py`
+- **Requirements**: R3.1
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_topics.py`
+
+---
+
+## Phase 16: Chatterbox TTS Provider (Expressive Local Emotion TTS)
+
+### T16.1: Chatterbox TTS Provider Implementation
+- **Goal**: Implement `ChatterboxTTSProvider` in `infrastructure/tts_providers.py` utilizing Chatterbox ONNX/PyTorch model with `exaggeration` and `cfg_weight` emotion tuning, and optional voice cloning via `audio_prompt_path`.
+- **Files**: `infrastructure/tts_providers.py`, `tests/test_chatterbox_provider.py`
+- **Requirements**: R2.6, R2.12
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_chatterbox_provider.py` (8/8 passed).
+
+### T16.2: Chatterbox Configuration & Dependency Setup
+- **Goal**: Add `tts.chatterbox` configuration block to `config.yaml` (`exaggeration: 0.7`, `cfg_weight: 0.3`, `device: auto`, `audio_prompt_path: ""`). Keep default provider as `edge-tts` to guarantee zero breakages on pull.
+- **Files**: `config.yaml`, `tests/test_chatterbox_provider.py`
+- **Requirements**: R7.2
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest tests/test_chatterbox_provider.py`
+
+---
+
 ## Phase 17: Multi-Provider Voice Selection (Microsoft Edge & Kokoro Offline)
 
 ### T17.1: Kokoro Model Auto-Downloader & Provider-Aware Voice Locking
