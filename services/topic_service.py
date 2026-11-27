@@ -88,48 +88,101 @@ def suggest_topics(count: int = 3, path: Optional[Path] = None) -> List[Dict]:
     return random.sample(unused, min(count, len(unused)))
 
 
-def parse_generated_topic(text: str) -> Dict:
-    """Parse Gemini's JSON reply into a topic dict. Raises ValueError on bad output."""
+def parse_generated_topics(text: str) -> List[Dict]:
+    """Parse Gemini's JSON reply (an array or list of topic objects) into topic dicts."""
     if not text or not str(text).strip():
         raise ValueError("AI không trả về nội dung.")
-    match = re.search(r"\{.*\}", str(text), re.DOTALL)
-    if not match:
-        raise ValueError("AI không trả về JSON.")
-    try:
-        data = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        raise ValueError("AI trả về JSON sai định dạng.")
-    hook = str(data.get("hook") or "").strip()
-    fact = str(data.get("fact") or "").strip()
-    source = str(data.get("source") or "").strip()
-    if not hook or not fact:
-        raise ValueError("AI trả về chủ đề thiếu hook hoặc fact.")
-    return {"hook": hook, "fact": fact, "source": source or "AI gợi ý — chưa kiểm chứng nguồn."}
+    raw_text = str(text).strip()
+    items = []
+
+    # 1. Try finding a JSON array [...]
+    match_arr = re.search(r"\[[\s\S]*\]", raw_text)
+    if match_arr:
+        try:
+            parsed = json.loads(match_arr.group(0))
+            if isinstance(parsed, list):
+                items = parsed
+        except json.JSONDecodeError:
+            pass
+
+    # 2. If array matching didn't yield items, match individual JSON objects {...}
+    if not items:
+        for m in re.finditer(r"\{[^{}]*\}", raw_text):
+            try:
+                obj = json.loads(m.group(0))
+                if isinstance(obj, dict) and obj.get("hook"):
+                    items.append(obj)
+            except json.JSONDecodeError:
+                continue
+
+    # 3. Fallback to single object { ... } if regex was multi-line
+    if not items:
+        single_match = re.search(r"\{[\s\S]*\}", raw_text)
+        if single_match:
+            try:
+                obj = json.loads(single_match.group(0))
+                if isinstance(obj, dict):
+                    items = [obj]
+            except json.JSONDecodeError:
+                pass
+
+    if not items:
+        raise ValueError("AI không trả về định dạng JSON hợp lệ.")
+
+    results = []
+    for data in items:
+        if not isinstance(data, dict):
+            continue
+        hook = str(data.get("hook") or "").strip()
+        fact = str(data.get("fact") or "").strip()
+        source = str(data.get("source") or "").strip()
+        if hook and fact:
+            results.append({
+                "hook": hook,
+                "fact": fact,
+                "source": source or "AI gợi ý — chưa kiểm chứng nguồn.",
+                "ai_generated": True,
+            })
+
+    if not results:
+        raise ValueError("AI trả về danh sách chủ đề nhưng thiếu hook hoặc fact.")
+    return results
 
 
-async def generate_topic(path: Optional[Path] = None, attempts: int = 3, _generate_text=None) -> Dict:
-    """Ask Gemini for one NEW topic not already in the bank.
+def parse_generated_topic(text: str) -> Dict:
+    """Parse Gemini's JSON reply into a single topic dict. Raises ValueError on bad output."""
+    topics = parse_generated_topics(text)
+    return topics[0]
 
-    Returns {hook, fact, source, ai_generated: True}. The topic is NOT saved
-    to the bank — the caller decides whether to save it. Raises RuntimeError
-    when Gemini fails or only suggests duplicates after `attempts` tries.
-    The lazy import keeps this module stdlib-only at import time; the
-    `_generate_text` parameter exists only so tests can inject a stub.
+
+async def generate_topics(
+    count: int = 10,
+    path: Optional[Path] = None,
+    attempts: int = 3,
+    _generate_text=None,
+) -> List[Dict]:
+    """Ask Gemini for `count` NEW topics not already in the bank.
+
+    Returns a list of {hook, fact, source, ai_generated: True}. The topics are NOT
+    automatically saved to the bank — caller decides whether to save them.
+    Raises RuntimeError when Gemini fails or only suggests duplicates after `attempts` tries.
     """
     if _generate_text is None:
         from services.gemini_service import generate_text as _generate_text
 
     existing = {t["hook"].strip().lower() for t in load_topics(path)}
-    avoid = "; ".join(sorted(existing)) if existing else "none"
+    avoid = "; ".join(sorted(existing)[:30]) if existing else "none"
     prompt = (
-        "You are a fact-checker for a YouTube Shorts channel about surprising science facts.\n"
-        "Suggest ONE surprising, verified science fact suitable for a 60-second Short.\n"
-        f"It must NOT be any of these already-used hooks: {avoid}.\n"
-        "Reply with JSON ONLY, no other text:\n"
-        '{"hook": "One short surprising sentence, under 15 words.", '
+        "You are a fact-checker for a YouTube Shorts channel about surprising science, history, and nature facts.\n"
+        f"Suggest {count} distinct, surprising, verified facts suitable for 60-second Shorts.\n"
+        f"They must NOT duplicate any of these already-used hooks: {avoid}.\n"
+        "Reply with a JSON ARRAY ONLY (no other text, no markdown outside JSON):\n"
+        "[\n"
+        '  {"hook": "One short surprising sentence, under 15 words.", '
         '"fact": "One or two sentences explaining the fact with the key number or date.", '
-        '"source": "Name of a trustworthy source, e.g. NASA, Nature, Smithsonian Magazine."}\n'
-        "Rules: only facts you are confident about; if unsure, pick a different fact. "
+        '"source": "Name of a trustworthy source, e.g. NASA, Nature, Smithsonian Magazine, Britannica."}\n'
+        "]\n"
+        "Rules: only facts you are confident about; each topic must be distinct. "
         "Write in English. Never invent numbers, dates, or names."
     )
     last_error = None
@@ -137,18 +190,32 @@ async def generate_topic(path: Optional[Path] = None, attempts: int = 3, _genera
         try:
             raw = await _generate_text(
                 prompt,
-                system_instruction="Reply with JSON only. Never invent statistics, dates, names, or sources.",
+                system_instruction="Reply with a JSON array only. Never invent statistics, dates, names, or sources.",
             )
-            topic = parse_generated_topic(raw)
+            parsed = parse_generated_topics(raw)
         except Exception as e:
             last_error = e
             continue
-        if topic["hook"].strip().lower() in existing:
-            last_error = ValueError("Gemini gợi ý trùng chủ đề đã có.")
-            continue
-        topic["ai_generated"] = True
-        return topic
-    raise RuntimeError(f"Không tạo được chủ đề mới: {last_error}")
+
+        unique_batch = []
+        seen_in_batch = set()
+        for t in parsed:
+            hook_lower = t["hook"].strip().lower()
+            if hook_lower not in existing and hook_lower not in seen_in_batch:
+                seen_in_batch.add(hook_lower)
+                unique_batch.append(t)
+
+        if unique_batch:
+            return unique_batch[:count]
+        last_error = ValueError("Gemini chỉ gợi ý các chủ đề đã có trong ngân hàng.")
+
+    raise RuntimeError(f"Không tạo được danh sách chủ đề mới: {last_error}")
+
+
+async def generate_topic(path: Optional[Path] = None, attempts: int = 3, _generate_text=None) -> Dict:
+    """Ask Gemini for one NEW topic not already in the bank."""
+    topics = await generate_topics(count=1, path=path, attempts=attempts, _generate_text=_generate_text)
+    return topics[0]
 
 
 def create_topic(hook: str, fact: str, source: str = "", path: Optional[Path] = None) -> Dict:
@@ -210,6 +277,10 @@ class TopicService:
     @staticmethod
     async def generate_topic() -> Dict:
         return await generate_topic()
+
+    @staticmethod
+    async def generate_topics(count: int = 10) -> List[Dict]:
+        return await generate_topics(count=count)
 
     @staticmethod
     def mark_used(topic_id: str, used: bool = True) -> Dict:

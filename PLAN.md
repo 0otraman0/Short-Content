@@ -350,3 +350,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
   - What is left: User manual review in browser (`start.bat`). User can subsequently delete `shorts-topic-integration/` and `shorts-topic-integration.zip` after reviewing.
   - Exact next step: Run `.\start.bat`, open browser to `http://127.0.0.1:8000`, test clicking "🎲 Gợi ý chủ đề" in the "Trợ lý AI" tab, and verify topics render and inject hook+fact into the script editor.
 - **How to test**: `python -m unittest discover -s tests -p "test_topics.py" -v` (6/6 OK) & `python -m unittest discover tests` (61/61 OK).
+
+### T13.2: Batch 10-Topic AI Generation & Management
+- **Goal**: Upgrade topic generation to produce 10 distinct topics in a single batch from Gemini, display all 10 topics in the modal with individual "Dùng chủ đề này" / "Lưu vào ngân hàng" buttons, and provide a bulk "Lưu tất cả" action.
+- **Files**: `services/topic_service.py`, `routers/topics_router.py`, `static/index.html`, `static/topics.js`, `tests/test_topics.py`
+- **Requirements**: Generate 10 AI topics simultaneously without duplicate hooks; maintain 3-layer architecture and backward compatibility.
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m unittest discover -s tests -p "test_topics.py" -v` (14/14 tests pass). Verify endpoint `POST /api/topics/generate?count=10` returns array of 10 topics.

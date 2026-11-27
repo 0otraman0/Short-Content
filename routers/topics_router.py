@@ -19,10 +19,15 @@ class TopicCreate(BaseModel):
 
 
 @router.post("/generate")
-async def api_generate_topic():
-    """Ask Gemini for one new topic not in the bank (AI-suggested, unverified)."""
+async def api_generate_topic(count: int = 10):
+    """Ask Gemini for new topics not in the bank (AI-suggested, unverified)."""
     try:
-        return {"success": True, "topic": await TopicService.generate_topic()}
+        topics = await TopicService.generate_topics(count=count)
+        return {
+            "success": True,
+            "topics": topics,
+            "topic": topics[0] if topics else None,
+        }
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))
     except FileNotFoundError as e:

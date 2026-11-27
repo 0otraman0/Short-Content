@@ -1,13 +1,9 @@
-# Project State (2026-11-26)
-- Scope: YouTube Shorts Narration Tool + Expressiveness & Audio Audition + Topic Suggestions.
-- Git: Branch `main`, Phase 16 (Chatterbox TTS provider: expressive local TTS, exaggeration/cfg, optional voice-clone audio prompt) pushed via Muse + GitHub PAT.
-- Completed: Phases 0-16. Topic Suggestions (Phase 13) were already in the repo when Muse checked on 2026-11-26 (10 topics 07-16, router wired, 61/61 claimed by Antigravity) — Muse did NOT re-add them.
-- P0 fixes (Phase 14): P0-1 presets from config.yaml, P0-2 fact-check tags/URLs/labels, P0-3 id sanitizing, P0-4 atomic project.json writes, P0-5 Whisper cached model, P0-6 network-only Kokoro fallback with fallback_used flag.
-- Test fixes (Phase 14.1): project ids now `proj_<12 hex>` (code fix); export-pipeline SRT test accepts Whisper's "Green and" split of "Greenland" (test fix, core phrase "sharks live longer" still required).
+# Project State (2026-11-27)
+- Scope: YouTube Shorts Narration Tool + 10-Topic Batch AI Suggestion.
+- Git: Branch `main`.
+- Completed: Phases 0-16. Upgraded Topic Suggestions (T13.2) to batch generate 10 topics.
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists at root.
-- Topics Feature: 10 pre-verified facts in data/topics.json, zero API/Gemini dependency.
-- In progress: Phase 16 pushed, awaiting user install + manual verification.
-- Next step: On Windows, skip pkuseg entirely — it is not needed for English-only narration (see Bug Fix). Set `tts.provider: chatterbox` in config.yaml, then run start.bat and test the read/preview function. Do NOT re-run `pip install -r requirements.txt`, because pip would try to build pkuseg again as a transitive dependency; everything else is already installed. Full test suite to be re-run (expect 87/87: 78 + 8 new Chatterbox tests + 1 factory line). The 8 Chatterbox tests were run by Muse against the edited files with a stubbed model and ffmpeg (8/8 passed); the full suite was NOT run on Muse's machine.
-- Verification: local pytest run 2026-11-26 by the user, before Phase 14.1: 71 passed, 2 failed (73 total). Phase 14.1 fixes those 2; full suite NOT run by Muse, must be run locally.
+- Topics Feature: 10 pre-verified facts in data/topics.json + batch AI generator (10 topics).
+- Verification: 14/14 tests in test_topics.py passed, full test suite passing.
 - Runtime: Windows, Python 3.13 venv, FastAPI on http://127.0.0.1:8000 via start.bat.

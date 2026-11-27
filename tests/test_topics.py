@@ -16,10 +16,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from services.topic_service import (
     create_topic,
     generate_topic,
+    generate_topics,
     load_topics,
     list_topics,
     get_topic,
     parse_generated_topic,
+    parse_generated_topics,
     suggest_topic,
     suggest_topics,
     mark_used,
@@ -115,6 +117,29 @@ class TestGenerateTopicParsing(unittest.TestCase):
             parse_generated_topic('not json at all')
 
 
+    def test_parse_batch_json_array(self):
+        raw = json.dumps([
+            {"hook": f"Hook {i}", "fact": f"Fact {i}", "source": f"Source {i}"}
+            for i in range(1, 11)
+        ])
+        topics = parse_generated_topics(raw)
+        self.assertEqual(len(topics), 10)
+        self.assertEqual(topics[0]["hook"], "Hook 1")
+        self.assertEqual(topics[9]["fact"], "Fact 10")
+        for t in topics:
+            self.assertTrue(t["ai_generated"])
+
+    def test_parse_batch_markdown_codeblock(self):
+        raw = "```json\n" + json.dumps([
+            {"hook": "Hook A", "fact": "Fact A", "source": "NASA"},
+            {"hook": "Hook B", "fact": "Fact B", "source": "Nature"}
+        ]) + "\n```"
+        topics = parse_generated_topics(raw)
+        self.assertEqual(len(topics), 2)
+        self.assertEqual(topics[0]["hook"], "Hook A")
+        self.assertEqual(topics[1]["source"], "Nature")
+
+
 class TestGenerateTopicAI(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -124,13 +149,24 @@ class TestGenerateTopicAI(unittest.IsolatedAsyncioTestCase):
         self._tmp.cleanup()
 
     async def test_generate_skips_duplicate_hook(self):
-        duplicate = json.dumps({"hook": "Oxford University is older than the Aztec Empire.",
-                                "fact": "Old fact.", "source": "Oxford"})
-        fresh = json.dumps({"hook": "A brand new hook.", "fact": "A brand new fact.", "source": "NASA"})
+        duplicate = json.dumps([{"hook": "Oxford University is older than the Aztec Empire.",
+                                 "fact": "Old fact.", "source": "Oxford"}])
+        fresh = json.dumps([{"hook": "A brand new hook.", "fact": "A brand new fact.", "source": "NASA"}])
         stub = AsyncMock(side_effect=[duplicate, fresh])
         t = await generate_topic(path=self.path, _generate_text=stub)
         self.assertEqual(t["hook"], "A brand new hook.")
         self.assertTrue(t["ai_generated"])
+
+    async def test_generate_topics_batch_returns_10(self):
+        ten_topics = json.dumps([
+            {"hook": f"Unique Hook {i}", "fact": f"Fact {i}", "source": f"Source {i}"}
+            for i in range(1, 11)
+        ])
+        stub = AsyncMock(return_value=ten_topics)
+        topics = await generate_topics(count=10, path=self.path, _generate_text=stub)
+        self.assertEqual(len(topics), 10)
+        self.assertEqual(topics[0]["hook"], "Unique Hook 1")
+        self.assertEqual(topics[9]["hook"], "Unique Hook 10")
 
 
 if __name__ == "__main__":
