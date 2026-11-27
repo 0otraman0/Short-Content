@@ -376,12 +376,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Files**: `routers/tts_router.py`, `tests/test_tts.py`
 - **Requirements**: R2.13
 - **Owner**: Builder
-- **Status**: todo
-- **Where I stopped**:
-  - What is done: T17.1 finished and committed (`8ed03e5`): Kokoro model auto-downloader `ensure_kokoro_models()` and provider-aware `lock_voice(voice_id, provider=None)` implemented in `infrastructure/tts_providers.py`. 11/11 tests pass in `test_tts.py`.
-  - What is left: T17.2 (expose both Edge and Kokoro voices via `GET /api/tts/voices` in `routers/tts_router.py`), T17.3 (UI tabs in `static/index.html` & `static/app.js`), T17.4 (full test suite verification).
-  - Exact next step: Edit `routers/tts_router.py` to query both `EdgeTTSProvider` and `KokoroTTSProvider` in `get_voices()`, tag each voice item with `provider`, and update `lock_voice` route to accept provider.
-- **How to test**: Unit test calling `GET /api/tts/voices` and asserting both Edge and Kokoro voices are returned in the response.
+- **Status**: done
+- **How to test**: Unit test calling `GET /api/tts/voices` and asserting both Edge and Kokoro voices are returned in the response (`13/13` tests pass).
 
 ### T17.3: Voice Selection Modal UI with Microsoft & Kokoro Tabs
 - **Goal**: Update `#voice-modal` in `static/index.html` and `static/app.js` with category tabs or sections ("Microsoft Online" vs "Kokoro Offline AI"), badges, and preview playback for Kokoro voices.
@@ -389,6 +385,10 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Requirements**: R2.13
 - **Owner**: Builder
 - **Status**: todo
+- **Where I stopped**:
+  - What is done: T17.1 (Kokoro model auto-downloader & provider-aware voice locking in `infrastructure/tts_providers.py`) and T17.2 (API endpoints `GET /api/tts/voices` returning both Edge-TTS and Kokoro voices + `POST /api/tts/lock-voice` handling provider in `routers/tts_router.py`). 13/13 tests pass in `test_tts.py`.
+  - What is left: T17.3 (UI tabs in `static/index.html` & `static/app.js`), T17.4 (full test suite verification).
+  - Exact next step: Update `#voice-modal` in `static/index.html` and `static/app.js` to render Microsoft and Kokoro tabs with badges.
 - **How to test**: Open `#voice-modal` in browser, verify both Microsoft and Kokoro tabs show respective voices, and locking a Kokoro voice updates `config.yaml`.
 
 ### T17.4: Verification, Regression & Documentation

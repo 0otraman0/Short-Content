@@ -13,7 +13,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from infrastructure.ffmpeg_processor import ensure_ffmpeg, check_ffmpeg, get_config_path, get_audio_enhancements
-from infrastructure.tts_providers import EdgeTTSProvider, get_locked_voice, lock_voice
+from infrastructure.tts_providers import (
+    EdgeTTSProvider,
+    KokoroTTSProvider,
+    get_config,
+    get_locked_voice,
+    lock_voice,
+)
 from repositories.project_repository import ProjectRepository
 from services.tts_service import synthesize_narration, TTSService
 
@@ -31,6 +37,7 @@ class AudioEnhancementsUpdate(BaseModel):
 
 class LockVoiceRequest(BaseModel):
     voice: str
+    provider: Optional[str] = None
 
 
 class TTSPreviewRequest(BaseModel):
@@ -81,26 +88,55 @@ async def api_save_audio_enhancements(payload: AudioEnhancementsUpdate):
 
 @router.get("/api/tts/voices")
 async def get_voices():
-    """List available English male voices from edge-tts and return currently locked voice."""
-    provider = EdgeTTSProvider()
+    """List available English male voices from edge-tts and kokoro, plus the currently locked voice and provider."""
+    edge_provider = EdgeTTSProvider()
+    kokoro_provider = KokoroTTSProvider()
+
+    all_voices = []
     try:
-        voices = await provider.list_english_male_voices()
+        edge_voices = await edge_provider.list_english_male_voices()
+        for v in edge_voices:
+            v_dict = dict(v)
+            v_dict["provider"] = "edge-tts"
+            all_voices.append(v_dict)
     except Exception:
-        voices = []
-    locked = get_locked_voice()
-    return {"current_voice": locked, "voices": voices}
+        pass
+
+    try:
+        kokoro_voices = await kokoro_provider.list_english_male_voices()
+        for v in kokoro_voices:
+            v_dict = dict(v)
+            v_dict["provider"] = "kokoro"
+            all_voices.append(v_dict)
+    except Exception:
+        pass
+
+    locked_voice = get_locked_voice()
+    cfg = get_config()
+    current_provider = cfg.get("tts", {}).get("provider", "edge-tts")
+
+    return {
+        "current_voice": locked_voice,
+        "current_provider": current_provider,
+        "voices": all_voices,
+    }
 
 
 @router.post("/api/tts/lock-voice")
 async def save_locked_voice(payload: LockVoiceRequest):
-    """Lock chosen voice into config.yaml permanently."""
+    """Lock chosen voice into config.yaml permanently, setting the active provider."""
     voice_name = payload.voice.strip()
     if not voice_name:
         raise HTTPException(status_code=400, detail="Mã giọng đọc không hợp lệ.")
-    success = lock_voice(voice_name)
+    success = lock_voice(voice_name, provider=payload.provider)
     if not success:
         raise HTTPException(status_code=500, detail="Không thể lưu giọng đọc vào config.yaml.")
-    return {"success": True, "voice": voice_name}
+    cfg = get_config()
+    return {
+        "success": True,
+        "voice": voice_name,
+        "provider": cfg.get("tts", {}).get("provider", "edge-tts"),
+    }
 
 
 # ------------------------------------------------------------------

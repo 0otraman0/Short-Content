@@ -213,5 +213,43 @@ class TestTTSEngine(unittest.TestCase):
         self.assertEqual(data["tts"]["voice"], "custom_voice")
         self.assertEqual(data["tts"]["provider"], "edge-tts")
 
+    def test_api_get_voices_returns_both_providers(self):
+        from fastapi.testclient import TestClient
+        from main import app
+        client = TestClient(app)
+        res = client.get("/api/tts/voices")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertIn("current_voice", data)
+        self.assertIn("current_provider", data)
+        self.assertIn("voices", data)
+
+        voices = data["voices"]
+        edge_voices = [v for v in voices if v.get("provider") == "edge-tts"]
+        kokoro_voices = [v for v in voices if v.get("provider") == "kokoro"]
+        self.assertGreater(len(edge_voices), 0, "Must contain Edge-TTS voices")
+        self.assertEqual(len(kokoro_voices), 11, "Must contain 11 Kokoro male voices")
+
+    def test_api_lock_voice_endpoint(self):
+        from fastapi.testclient import TestClient
+        from main import app
+        import shutil
+        tmp_cfg = self.test_dir / "test_config.yaml"
+        shutil.copy(Path(__file__).resolve().parent.parent / "config.yaml", tmp_cfg)
+
+        with patch("infrastructure.tts_providers.get_config_path", return_value=tmp_cfg):
+            client = TestClient(app)
+            res = client.post("/api/tts/lock-voice", json={"voice": "am_adam"})
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertTrue(data.get("success"))
+            self.assertEqual(data.get("voice"), "am_adam")
+            self.assertEqual(data.get("provider"), "kokoro")
+
+            # Restore Edge voice
+            res2 = client.post("/api/tts/lock-voice", json={"voice": "en-US-ChristopherNeural"})
+            self.assertEqual(res2.status_code, 200)
+            self.assertEqual(res2.json().get("provider"), "edge-tts")
+
 if __name__ == "__main__":
     unittest.main()
