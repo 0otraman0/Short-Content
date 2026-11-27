@@ -392,9 +392,5 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Files**: `tests/`, `CHANGELOG.md`, `STATE.md`, `PLAN.md`
 - **Requirements**: R2.13
 - **Owner**: Builder
-- **Status**: todo
-- **Where I stopped**:
-  - What is done: T17.1 (Kokoro auto-downloader & provider-aware voice locking), T17.2 (API endpoints returning Edge & Kokoro voices), T17.3 (UI tabs for Microsoft vs Kokoro, provider badges, in-modal audio preview in `static/index.html`, `static/app.js`, `static/style.css`).
-  - What is left: T17.4 (full test suite verification across all suites, regression checks).
-  - Exact next step: Run full test suite `python -m unittest discover tests` and verify zero regression.
-- **How to test**: `python -m unittest discover tests` -> all tests pass.
+- **Status**: done
+- **How to test**: `python -m unittest discover tests` -> all 90/90 tests pass with zero regression.
