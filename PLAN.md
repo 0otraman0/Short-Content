@@ -384,12 +384,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Files**: `static/index.html`, `static/app.js`, `static/style.css`
 - **Requirements**: R2.13
 - **Owner**: Builder
-- **Status**: todo
-- **Where I stopped**:
-  - What is done: T17.1 (Kokoro model auto-downloader & provider-aware voice locking in `infrastructure/tts_providers.py`) and T17.2 (API endpoints `GET /api/tts/voices` returning both Edge-TTS and Kokoro voices + `POST /api/tts/lock-voice` handling provider in `routers/tts_router.py`). 13/13 tests pass in `test_tts.py`.
-  - What is left: T17.3 (UI tabs in `static/index.html` & `static/app.js`), T17.4 (full test suite verification).
-  - Exact next step: Update `#voice-modal` in `static/index.html` and `static/app.js` to render Microsoft and Kokoro tabs with badges.
-- **How to test**: Open `#voice-modal` in browser, verify both Microsoft and Kokoro tabs show respective voices, and locking a Kokoro voice updates `config.yaml`.
+- **Status**: done
+- **How to test**: Open `#voice-modal` in browser, verify both Microsoft and Kokoro tabs show respective voices with badges and audio audition preview buttons, and locking a Kokoro voice updates `config.yaml`. Layout tests pass (9/9 OK).
 
 ### T17.4: Verification, Regression & Documentation
 - **Goal**: Run complete test suite, verify end-to-end Kokoro audition and synthesis, update documentation.
@@ -397,4 +393,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Requirements**: R2.13
 - **Owner**: Builder
 - **Status**: todo
+- **Where I stopped**:
+  - What is done: T17.1 (Kokoro auto-downloader & provider-aware voice locking), T17.2 (API endpoints returning Edge & Kokoro voices), T17.3 (UI tabs for Microsoft vs Kokoro, provider badges, in-modal audio preview in `static/index.html`, `static/app.js`, `static/style.css`).
+  - What is left: T17.4 (full test suite verification across all suites, regression checks).
+  - Exact next step: Run full test suite `python -m unittest discover tests` and verify zero regression.
 - **How to test**: `python -m unittest discover tests` -> all tests pass.

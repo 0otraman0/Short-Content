@@ -831,10 +831,112 @@ async function handleAudioPreview(scope = 'auto') {
 }
 
 let selectedVoiceId = null;
+let selectedVoiceProvider = null;
+let allLoadedVoices = [];
+let currentVoiceFilter = 'all';
+let voicePreviewAudio = null;
+
+function renderFilteredVoices() {
+    DOM.voiceOptionsList.innerHTML = '';
+    const filtered = allLoadedVoices.filter(v => {
+        if (currentVoiceFilter === 'all') return true;
+        return v.provider === currentVoiceFilter;
+    });
+
+    if (!filtered.length) {
+        DOM.voiceOptionsList.innerHTML = '<div class="empty-state">Không có giọng đọc nào trong danh mục này.</div>';
+        return;
+    }
+
+    filtered.forEach(v => {
+        const item = document.createElement('div');
+        item.className = 'voice-item';
+        if (v.id === selectedVoiceId) {
+            item.classList.add('selected');
+        }
+
+        const isKokoro = v.provider === 'kokoro';
+        const badgeClass = isKokoro ? 'voice-badge-kokoro' : 'voice-badge-edge';
+        const badgeText = isKokoro ? '🤖 Kokoro Offline' : '🌐 Microsoft Edge';
+
+        item.innerHTML = `
+            <input type="radio" name="voice_radio" value="${v.id}" ${v.id === selectedVoiceId ? 'checked' : ''}>
+            <div class="voice-info">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="voice-name">${escapeHtml(v.name)}</span>
+                    <span class="voice-badge ${badgeClass}">${badgeText}</span>
+                </div>
+                <div class="voice-sub">${escapeHtml(v.locale)} • ${escapeHtml(v.id)}</div>
+            </div>
+            <button type="button" class="btn-voice-preview" title="Nghe thử giọng này">🔊 Thử giọng</button>
+        `;
+
+        item.addEventListener('click', (e) => {
+            if (e.target.closest('.btn-voice-preview')) return;
+            selectedVoiceId = v.id;
+            selectedVoiceProvider = v.provider;
+            DOM.voiceOptionsList.querySelectorAll('.voice-item').forEach(el => el.classList.remove('selected'));
+            item.classList.add('selected');
+            item.querySelector('input').checked = true;
+        });
+
+        const previewBtn = item.querySelector('.btn-voice-preview');
+        previewBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (voicePreviewAudio) {
+                voicePreviewAudio.pause();
+                voicePreviewAudio = null;
+            }
+            previewBtn.disabled = true;
+            previewBtn.textContent = '⏳ Đang tạo...';
+            try {
+                const sampleText = "Greenland sharks live for over four hundred years in the freezing Arctic ocean.";
+                const res = await fetch('/api/tts/preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: sampleText,
+                        voice: v.id,
+                        preset: 'mystery'
+                    })
+                });
+                const pData = await res.json();
+                if (!res.ok || !pData.success) throw new Error(pData.detail || 'Không thể tạo âm thanh nghe thử.');
+                voicePreviewAudio = new Audio(pData.audio_url);
+                voicePreviewAudio.onended = () => {
+                    previewBtn.disabled = false;
+                    previewBtn.textContent = '🔊 Thử giọng';
+                };
+                voicePreviewAudio.play();
+                previewBtn.disabled = false;
+                previewBtn.textContent = '▶ Đang phát';
+            } catch (err) {
+                alert('Lỗi nghe thử: ' + err.message);
+                previewBtn.disabled = false;
+                previewBtn.textContent = '🔊 Thử giọng';
+            }
+        });
+
+        DOM.voiceOptionsList.appendChild(item);
+    });
+}
+
+function setupVoiceModalTabs() {
+    const tabs = DOM.voiceModal.querySelectorAll('.voice-tab');
+    tabs.forEach(tab => {
+        tab.onclick = () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentVoiceFilter = tab.getAttribute('data-provider') || 'all';
+            renderFilteredVoices();
+        };
+    });
+}
 
 async function openVoiceModal() {
     DOM.voiceModal.classList.remove('hidden');
     DOM.voiceOptionsList.innerHTML = '<div class="empty-state">Đang tải danh sách giọng đọc nam tiếng Anh...</div>';
+    setupVoiceModalTabs();
 
     try {
         const res = await fetch('/api/tts/voices');
@@ -842,48 +944,32 @@ async function openVoiceModal() {
         const data = await res.json();
 
         selectedVoiceId = data.current_voice || 'en-US-ChristopherNeural';
-        DOM.voiceOptionsList.innerHTML = '';
+        allLoadedVoices = data.voices || [];
 
-        if (!data.voices || data.voices.length === 0) {
-            DOM.voiceOptionsList.innerHTML = '<div class="empty-state">Không tìm thấy giọng đọc nào.</div>';
-            return;
-        }
+        const currentObj = allLoadedVoices.find(v => v.id === selectedVoiceId);
+        selectedVoiceProvider = currentObj ? currentObj.provider : (data.current_provider || 'edge-tts');
 
-        data.voices.forEach(v => {
-            const item = document.createElement('div');
-            item.className = 'voice-item';
-            if (v.id === selectedVoiceId) {
-                item.classList.add('selected');
-            }
-
-            item.innerHTML = `
-                <input type="radio" name="voice_radio" value="${v.id}" ${v.id === selectedVoiceId ? 'checked' : ''}>
-                <div class="voice-info">
-                    <div class="voice-name">${escapeHtml(v.name)}</div>
-                    <div class="voice-sub">${escapeHtml(v.locale)} • ${escapeHtml(v.id)}</div>
-                </div>
-            `;
-
-            item.addEventListener('click', () => {
-                selectedVoiceId = v.id;
-                DOM.voiceOptionsList.querySelectorAll('.voice-item').forEach(el => el.classList.remove('selected'));
-                item.classList.add('selected');
-                item.querySelector('input').checked = true;
-            });
-
-            DOM.voiceOptionsList.appendChild(item);
-        });
+        renderFilteredVoices();
     } catch (err) {
         DOM.voiceOptionsList.innerHTML = `<div class="empty-state" style="color:var(--danger)">Lỗi: ${err.message}</div>`;
     }
 }
 
 function closeVoiceModal() {
+    if (voicePreviewAudio) {
+        voicePreviewAudio.pause();
+        voicePreviewAudio = null;
+    }
     DOM.voiceModal.classList.add('hidden');
 }
 
 async function saveSelectedVoice() {
     if (!selectedVoiceId) return;
+
+    if (voicePreviewAudio) {
+        voicePreviewAudio.pause();
+        voicePreviewAudio = null;
+    }
 
     DOM.btnSaveVoice.disabled = true;
     DOM.btnSaveVoice.textContent = 'Đang lưu...';
@@ -892,13 +978,17 @@ async function saveSelectedVoice() {
         const res = await fetch('/api/tts/lock-voice', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ voice: selectedVoiceId })
+            body: JSON.stringify({
+                voice: selectedVoiceId,
+                provider: selectedVoiceProvider
+            })
         });
-        if (!res.ok) throw new Error('Không thể lưu giọng đọc');
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.detail || 'Không thể lưu giọng đọc');
 
         closeVoiceModal();
         checkSystemStatus();
-        alert(`Đã khóa giọng đọc: ${selectedVoiceId}`);
+        alert(`Đã khóa thành công giọng đọc: ${selectedVoiceId} (${data.provider || 'edge-tts'})`);
     } catch (err) {
         alert('Lỗi khóa giọng đọc: ' + err.message);
     } finally {

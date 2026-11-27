@@ -138,6 +138,7 @@ All finished tasks and notable updates are logged here.
 - **Config**: Updated Gemini AI model in `config.yaml` to `gemini-3.1-flash-lite` and appended architectural decision D8 in `DECISIONS.md`.
 
 ## [2026-11-27] - Phase 17: Multi-Provider Voice Selection (Microsoft Edge & Kokoro Offline)
+- **T17.3**: Enhanced `#voice-modal` in `static/index.html`, `static/app.js`, and `static/style.css`. Added category tabs ("Tất cả", "🌐 Microsoft Edge", "🤖 Kokoro TTS"), provider badges, and an inline "🔊 Thử giọng" audition button on every voice card. Bumped `app.js?v=20` and `style.css?v=21`. Verified via layout test suite (9/9 pass).
 - **T17.2**: Upgraded `routers/tts_router.py` (`GET /api/tts/voices`) to aggregate voices from both Edge-TTS and Kokoro TTS, tagging each with `provider: "edge-tts"` or `provider: "kokoro"`, and exposing `current_provider`. Enhanced `POST /api/tts/lock-voice` to accept and persist provider. Added unit tests `test_api_get_voices_returns_both_providers` and `test_api_lock_voice_endpoint` in `tests/test_tts.py` (13/13 pass).
 - **T17.1**: Updated `infrastructure/tts_providers.py` with `ensure_kokoro_models()` auto-downloader for missing Kokoro ONNX weights and voices config. Enhanced `lock_voice(voice_id, provider=None)` to automatically infer and persist `tts.provider` (`kokoro` vs `edge-tts`) into `config.yaml`. Added unit test `test_lock_voice_updates_provider` in `tests/test_tts.py` (11/11 pass).
 

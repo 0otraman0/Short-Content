@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học & Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=20">
+    <link rel="stylesheet" href="/static/style.css?v=21">
 </head>
 <body>
     <div class="app-layout">
@@ -215,14 +215,19 @@
 
     <!-- Voice Selection Modal -->
     <div id="voice-modal" class="modal-overlay hidden">
-        <div class="modal-card">
+        <div class="modal-card" style="max-width: 660px; max-height: 85vh; display: flex; flex-direction: column;">
             <div class="modal-header">
                 <h3>🎙️ Chọn và khóa giọng đọc nam</h3>
                 <button id="btn-close-voice-modal" class="btn-icon">✕</button>
             </div>
-            <div class="modal-body">
-                <p class="modal-desc">Theo SPEC: Sử dụng 1 giọng đọc nam tiếng Anh cố định cho toàn bộ kênh YouTube. Bạn có thể chọn và khóa giọng tại đây:</p>
-                <div id="voice-options-list" class="voice-options-list">
+            <div class="modal-body" style="overflow-y: auto; flex: 1; padding: 1rem 1.5rem;">
+                <p class="modal-desc" style="margin-bottom: 12px;">Theo SPEC: Sử dụng 1 giọng đọc nam tiếng Anh cố định cho toàn bộ kênh YouTube. Bạn có thể chọn và khóa giọng tại đây:</p>
+                <div class="voice-provider-tabs" style="display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                    <button id="tab-voice-all" class="voice-tab active" data-provider="all" type="button">Tất cả</button>
+                    <button id="tab-voice-edge" class="voice-tab" data-provider="edge-tts" type="button">🌐 Microsoft Edge (Online)</button>
+                    <button id="tab-voice-kokoro" class="voice-tab" data-provider="kokoro" type="button">🤖 Kokoro TTS (Offline AI)</button>
+                </div>
+                <div id="voice-options-list" class="voice-options-list" style="max-height: 380px;">
                     <div class="empty-state">Đang tải danh sách giọng đọc...</div>
                 </div>
             </div>
@@ -601,7 +606,7 @@
     </div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=19"></script>
+    <script src="/static/app.js?v=20"></script>
     <script src="/static/topics.js?v=22"></script>
 </body>
 </html>
