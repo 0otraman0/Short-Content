@@ -197,6 +197,7 @@
     genBtn.disabled = true;
     genBtn.textContent = "⏳ Đang tạo 10 chủ đề...";
     topicsStatus.textContent = "Đang nhờ AI nghĩ 10 chủ đề mới độc đáo...";
+    aiSlot.innerHTML = "<p class='empty-hint' style='text-align:center;padding:12px;'>⏳ Đang kết nối Gemini để tạo 10 chủ đề độc đáo...</p>";
     try {
       const res = await fetch("/api/topics/generate?count=10", { method: "POST" });
       const data = await res.json();

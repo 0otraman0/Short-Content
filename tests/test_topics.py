@@ -169,5 +169,24 @@ class TestGenerateTopicAI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(topics[9]["hook"], "Unique Hook 10")
 
 
+class TestTopicsIntegrationAndCaching(unittest.TestCase):
+    def test_cache_busting_and_no_cache_headers(self):
+        from fastapi.testclient import TestClient
+        from main import app
+        client = TestClient(app)
+        res = client.get("/")
+        self.assertEqual(res.status_code, 200)
+        cache_control = res.headers.get("cache-control", "")
+        self.assertIn("no-cache", cache_control, "GET / must send no-cache headers to prevent stale UI cache.")
+
+        html_path = Path(__file__).resolve().parent.parent / "static" / "index.html"
+        content = html_path.read_text(encoding="utf-8")
+        import re
+        m = re.search(r"topics\.js\?v=(\d+)", content)
+        self.assertIsNotNone(m, "topics.js must have a cache-busting version query string")
+        version = int(m.group(1))
+        self.assertGreaterEqual(version, 21, f"topics.js version must be >= 21, found {version}")
+
+
 if __name__ == "__main__":
     unittest.main()

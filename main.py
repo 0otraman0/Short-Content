@@ -90,11 +90,18 @@ def _load_config() -> dict:
 
 @app.get("/")
 async def index():
-    """Serve the main single-page UI."""
+    """Serve the main single-page UI with no-cache headers to prevent stale JS/CSS."""
     index_file = static_dir / "index.html"
     if not index_file.exists():
         return JSONResponse(status_code=404, content={"error": "Giao diện static/index.html chưa được khởi tạo."})
-    return FileResponse(index_file)
+    return FileResponse(
+        index_file,
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
 
 
 @app.get("/api/status")
