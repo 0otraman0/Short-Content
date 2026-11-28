@@ -60,3 +60,15 @@
 ## D15. Multi-Provider Voice Architecture (Edge-TTS & Kokoro Offline)
 - **Choice**: Upgrade voice selection architecture so both online Microsoft Edge-TTS and offline Kokoro ONNX voices can be directly selected and locked as the primary channel voice. Enhanced `lock_voice()` to automatically infer and persist `tts.provider` alongside `tts.voice` in `config.yaml`, and added `ensure_kokoro_models()` to automatically fetch missing ONNX weights if needed.
 - **Reason**: Enables creators to use Kokoro's expressive offline AI voices directly as their primary voice, fulfilling user requests for natural local narration alongside Microsoft online voices.
+
+## D16. Strict Domain-Whitelisted Scientific Fact-Checking & Rich Evidence Metadata (Phase 18)
+- **Choice**: Enforce category-specific authoritative domain whitelisting (NASA, ESA, CERN, PubMed, NIH, NOAA, USGS, Nature, Science, Britannica), blacklist non-credible aggregators (Wikipedia, blogs, Reddit, social media, content farms), extract exact quotes (< 20 words), section guidance (`read_this_part`), and strictly audit numerical metrics.
+- **Reason**: Guarantees factual reliability for scientific Shorts, prevents AI hallucinations, and provides clickable source links with exact section guidance for instant human verification.
+
+## D17. Dual-Mode Fact-Checking & Topic Generation (Facts vs Hypotheses/Mysteries)
+- **Choice**: Partition fact-checking and topic generation into two distinct modes: (1) `FACT_MODE` (auditing hard metrics, proven facts, and source citations) and (2) `HYPOTHESIS_MODE` (separating observed phenomena from proposed hypotheses, ranking support levels LEADING/COMPETING/MINORITY/FRINGE, assessing scientific consensus, and providing safe video wording chips).
+- **Reason**: Distinguishes between proven empirical facts and open scientific mysteries, preventing creators from mistakenly presenting unproven hypotheses as verified facts.
+
+## D18. Real-time Script Read-Along Karaoke Word Highlighting in UI Preview (Phase 19)
+- **Choice**: Implemented instant, zero-latency word-level timing estimation in `services/pacing_service.py` based on character counts, punctuation pauses, rate modifiers, and explicit `[pause X]` tags, coupled with a synchronized Read-Along Karaoke box in `#audio-preview-bar` on the Web UI. Text is dimmed by default and words are actively highlighted as audio plays. Kept the video/audio export pipeline (R5) completely separate and untouched.
+- **Reason**: Delivers an engaging, interactive reading experience for script creators to assess pacing and voice delivery in real time, without incurring heavy Whisper transcription overhead during in-browser preview.

@@ -574,3 +574,14 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: Mở trình duyệt, nhập kịch bản, bấm "Đọc thử kịch bản": kiểm tra các chữ mờ nhạt và lần lượt được tô đậm nổi bật khớp theo giọng đọc audio. Toàn bộ 96/96 bài kiểm thử chạy qua thành công.
+
+---
+
+## Where I stopped (Session Hand-off State)
+- **Current Status**: Phase 19 is 100% completed, tested, and verified (zero tasks in progress, zero blocked tasks).
+- **What is done**:
+  1. Phase 18 (T18.1, T18.2, T18.3): Strict scientific domain whitelisting, Dual-Mode fact-checking (Proven Facts vs Hypotheses/Mysteries) with consensus rating & safe wording chips, and Dual-Mode topic generator in the Topic Selection Modal.
+  2. Phase 19 (T19.1, T19.2): Word-timing calculation in `pacing_service.py`, `words` timeline returned in `POST /api/tts/preview`, real-time dimmed-to-highlight Karaoke Read-Along display in `#audio-preview-bar`, click-to-seek word navigation, zero impact on the export pipeline (R5).
+  3. Verification: Complete test suite passes cleanly with 96/96 tests passing.
+- **What is left**: All planned tasks through Phase 19 are finished.
+- **Exact next step**: Await user's next feature request or direction for Phase 20.
