@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from services.factcheck_service import clean_pacing_tags, extract_and_verify_claims, rewrite_claim_safely
+from services.factcheck_service import clean_pacing_tags, extract_and_verify_claims, extract_and_verify_hypotheses, rewrite_claim_safely
 
 class TestFactCheck(unittest.TestCase):
     def test_clean_pacing_tags(self):
@@ -48,6 +48,22 @@ class TestFactCheck(unittest.TestCase):
         self.assertIsInstance(safe_sentence, str)
         self.assertGreater(len(safe_sentence), 10)
         print("\nSafe Rewritten Sentence:", safe_sentence)
+
+    def test_extract_and_verify_hypotheses(self):
+        script = (
+            "In 1977, the Big Ear radio telescope detected the 72-second Wow! signal at 1420 MHz. "
+            "Some astronomers hypothesize it came from a passing comet cloud, while others suspect extraterrestrial intelligence."
+        )
+        result = asyncio.run(extract_and_verify_hypotheses(script))
+        self.assertTrue(result.get("success"))
+        self.assertEqual(result.get("mode"), "hypothesis")
+        self.assertIn("scientific_consensus", result)
+        self.assertIn("safe_wording_for_video", result)
+        self.assertIsInstance(result.get("established_facts"), list)
+        self.assertIsInstance(result.get("hypotheses"), list)
+        self.assertIsInstance(result.get("claims"), list)
+        print(f"\nHypothesis Test Consensus: {result.get('scientific_consensus')}")
+        print(f"Safe wording: {result.get('safe_wording_for_video')[:2]}")
 
 if __name__ == "__main__":
     unittest.main()

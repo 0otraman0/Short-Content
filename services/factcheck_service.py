@@ -143,6 +143,155 @@ async def extract_and_verify_claims(script: str) -> Dict[str, Any]:
         raise RuntimeError(f"Lỗi phân tích kiểm chứng: {str(e)}")
 
 
+SYSTEM_INSTRUCTION_HYPOTHESIS = (
+    "You are a careful, rigorous scientific fact-checker specializing in unsolved mysteries, scientific debates, and hypotheses.\n"
+    "Your job is NOT to prove the hypothesis, but to report accurately what is verified, what is only proposed, and how strong the evidence is.\n\n"
+    "STEP 1 - SEPARATE:\n"
+    "- ESTABLISHED FACTS: Direct observations, recorded measurements, dates, or discoveries that are well documented and confirmed.\n"
+    "- HYPOTHESES: Explanations that scientists or researchers have proposed to explain the facts.\n\n"
+    "STEP 2 - FOR EACH HYPOTHESIS:\n"
+    "- Name and who proposed it + year/institution.\n"
+    "- Evidence supporting it vs evidence against/criticisms.\n"
+    "- Support level: exactly one of ['LEADING', 'COMPETING', 'MINORITY', 'FRINGE'].\n"
+    "- Note if it is published in peer-reviewed research or only an opinion/interview.\n\n"
+    "STEP 3 - AUTHORITATIVE SOURCES ONLY:\n"
+    "- Use: peer-reviewed journals, NASA, ESA, NOAA, USGS, CERN, WHO, NIH, .edu, .ac.uk, Smithsonian, Britannica, and review articles.\n"
+    "- Strictly FORBIDDEN: Wikipedia, Reddit, YouTube, social media, blogs, content farms, sensational news.\n"
+    "- Preprints must be labeled 'PREPRINT'. Quotes must be exact and under 20 words.\n\n"
+    "STEP 4 - SCIENTIFIC CONSENSUS & SAFE WORDING FOR SHORTS:\n"
+    "- Consensus: exactly one of ['SOLVED', 'LEADING_THEORY_EXISTS', 'OPEN_DEBATE', 'UNKNOWN'].\n"
+    "- Verdict: exactly one of ['SAFE_TO_USE', 'USE_WITH_CAUTION', 'DO_NOT_USE'].\n"
+    "- Suggest 2-4 safe wording phrases for video narration, e.g. 'one leading theory suggests', 'still debated among physicists', 'no confirmed evidence exists yet'.\n\n"
+    "Output must be strictly valid JSON format."
+)
+
+
+async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
+    """
+    R4.1 - R4.4: Fact-check an unsolved mystery or hypothesis topic.
+    Separates established facts from competing hypotheses and suggests safe wording.
+    """
+    clean_text = clean_pacing_tags(script)
+    if not clean_text:
+        return {
+            "success": True,
+            "mode": "hypothesis",
+            "claims": [],
+            "established_facts": [],
+            "hypotheses": [],
+            "scientific_consensus": "UNKNOWN",
+            "safe_wording_for_video": [],
+            "overall_verdict": "SAFE_TO_USE",
+            "summary": "Kịch bản trống.",
+        }
+
+    prompt = (
+        f"Analyze this script about an unsolved question, mystery, or scientific hypothesis.\n\n"
+        f"SCRIPT:\n\"\"\"{clean_text}\"\"\"\n\n"
+        f"Break it down into established facts vs proposed hypotheses, verify sources, and return ONLY a valid JSON object matching:\n"
+        f"{{\n"
+        f"  \"topic\": string,\n"
+        f"  \"type\": \"HYPOTHESIS\",\n"
+        f"  \"established_facts\": [\n"
+        f"    {{\n"
+        f"      \"fact\": string,\n"
+        f"      \"status\": \"CONFIRMED | UNVERIFIABLE\",\n"
+        f"      \"sources\": [\n"
+        f"        {{ \"site_name\": string, \"page_title\": string, \"url\": string, \"year\": string, \"source_type\": string, \"quote\": string, \"read_this_part\": string }}\n"
+        f"      ]\n"
+        f"    }}\n"
+        f"  ],\n"
+        f"  \"hypotheses\": [\n"
+        f"    {{\n"
+        f"      \"name\": string,\n"
+        f"      \"proposed_by\": string,\n"
+        f"      \"year\": string,\n"
+        f"      \"support_level\": \"LEADING | COMPETING | MINORITY | FRINGE\",\n"
+        f"      \"evidence_for\": string,\n"
+        f"      \"evidence_against\": string,\n"
+        f"      \"sources\": [\n"
+        f"        {{ \"site_name\": string, \"page_title\": string, \"url\": string, \"year\": string, \"source_type\": string, \"quote\": string, \"read_this_part\": string }}\n"
+        f"      ]\n"
+        f"    }}\n"
+        f"  ],\n"
+        f"  \"scientific_consensus\": \"SOLVED | LEADING_THEORY_EXISTS | OPEN_DEBATE | UNKNOWN\",\n"
+        f"  \"safe_wording_for_video\": [string],\n"
+        f"  \"overall_verdict\": \"SAFE_TO_USE | USE_WITH_CAUTION | DO_NOT_USE\",\n"
+        f"  \"summary\": string\n"
+        f"}}\n"
+        f"Return ONLY valid JSON, starting with {{ and ending with }}."
+    )
+
+    try:
+        raw_res = await generate_text(prompt, system_instruction=SYSTEM_INSTRUCTION_HYPOTHESIS)
+        match = re.search(r"\{.*\}", raw_res, re.DOTALL)
+        json_str = match.group(0) if match else raw_res.strip()
+        if json_str.startswith("```json"):
+            json_str = json_str[7:]
+        if json_str.startswith("```"):
+            json_str = json_str[3:]
+        if json_str.endswith("```"):
+            json_str = json_str[:-3]
+
+        parsed = json.loads(json_str.strip())
+        established_facts = parsed.get("established_facts") or []
+        hypotheses = parsed.get("hypotheses") or []
+
+        # Build backward-compatible claims list for project storage & export
+        claims = []
+        for i, ef in enumerate(established_facts):
+            fact_text = str(ef.get("fact", "")).strip()
+            is_confirmed = str(ef.get("status", "")).upper() == "CONFIRMED"
+            srcs = ef.get("sources") or []
+            urls = [s.get("url") for s in srcs if isinstance(s, dict) and s.get("url")]
+            claims.append({
+                "id": f"fact_{i+1}",
+                "text": fact_text,
+                "sentence": fact_text,
+                "label": "ĐÃ CHỨNG MINH" if is_confirmed else "CHƯA RÕ",
+                "urls": _clean_urls(urls),
+                "evidence": f"[Sự thật quan sát] {ef.get('status', 'CONFIRMED')}",
+                "quote": srcs[0].get("quote", "") if srcs and isinstance(srcs[0], dict) else "",
+                "read_this_part": srcs[0].get("read_this_part", "") if srcs and isinstance(srcs[0], dict) else "",
+            })
+
+        for j, hyp in enumerate(hypotheses):
+            hyp_name = str(hyp.get("name", "")).strip()
+            sup = str(hyp.get("support_level", "COMPETING")).upper()
+            srcs = hyp.get("sources") or []
+            urls = [s.get("url") for s in srcs if isinstance(s, dict) and s.get("url")]
+            proposer = hyp.get("proposed_by", "Researchers")
+            yr = hyp.get("year", "")
+            evidence_for = hyp.get("evidence_for", "")
+            claims.append({
+                "id": f"hypo_{j+1}",
+                "text": f"[Giả thuyết: {sup}] {hyp_name} ({proposer} {yr})",
+                "sentence": hyp_name,
+                "label": "CHƯA RÕ",
+                "urls": _clean_urls(urls),
+                "evidence": f"Ủng hộ: {evidence_for}. Bác bỏ: {hyp.get('evidence_against', '')}",
+                "quote": srcs[0].get("quote", "") if srcs and isinstance(srcs[0], dict) else "",
+                "read_this_part": srcs[0].get("read_this_part", "") if srcs and isinstance(srcs[0], dict) else "",
+            })
+
+        return {
+            "success": True,
+            "mode": "hypothesis",
+            "topic": parsed.get("topic", ""),
+            "type": "HYPOTHESIS",
+            "scientific_consensus": parsed.get("scientific_consensus", "OPEN_DEBATE"),
+            "safe_wording_for_video": parsed.get("safe_wording_for_video") or [],
+            "overall_verdict": parsed.get("overall_verdict", "SAFE_TO_USE"),
+            "summary": parsed.get("summary", ""),
+            "established_facts": established_facts,
+            "hypotheses": hypotheses,
+            "claims": claims,
+            "notice": "Chế độ phân tích Giả thuyết & Bí ẩn: Bóc tách sự thật quan sát được và các giả thuyết cạnh tranh của giới khoa học.",
+        }
+    except Exception as e:
+        raise RuntimeError(f"Lỗi phân tích giả thuyết: {str(e)}")
+
+
 async def rewrite_claim_safely(claim_text: str, sentence: str, reason: str = "") -> str:
     """
     R4.6: Rewrite a 'CHƯA RÕ' sentence to be cautious, safe, and accurate.
@@ -175,6 +324,10 @@ class FactCheckService:
     @staticmethod
     async def extract_and_verify(script: str) -> Dict[str, Any]:
         return await extract_and_verify_claims(script)
+
+    @staticmethod
+    async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
+        return await extract_and_verify_hypotheses(script)
 
     @staticmethod
     async def rewrite_safely(claim_text: str, sentence: str, reason: str = "") -> str:

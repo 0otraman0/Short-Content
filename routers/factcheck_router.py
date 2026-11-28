@@ -25,8 +25,8 @@ class RewriteSentenceRequest(BaseModel):
 
 
 @router.post("/api/projects/{project_id}/factcheck")
-async def api_project_factcheck(project_id: str):
-    """R4.1-R4.4: Run fact-checking on project script, save to project.json, return results."""
+async def api_project_factcheck(project_id: str, mode: Optional[str] = "fact"):
+    """R4.1-R4.4: Run fact-checking on project script (mode: 'fact' | 'hypothesis'), save to project.json, return results."""
     project_data = _repo.get_project(project_id)
     if not project_data:
         raise HTTPException(status_code=404, detail="Không tìm thấy file dự án.")
@@ -36,17 +36,29 @@ async def api_project_factcheck(project_id: str):
         raise HTTPException(status_code=400, detail="Kịch bản đang trống. Vui lòng nhập nội dung kịch bản trước khi kiểm chứng.")
 
     try:
-        result = await FactCheckService.extract_and_verify(script)
+        if mode == "hypothesis":
+            result = await FactCheckService.extract_and_verify_hypotheses(script)
+        else:
+            result = await FactCheckService.extract_and_verify(script)
+
         claims = result.get("claims", [])
         project_data["claims"] = claims
+        project_data["factcheck_result"] = result
         project_data["updated_at"] = datetime.now().isoformat()
         _repo.save_project(project_data)
-        return {
+
+        response = {
             "success": True,
+            "mode": mode or "fact",
             "claims": claims,
             "grounded": result.get("grounded", False),
             "notice": result.get("notice", ""),
         }
+        for k in ("type", "topic", "scientific_consensus", "safe_wording_for_video", "overall_verdict", "summary", "established_facts", "hypotheses"):
+            if k in result:
+                response[k] = result[k]
+
+        return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi kiểm chứng: {str(e)}")
 

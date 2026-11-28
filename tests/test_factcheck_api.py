@@ -58,6 +58,15 @@ class TestFactCheckAPI(unittest.TestCase):
             self.assertIn("safe_sentence", rw_data)
             self.assertGreater(len(rw_data["safe_sentence"]), 10)
 
+            # 5. Test hypothesis mode (T18.2)
+            hypo_res = self.client.post(f"/api/projects/{proj_id}/factcheck?mode=hypothesis")
+            self.assertEqual(hypo_res.status_code, 200)
+            hypo_data = hypo_res.json()
+            self.assertTrue(hypo_data.get("success"))
+            self.assertEqual(hypo_data.get("mode"), "hypothesis")
+            self.assertIn("scientific_consensus", hypo_data)
+            self.assertIn("hypotheses", hypo_data)
+
         finally:
             self.client.delete(f"/api/projects/{proj_id}")
 

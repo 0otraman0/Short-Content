@@ -6,7 +6,8 @@
 const state = {
     currentProject: null,
     autosaveTimer: null,
-    isSaving: false
+    isSaving: false,
+    factcheckMode: 'fact'
 };
 
 // DOM Elements
@@ -146,6 +147,8 @@ const DOM = {
     btnApplyAutoPace: document.getElementById('btn-apply-auto-pace'),
 
     // Fact Check (R4)
+    btnModeFact: document.getElementById('btn-mode-fact'),
+    btnModeHypo: document.getElementById('btn-mode-hypo'),
     btnCheckFacts: document.getElementById('btn-check-facts'),
     factcheckLoading: document.getElementById('factcheck-loading'),
     factcheckDisclaimer: document.getElementById('factcheck-disclaimer'),
@@ -1880,6 +1883,146 @@ async function saveProjectClaims() {
     }
 }
 
+function insertTextAtCursor(input, textToInsert) {
+    if (!input) return;
+    const start = input.selectionStart || input.value.length;
+    const end = input.selectionEnd || input.value.length;
+    const val = input.value;
+    input.value = val.substring(0, start) + textToInsert + val.substring(end);
+    input.selectionStart = input.selectionEnd = start + textToInsert.length;
+    input.focus();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function renderHypothesisView(data) {
+    if (!DOM.claimsList) return;
+    DOM.claimsList.innerHTML = '';
+    if (DOM.factcheckDisclaimer) DOM.factcheckDisclaimer.classList.remove('hidden');
+
+    const consensusMap = {
+        'SOLVED': { text: 'ĐÃ CÓ LỜI GIẢI', color: '#10b981' },
+        'LEADING_THEORY_EXISTS': { text: 'CÓ GIẢ THUYẾT CHỦ ĐẠO', color: '#38bdf8' },
+        'OPEN_DEBATE': { text: 'ĐANG TRANH LUẬN MỞ', color: '#f59e0b' },
+        'UNKNOWN': { text: 'HOÀN TOÀN BÍ ẨN', color: '#a855f7' }
+    };
+    const cons = consensusMap[data.scientific_consensus] || { text: data.scientific_consensus || 'CHƯA RÕ', color: '#f59e0b' };
+
+    const container = document.createElement('div');
+    container.className = 'hypothesis-view';
+    container.style.display = 'flex';
+    container.style.flexDirection = 'column';
+    container.style.gap = '12px';
+
+    const headerHtml = `
+        <div style="background: var(--bg-surface-elevated, #1e293b); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 0.75rem; font-weight: 700; color: ${cons.color}; background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 4px;">
+                    ⚖️ Đồng thuận: ${escapeHtml(cons.text)}
+                </span>
+                <span style="font-size: 0.7rem; color: var(--text-muted);">
+                    Đánh giá: <strong>${escapeHtml(data.overall_verdict || 'SAFE_TO_USE')}</strong>
+                </span>
+            </div>
+            ${data.summary ? `<div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">${escapeHtml(data.summary)}</div>` : ''}
+        </div>
+    `;
+
+    let safeWordingHtml = '';
+    if (data.safe_wording_for_video && data.safe_wording_for_video.length > 0) {
+        safeWordingHtml = `
+            <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; padding: 10px;">
+                <div style="font-size: 0.75rem; font-weight: 600; color: var(--accent, #38bdf8); margin-bottom: 6px;">
+                    🛡️ Gợi ý cách dùng từ an toàn cho video (Bấm để chèn):
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    ${data.safe_wording_for_video.map(w => `
+                        <button type="button" class="btn-insert-wording" data-wording="${escapeHtml(w)}" style="font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.4); background: var(--bg-surface); color: var(--text-primary); cursor: pointer; text-align: left;">
+                            + "${escapeHtml(w)}"
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    let factsHtml = '';
+    const facts = data.established_facts || [];
+    if (facts.length > 0) {
+        factsHtml = `
+            <div>
+                <div style="font-size: 0.8rem; font-weight: 600; color: #10b981; margin-bottom: 6px;">
+                    📌 Sự thật đã quan sát & chứng minh (${facts.length}):
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    ${facts.map(f => {
+                        const s = (f.sources && f.sources[0]) || {};
+                        return `
+                            <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-left: 3px solid #10b981; border-radius: 4px; padding: 8px;">
+                                <div style="font-size: 0.8rem; font-weight: 500; color: var(--text-primary);">${escapeHtml(f.fact || '')}</div>
+                                ${s.url ? `<div style="margin-top: 4px;"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem;">🔗 ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
+                                ${s.quote ? `<div style="font-size: 0.72rem; color: var(--accent-light, #38bdf8); font-style: italic; margin-top: 2px;">“${escapeHtml(s.quote)}”</div>` : ''}
+                                ${s.read_this_part ? `<div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">📖 Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    let hyposHtml = '';
+    const hypos = data.hypotheses || [];
+    if (hypos.length > 0) {
+        hyposHtml = `
+            <div>
+                <div style="font-size: 0.8rem; font-weight: 600; color: #f59e0b; margin-bottom: 6px;">
+                    💡 Các giả thuyết khoa học đang cạnh tranh (${hypos.length}):
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    ${hypos.map(h => {
+                        const supMap = {
+                            'LEADING': { text: 'CHỦ ĐẠO', bg: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' },
+                            'COMPETING': { text: 'CẠNH TRANH', bg: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' },
+                            'MINORITY': { text: 'THIỂU SỐ', bg: 'rgba(168, 85, 247, 0.15)', color: '#a855f7' },
+                            'FRINGE': { text: 'NGOẠI VI / BỊ BÁC', bg: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }
+                        };
+                        const badge = supMap[h.support_level] || { text: h.support_level || 'GIẢ THUYẾT', bg: 'rgba(255,255,255,0.06)', color: '#e2e8f0' };
+                        const s = (h.sources && h.sources[0]) || {};
+                        return `
+                            <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-left: 3px solid ${badge.color}; border-radius: 4px; padding: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                    <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary);">${escapeHtml(h.name || '')}</span>
+                                    <span style="font-size: 0.68rem; font-weight: 700; background: ${badge.bg}; color: ${badge.color}; padding: 1px 6px; border-radius: 3px;">${escapeHtml(badge.text)}</span>
+                                </div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px;">
+                                    Đề xuất: <strong>${escapeHtml(h.proposed_by || 'Nhà nghiên cứu')}</strong> ${h.year ? `(${escapeHtml(h.year)})` : ''}
+                                </div>
+                                ${h.evidence_for ? `<div style="font-size: 0.75rem; color: #34d399; margin-top: 3px;">✅ <strong>Ủng hộ:</strong> ${escapeHtml(h.evidence_for)}</div>` : ''}
+                                ${h.evidence_against ? `<div style="font-size: 0.75rem; color: #f87171; margin-top: 2px;">❌ <strong>Chống lại:</strong> ${escapeHtml(h.evidence_against)}</div>` : ''}
+                                ${s.url ? `<div style="margin-top: 4px;"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem;">🔗 ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
+                                ${s.quote ? `<div style="font-size: 0.72rem; color: var(--accent-light, #38bdf8); font-style: italic; margin-top: 2px;">“${escapeHtml(s.quote)}”</div>` : ''}
+                                ${s.read_this_part ? `<div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">📖 Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    container.innerHTML = headerHtml + safeWordingHtml + factsHtml + hyposHtml;
+    DOM.claimsList.appendChild(container);
+
+    container.querySelectorAll('.btn-insert-wording').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const wording = btn.getAttribute('data-wording');
+            if (wording && DOM.scriptEditor) {
+                insertTextAtCursor(DOM.scriptEditor, ` ${wording} `);
+            }
+        });
+    });
+}
+
 async function handleCheckFacts() {
     if (!state.currentProject) {
         alert('Vui lòng chọn hoặc tạo dự án trước khi kiểm chứng.');
@@ -1900,7 +2043,8 @@ async function handleCheckFacts() {
     if (DOM.factcheckLoading) DOM.factcheckLoading.classList.remove('hidden');
 
     try {
-        const res = await fetch(`/api/projects/${state.currentProject.id}/factcheck`, {
+        const mode = state.factcheckMode || 'fact';
+        const res = await fetch(`/api/projects/${state.currentProject.id}/factcheck?mode=${mode}`, {
             method: 'POST'
         });
 
@@ -1911,7 +2055,13 @@ async function handleCheckFacts() {
 
         const data = await res.json();
         state.currentProject.claims = data.claims || [];
-        renderClaimsList(state.currentProject.claims);
+        state.currentProject.factcheck_result = data;
+
+        if (data.mode === 'hypothesis' || data.type === 'HYPOTHESIS') {
+            renderHypothesisView(data);
+        } else {
+            renderClaimsList(state.currentProject.claims);
+        }
     } catch (err) {
         alert('Lỗi kiểm chứng: ' + err.message);
     } finally {
@@ -2225,6 +2375,35 @@ async function init() {
     }
 
     // Fact Check Event Listeners (R4)
+    if (DOM.btnModeFact && DOM.btnModeHypo) {
+        DOM.btnModeFact.addEventListener('click', () => {
+            state.factcheckMode = 'fact';
+            DOM.btnModeFact.classList.add('active');
+            DOM.btnModeFact.style.borderColor = 'var(--accent, #38bdf8)';
+            DOM.btnModeFact.style.background = 'rgba(56, 189, 248, 0.15)';
+            DOM.btnModeFact.style.color = 'var(--text-primary)';
+            DOM.btnModeFact.style.fontWeight = '600';
+            DOM.btnModeHypo.classList.remove('active');
+            DOM.btnModeHypo.style.borderColor = 'var(--border-color)';
+            DOM.btnModeHypo.style.background = 'var(--bg-surface)';
+            DOM.btnModeHypo.style.color = 'var(--text-muted)';
+            DOM.btnModeHypo.style.fontWeight = '500';
+        });
+        DOM.btnModeHypo.addEventListener('click', () => {
+            state.factcheckMode = 'hypothesis';
+            DOM.btnModeHypo.classList.add('active');
+            DOM.btnModeHypo.style.borderColor = 'var(--accent, #38bdf8)';
+            DOM.btnModeHypo.style.background = 'rgba(56, 189, 248, 0.15)';
+            DOM.btnModeHypo.style.color = 'var(--text-primary)';
+            DOM.btnModeHypo.style.fontWeight = '600';
+            DOM.btnModeFact.classList.remove('active');
+            DOM.btnModeFact.style.borderColor = 'var(--border-color)';
+            DOM.btnModeFact.style.background = 'var(--bg-surface)';
+            DOM.btnModeFact.style.color = 'var(--text-muted)';
+            DOM.btnModeFact.style.fontWeight = '500';
+        });
+    }
+
     if (DOM.btnCheckFacts) {
         DOM.btnCheckFacts.addEventListener('click', handleCheckFacts);
     }

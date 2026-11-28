@@ -538,3 +538,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: Run `python -m unittest tests/test_factcheck.py tests/test_factcheck_api.py` and full test suite (93+ tests passing).
+
+### T18.2: Dual-Mode Fact-Checking Engine (Proven Facts vs Hypotheses & Mysteries)
+- **Goal**: Implement dual-mode fact-checking separating proven facts with exact metrics from scientific hypotheses / unsolved mysteries. Add `extract_and_verify_hypotheses` in `services/factcheck_service.py` that separates established facts from competing hypotheses, calculates support levels (`LEADING`/`COMPETING`/`MINORITY`/`FRINGE`), consensus (`SOLVED`/`LEADING_THEORY_EXISTS`/`OPEN_DEBATE`/`UNKNOWN`), and provides safe wording suggestions for Shorts scripts. Update `routers/factcheck_router.py` to support `mode` parameter (`fact` | `hypothesis`), and update `static/index.html` & `static/app.js` with mode selector tabs and hypothesis rendering.
+- **Files**: `services/factcheck_service.py`, `routers/factcheck_router.py`, `static/index.html`, `static/app.js`, `tests/test_factcheck.py`
+- **Requirements**: R4.1, R4.3, R4.4, R4.6
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `python -m unittest tests/test_factcheck.py tests/test_factcheck_api.py` and full test suite. Verify both fact mode and hypothesis mode in unit tests (94/94 passing).

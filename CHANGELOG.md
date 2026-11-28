@@ -3,6 +3,12 @@
 All finished tasks and notable updates are logged here.
 
 ## [2026-11-28] - Phase 18: Strict Scientific Fact-Checking Engine
+- **T18.2**: Implemented Dual-Mode Fact-Checking Engine (Proven Facts vs Hypotheses & Mysteries).
+  - **Upgrade**:
+    1. In `services/factcheck_service.py`: Added `extract_and_verify_hypotheses` with `SYSTEM_INSTRUCTION_HYPOTHESIS`. Separates established observational facts from competing hypotheses, evaluates support levels (`LEADING`, `COMPETING`, `MINORITY`, `FRINGE`), scores consensus (`SOLVED`, `LEADING_THEORY_EXISTS`, `OPEN_DEBATE`, `UNKNOWN`), and generates safe wording suggestions (`safe_wording_for_video`).
+    2. In `routers/factcheck_router.py`: Added `mode: Optional[str] = 'fact'` parameter to `/api/projects/{id}/factcheck`.
+    3. In `static/index.html` & `static/app.js`: Added mode switcher buttons ("🔬 Sự thật & Số liệu" vs "🌌 Giả thuyết & Bí ẩn") and implemented `renderHypothesisView` with interactive chips that insert safe wording into the script editor.
+    4. In `tests/`: Added unit test `test_extract_and_verify_hypotheses` and updated API tests. Full test suite (94/94) passes with 0 regressions.
 - **T18.1**: Enforced strict scientific fact-checking standards and rich evidence metadata.
   - **Upgrade**:
     1. In `services/factcheck_service.py`: Upgraded `SYSTEM_INSTRUCTION_FACTCHECK` and prompt with category-specific authoritative domain whitelisting (NASA, NOAA, PubMed/NIH, USGS, Nature, Science, Britannica), blacklisting unvetted sources (Wikipedia, blogs, Reddit, social media), strict verification of statistics/numbers, and extraction of exact quotes (`quote` < 20 words) and section guidance (`read_this_part`).
