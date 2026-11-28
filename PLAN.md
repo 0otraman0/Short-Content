@@ -554,3 +554,23 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: Run `python -m unittest tests/test_topics.py` and full test suite (95/95 passing). Verify hypothesis topic generation works in unit tests.
+
+---
+
+## Phase 19: Real-time Script Read-Along Karaoke Highlighting (R1.6)
+
+### T19.1: Thuật toán Word Timings cho Kịch bản Đọc thử
+- **Goal**: Bổ sung hàm `calculate_preview_word_timings(script, total_duration)` trong `services/pacing_service.py` để phân bổ mốc thời gian bắt đầu/kết thúc cho từng từ dựa trên độ dài từ và các khoảng ngắt `[pause X]`. Cập nhật `POST /api/tts/preview` trong `routers/tts_router.py` trả về mảng `words_timing`.
+- **Files**: `services/pacing_service.py`, `routers/tts_router.py`, `tests/test_pacing.py`
+- **Requirements**: R1.6
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Chạy unit test kiểm tra mảng word timings có đúng số từ và khớp tổng thời lượng audio (17/17 OK).
+
+### T19.2: Giao diện Tô chữ Karaoke theo giọng đọc trên Web UI
+- **Goal**: Thêm khung hiển thị Karaoke trong `#audio-preview-bar` tại `static/index.html`. Viết CSS cho chữ nhạt và chữ tô nổi bật trong `static/style.css`. Trong `static/app.js`, đồng bộ sự kiện `timeupdate` của trình phát để tô sáng từ đang đọc theo thời gian thực.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`
+- **Requirements**: R1.6
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Mở trình duyệt, nhập kịch bản, bấm "Đọc thử kịch bản": kiểm tra các chữ mờ nhạt và lần lượt được tô đậm nổi bật khớp theo giọng đọc audio. Toàn bộ 96/96 bài kiểm thử chạy qua thành công.

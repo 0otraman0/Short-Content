@@ -31,6 +31,7 @@ The user is a beginner who builds by "vibe coding". UI labels are in Vietnamese.
 - R1.3 "Random target length" button: picks a random duration between 60 and 180 seconds and shows the matching word-count range.
 - R1.4 Collapsible cheat sheet explaining the pacing markup.
 - R1.5 Autosave the script every few seconds.
+- R1.6 Khung hiển thị Karaoke Read-Along khi đọc thử kịch bản: Khi người dùng bấm đọc thử kịch bản hoặc đoạn văn trên giao diện, văn bản hiển thị dạng chữ nhạt (dimmed); âm thanh phát đến từ nào thì từ đó được tô đậm/đổi màu nổi bật tức thì theo thời gian thực của trình phát. Quy trình xuất bản tệp (Export pipeline R5) hoàn toàn không bị ảnh hưởng.
 
 ### R2. Pacing markup (how narration becomes engaging)
 - R2.1 `[pause 0.5]` = silence of that many seconds (any number).

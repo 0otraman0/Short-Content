@@ -2,6 +2,15 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-28] - Phase 19: Real-time Script Read-Along Karaoke Highlighting
+- **T19.1 & T19.2**: Added real-time Karaoke Read-Along word tracking to the script audio preview interface (R1.6).
+  - **Upgrade**:
+    1. In `services/pacing_service.py`: Implemented `calculate_preview_word_timings` distributing exact word start/end timestamps based on character weight, punctuation pauses, rate modifiers, and explicit `[pause X]` tags without requiring heavy Whisper inference.
+    2. In `routers/tts_router.py`: Returned `words` timeline array in `POST /api/tts/preview`.
+    3. In `static/index.html` & `static/style.css`: Added `#audio-karaoke-box` with dimmed styling for inactive words (`opacity: 0.35`) and bright highlighted styling for the currently spoken word (`opacity: 1`, glow, accent background, scale up).
+    4. In `static/app.js`: Synchronized `DOM.audioPlayer`'s `timeupdate` event to dynamically highlight and auto-scroll words in real-time, with click-to-seek functionality on any word.
+    5. In `SPEC.md` & `PLAN.md`: Documented R1.6 and completed Phase 19 with 96/96 passing tests. Export pipeline remains 100% untouched and intact.
+
 ## [2026-11-28] - Phase 18: Strict Scientific Fact-Checking Engine
 - **T18.3**: Added Hypothesis & Mystery Topic Generation to the Topic Suggestion modal.
   - **Upgrade**:

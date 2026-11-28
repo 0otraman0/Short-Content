@@ -1,11 +1,12 @@
 # Project State (2026-11-28)
-- Scope: YouTube Shorts Narration Tool + Dual-Mode Fact & Mystery Engine.
+- Scope: YouTube Shorts Narration Tool + Real-Time Read-Along Karaoke Highlighting.
 - Git: Branch `main`.
-- Completed: Phases 0-18 fully finished (T18.1, T18.2 & T18.3 done).
+- Completed: Phases 0-19 fully finished (T19.1 & T19.2 done).
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists at root.
-- Verification: 95/95 tests pass in test suite (zero failures, zero regressions).
+- Verification: 96/96 tests pass in test suite (zero failures, zero regressions).
 - Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI fully selectable & auditionable.
-- Fact-Check Engine: Dual-Mode (Fact Mode with numbers/quotes vs Hypothesis Mode with consensus/safe wording).
-- Topics: Dual-mode topic generator (Verified Facts vs Scientific Hypotheses & Mysteries).
+- Fact-Check & Topics: Dual-Mode (Verified Facts vs Hypotheses/Mysteries) with safe wording chips.
+- Script Preview: Real-time Karaoke Read-Along (dimmed text with glowing active word sync).
+- Export Pipeline: 100% untouched and intact (narration.mp3, subtitles.srt, sources.txt).
 - Runtime: Windows, Python 3.13 venv, FastAPI on http://127.0.0.1:8000 via start.bat.

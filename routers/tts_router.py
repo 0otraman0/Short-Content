@@ -22,6 +22,7 @@ from infrastructure.tts_providers import (
     lock_voice,
 )
 from repositories.project_repository import ProjectRepository
+from services.pacing_service import PacingService
 from services.tts_service import synthesize_narration, TTSService
 
 router = APIRouter(tags=["tts"])
@@ -174,12 +175,14 @@ async def preview_tts(payload: TTSPreviewRequest):
             provider=selected_provider,
             enhancements=enhancements,
         )
+        word_timings = PacingService.calculate_word_timings(text, duration, preset_name=payload.preset or "mystery")
         return {
             "success": True,
             "audio_url": f"/static/cache/{preview_id}.mp3",
             "duration": round(duration, 2),
             "preview_id": preview_id,
             "scope": payload.scope or "paragraph",
+            "words": word_timings,
         }
     except Exception as e:
         err_msg = str(e)

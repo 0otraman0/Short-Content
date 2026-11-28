@@ -10,7 +10,8 @@ from services.pacing_service import (
     SpeechSegment,
     PauseSegment,
     format_rate,
-    format_pitch
+    format_pitch,
+    calculate_preview_word_timings,
 )
 
 class TestPacingParser(unittest.TestCase):
@@ -196,6 +197,21 @@ class TestPacingParser(unittest.TestCase):
         self.assertIn("Fast ticking clock", all_texts)
         self.assertIn("Ancient ending", all_texts)
         self.assertIn("Final warning", all_texts)
+
+    def test_calculate_preview_word_timings(self):
+        script = "[fast]Greenland sharks[/fast] [pause 0.8] live 400 years."
+        total_duration = 3.2
+        timings = calculate_preview_word_timings(script, total_duration)
+        self.assertEqual(len(timings), 5)  # ["Greenland", "sharks", "live", "400", "years."]
+        self.assertEqual(timings[0]["word"], "Greenland")
+        self.assertEqual(timings[0]["start"], 0.0)
+        self.assertGreater(timings[0]["end"], 0.0)
+        # Verify pause gap between "sharks" and "live"
+        sharks_end = timings[1]["end"]
+        live_start = timings[2]["start"]
+        self.assertGreater(live_start, sharks_end)
+        self.assertAlmostEqual(live_start - sharks_end, 0.8, delta=0.1)
+        self.assertLessEqual(timings[-1]["end"], total_duration + 0.05)
 
 if __name__ == "__main__":
     unittest.main()

@@ -162,6 +162,13 @@
                         <button id="btn-cancel-preview" class="btn-subtle btn-cancel-preview hidden" title="Hủy quá trình tạo âm thanh">⏹ Hủy</button>
                         <button id="btn-close-audio" class="btn-icon" title="Đóng trình phát">✕</button>
                     </div>
+                    <!-- R1.6: Real-time Script Read-Along Karaoke Box -->
+                    <div id="audio-karaoke-box" class="karaoke-readalong-box hidden">
+                        <div class="karaoke-readalong-header">
+                            <span>🎤 Theo dõi giọng đọc (Read-Along):</span>
+                        </div>
+                        <div id="karaoke-words-container" class="karaoke-words-container"></div>
+                    </div>
                 </div>
             </div>
         </main>
@@ -611,7 +618,7 @@
     </div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=20"></script>
+    <script src="/static/app.js?v=21"></script>
     <script src="/static/topics.js?v=23"></script>
 </body>
 </html>

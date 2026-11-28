@@ -7,7 +7,8 @@ const state = {
     currentProject: null,
     autosaveTimer: null,
     isSaving: false,
-    factcheckMode: 'fact'
+    factcheckMode: 'fact',
+    currentPreviewWords: []
 };
 
 // DOM Elements
@@ -36,6 +37,8 @@ const DOM = {
     audioPreviewLabel: document.getElementById('audio-preview-label'),
     audioPreviewTag: document.getElementById('audio-preview-tag'),
     audioPlayer: document.getElementById('audio-player'),
+    audioKaraokeBox: document.getElementById('audio-karaoke-box'),
+    karaokeWordsContainer: document.getElementById('karaoke-words-container'),
     btnPreviewParagraph: document.getElementById('btn-preview-paragraph'),
     btnPreviewAll: document.getElementById('btn-preview-all'),
     btnCancelPreview: document.getElementById('btn-cancel-preview'),
@@ -700,6 +703,27 @@ function resetPreviewState(statusMessage = null) {
     }
 }
 
+function renderKaraokeWords(words) {
+    if (!DOM.karaokeWordsContainer) return;
+    DOM.karaokeWordsContainer.innerHTML = '';
+    words.forEach((w, idx) => {
+        const span = document.createElement('span');
+        span.className = 'karaoke-word';
+        span.id = `k-word-${idx}`;
+        span.textContent = w.word;
+        span.title = `${w.start}s - ${w.end}s (Bấm để nhảy tới từ này)`;
+        span.style.cursor = 'pointer';
+        span.onclick = () => {
+            if (DOM.audioPlayer) {
+                DOM.audioPlayer.currentTime = w.start;
+                DOM.audioPlayer.play().catch(() => {});
+            }
+        };
+        DOM.karaokeWordsContainer.appendChild(span);
+        DOM.karaokeWordsContainer.appendChild(document.createTextNode(' '));
+    });
+}
+
 async function handleAudioPreview(scope = 'auto') {
     if (previewAbortController) {
         return; // Đang tạo âm thanh dở dang, chặn click lặp lại
@@ -818,6 +842,17 @@ async function handleAudioPreview(scope = 'auto') {
             }
             DOM.audioPreviewLabel.textContent = `🔊 Đọc thử (${data.duration.toFixed(1)}s):`;
             DOM.audioPlayer.src = data.audio_url;
+
+            // R1.6: Real-time Script Read-Along Karaoke Box
+            if (data.words && data.words.length > 0) {
+                state.currentPreviewWords = data.words;
+                renderKaraokeWords(data.words);
+                if (DOM.audioKaraokeBox) DOM.audioKaraokeBox.classList.remove('hidden');
+            } else {
+                state.currentPreviewWords = [];
+                if (DOM.audioKaraokeBox) DOM.audioKaraokeBox.classList.add('hidden');
+            }
+
             DOM.audioPlayer.play().catch(e => console.log('Autoplay blocked:', e));
         }
     } catch (err) {
@@ -2234,6 +2269,40 @@ async function init() {
         DOM.btnCloseAudio.addEventListener('click', () => {
             cancelAudioPreview();
             DOM.audioPreviewBar.classList.add('hidden');
+            if (DOM.audioKaraokeBox) DOM.audioKaraokeBox.classList.add('hidden');
+            state.currentPreviewWords = [];
+        });
+    }
+
+    // R1.6: Real-time Karaoke Word Highlighting sync
+    if (DOM.audioPlayer) {
+        DOM.audioPlayer.addEventListener('timeupdate', () => {
+            if (!state.currentPreviewWords || state.currentPreviewWords.length === 0) return;
+            const cur = DOM.audioPlayer.currentTime;
+            state.currentPreviewWords.forEach((w, idx) => {
+                const el = document.getElementById(`k-word-${idx}`);
+                if (!el) return;
+                if (cur >= w.start && cur <= w.end) {
+                    if (!el.classList.contains('active')) {
+                        el.classList.add('active');
+                        el.classList.remove('passed');
+                        el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+                    }
+                } else if (cur > w.end) {
+                    el.classList.remove('active');
+                    el.classList.add('passed');
+                } else {
+                    el.classList.remove('active', 'passed');
+                }
+            });
+        });
+        DOM.audioPlayer.addEventListener('ended', () => {
+            if (state.currentPreviewWords) {
+                state.currentPreviewWords.forEach((_, idx) => {
+                    const el = document.getElementById(`k-word-${idx}`);
+                    if (el) el.classList.remove('active');
+                });
+            }
         });
     }
 

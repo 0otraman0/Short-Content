@@ -347,8 +347,103 @@ def _clean_and_coalesce_segments(segments: List[Segment]) -> List[Segment]:
     return result
 
 
+def calculate_preview_word_timings(
+    script: str,
+    total_duration: float,
+    preset_name: str = "mystery"
+) -> List[Dict[str, Union[str, float]]]:
+    """
+    R1.6: Calculate word-level start/end timestamps for real-time karaoke preview in the UI.
+    Considers word length, punctuation pauses, explicit [pause X] tags, and rate adjustments.
+    """
+    if not script or not script.strip() or total_duration <= 0:
+        return []
+
+    segments = parse_script(script, preset_name=preset_name, auto_sentence_pauses=False)
+    if not segments:
+        words = re.findall(r"\S+", script)
+        if not words:
+            return []
+        step = total_duration / len(words)
+        return [{"word": w, "start": round(i * step, 3), "end": round((i + 1) * step, 3)} for i, w in enumerate(words)]
+
+    total_explicit_pause = sum(s.duration for s in segments if isinstance(s, PauseSegment))
+    if total_explicit_pause >= total_duration * 0.8:
+        scale = (total_duration * 0.4) / max(0.1, total_explicit_pause)
+        effective_pauses = [s.duration * scale if isinstance(s, PauseSegment) else 0.0 for s in segments]
+        total_pause_used = sum(effective_pauses)
+    else:
+        effective_pauses = [s.duration if isinstance(s, PauseSegment) else 0.0 for s in segments]
+        total_pause_used = total_explicit_pause
+
+    speech_duration = max(0.1, total_duration - total_pause_used)
+
+    word_entries = []
+    for seg_idx, seg in enumerate(segments):
+        if isinstance(seg, SpeechSegment):
+            raw_words = re.findall(r"\S+", seg.text)
+            rate_factor = 1.0
+            if "+" in seg.rate:
+                try:
+                    pct = float(seg.rate.replace("+", "").replace("%", "")) / 100.0
+                    rate_factor = max(0.6, 1.0 - pct * 0.8)
+                except Exception:
+                    pass
+            elif "-" in seg.rate:
+                try:
+                    pct = float(seg.rate.replace("-", "").replace("%", "")) / 100.0
+                    rate_factor = min(1.8, 1.0 + pct * 1.2)
+                except Exception:
+                    pass
+
+            for w in raw_words:
+                clean_len = max(2, len(re.sub(r"[^\w]", "", w)))
+                weight = clean_len * rate_factor
+                if re.search(r"[,;—\-]$", w):
+                    weight += 1.5
+                elif re.search(r"[.!?…]$", w):
+                    weight += 3.0
+                word_entries.append((seg_idx, w, weight))
+
+    if not word_entries:
+        return []
+
+    total_weight = sum(w[2] for w in word_entries)
+    if total_weight <= 0:
+        total_weight = 1.0
+
+    result = []
+    current_time = 0.0
+    curr_word_idx = 0
+
+    for seg_idx, seg in enumerate(segments):
+        if isinstance(seg, PauseSegment):
+            pause_len = effective_pauses[seg_idx]
+            current_time += pause_len
+        elif isinstance(seg, SpeechSegment):
+            while curr_word_idx < len(word_entries) and word_entries[curr_word_idx][0] == seg_idx:
+                _, word, weight = word_entries[curr_word_idx]
+                w_duration = (weight / total_weight) * speech_duration
+                w_start = round(current_time, 3)
+                w_end = round(min(total_duration, current_time + w_duration), 3)
+                if w_end <= w_start:
+                    w_end = round(w_start + 0.05, 3)
+                result.append({"word": word, "start": w_start, "end": w_end})
+                current_time = w_end
+                curr_word_idx += 1
+
+    if result and result[-1]["end"] < total_duration:
+        result[-1]["end"] = round(total_duration, 3)
+
+    return result
+
+
 class PacingService:
     """Service facade for script pacing operations."""
     @staticmethod
     def parse(script: str, preset_name: str = "mystery", config_path: Optional[Path] = None, auto_sentence_pauses: bool = False) -> List[Segment]:
         return parse_script(script, preset_name=preset_name, config_path=config_path, auto_sentence_pauses=auto_sentence_pauses)
+
+    @staticmethod
+    def calculate_word_timings(script: str, total_duration: float, preset_name: str = "mystery") -> List[Dict[str, Union[str, float]]]:
+        return calculate_preview_word_timings(script, total_duration, preset_name=preset_name)

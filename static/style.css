@@ -536,6 +536,58 @@ body {
     animation: pulse-tag 1.2s infinite ease-in-out;
 }
 
+/* R1.6: Real-time Script Read-Along Karaoke Box */
+.karaoke-readalong-box {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 14px;
+    background-color: var(--bg-surface-elevated, #1e293b);
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+}
+
+.karaoke-readalong-header {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent, #38bdf8);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.karaoke-words-container {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    max-height: 120px;
+    overflow-y: auto;
+    padding-right: 4px;
+    word-break: break-word;
+}
+
+.karaoke-word {
+    display: inline-block;
+    color: var(--text-muted);
+    opacity: 0.35;
+    transition: all 0.12s ease-in-out;
+    padding: 0 2px;
+    margin: 0 1px;
+    border-radius: 3px;
+}
+
+.karaoke-word.active {
+    opacity: 1;
+    font-weight: 700;
+    background: rgba(56, 189, 248, 0.25);
+    color: var(--accent-light, #38bdf8);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+    transform: scale(1.06);
+}
+
+.karaoke-word.passed {
+    opacity: 0.85;
+    color: var(--text-primary);
+}
+
 @keyframes pulse-tag {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.6; transform: scale(0.97); }
