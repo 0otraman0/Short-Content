@@ -22,17 +22,20 @@ class TopicCreate(BaseModel):
 class TopicGenerateRequest(BaseModel):
     count: int = 10
     exclude_hooks: List[str] = Field(default_factory=list)
+    topic_type: Optional[str] = "fact"
 
 
 @router.post("/generate")
-async def api_generate_topic(payload: Optional[TopicGenerateRequest] = None, count: int = 10):
-    """Ask Gemini for new topics not in the bank, avoiding recent or provided hooks."""
+async def api_generate_topic(payload: Optional[TopicGenerateRequest] = None, count: int = 10, topic_type: str = "fact"):
+    """Ask Gemini for new topics (fact or hypothesis) not in the bank, avoiding recent or provided hooks."""
     target_count = payload.count if payload else count
     exclude = payload.exclude_hooks if payload else []
+    target_type = payload.topic_type if (payload and payload.topic_type) else topic_type
     try:
-        topics = await TopicService.generate_topics(count=target_count, exclude_hooks=exclude)
+        topics = await TopicService.generate_topics(count=target_count, exclude_hooks=exclude, topic_type=target_type)
         return {
             "success": True,
+            "topic_type": target_type,
             "topics": topics,
             "topic": topics[0] if topics else None,
         }

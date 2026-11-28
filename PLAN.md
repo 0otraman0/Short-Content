@@ -546,3 +546,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: Run `python -m unittest tests/test_factcheck.py tests/test_factcheck_api.py` and full test suite. Verify both fact mode and hypothesis mode in unit tests (94/94 passing).
+
+### T18.3: Add Hypothesis & Mystery Topic Generation to Topic Modal
+- **Goal**: Add hypothesis and unsolved mystery topic generation alongside proven factual topics in the Topic Suggestion modal. Extend `services/topic_service.py` with `MYSTERY_DOMAINS` and `topic_type="hypothesis"` generation, update `routers/topics_router.py` to support `topic_type`, add dual generator buttons in `static/index.html` ("🔬 10 Sự thật khoa học" & "🌌 10 Giả thuyết & Bí ẩn"), and auto-sync Fact-Check mode when a topic is selected in `static/topics.js`.
+- **Files**: `services/topic_service.py`, `routers/topics_router.py`, `static/index.html`, `static/topics.js`, `tests/test_topics.py`
+- **Requirements**: R4.1, R4.4
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `python -m unittest tests/test_topics.py` and full test suite (95/95 passing). Verify hypothesis topic generation works in unit tests.

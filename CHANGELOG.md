@@ -3,6 +3,12 @@
 All finished tasks and notable updates are logged here.
 
 ## [2026-11-28] - Phase 18: Strict Scientific Fact-Checking Engine
+- **T18.3**: Added Hypothesis & Mystery Topic Generation to the Topic Suggestion modal.
+  - **Upgrade**:
+    1. In `services/topic_service.py`: Defined `MYSTERY_DOMAINS` and added `topic_type="hypothesis"` parameter to `generate_topics`. Focuses AI on real, documented unsolved mysteries (fast radio bursts, Wow! signal, ball lightning, abyssal acoustics) without pseudoscience or debunked myths.
+    2. In `routers/topics_router.py`: Supported `topic_type` in `TopicGenerateRequest` and `/api/topics/generate`.
+    3. In `static/index.html` & `static/topics.js`: Added dual generation buttons ("🔬 10 Sự thật khoa học" & "🌌 10 Giả thuyết & Bí ẩn"). Tagged AI topic cards with visual badges and automatically synced the Fact-Check mode when a topic is inserted into the editor.
+    4. In `tests/test_topics.py`: Added unit test `test_generate_hypothesis_topics`. All 95/95 tests in the test suite pass.
 - **T18.2**: Implemented Dual-Mode Fact-Checking Engine (Proven Facts vs Hypotheses & Mysteries).
   - **Upgrade**:
     1. In `services/factcheck_service.py`: Added `extract_and_verify_hypotheses` with `SYSTEM_INSTRUCTION_HYPOTHESIS`. Separates established observational facts from competing hypotheses, evaluates support levels (`LEADING`, `COMPETING`, `MINORITY`, `FRINGE`), scores consensus (`SOLVED`, `LEADING_THEORY_EXISTS`, `OPEN_DEBATE`, `UNKNOWN`), and generates safe wording suggestions (`safe_wording_for_video`).

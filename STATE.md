@@ -1,11 +1,11 @@
 # Project State (2026-11-28)
-- Scope: YouTube Shorts Narration Tool + Dual-Mode Scientific Fact-Checking Engine.
+- Scope: YouTube Shorts Narration Tool + Dual-Mode Fact & Mystery Engine.
 - Git: Branch `main`.
-- Completed: Phases 0-18 fully finished (T18.1 & T18.2 done).
+- Completed: Phases 0-18 fully finished (T18.1, T18.2 & T18.3 done).
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists at root.
-- Verification: 94/94 tests pass in test suite (zero failures, zero regressions).
+- Verification: 95/95 tests pass in test suite (zero failures, zero regressions).
 - Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI fully selectable & auditionable.
 - Fact-Check Engine: Dual-Mode (Fact Mode with numbers/quotes vs Hypothesis Mode with consensus/safe wording).
-- Topics: 10 pre-verified facts + batch AI generator with non-repeating diverse facts.
+- Topics: Dual-mode topic generator (Verified Facts vs Scientific Hypotheses & Mysteries).
 - Runtime: Windows, Python 3.13 venv, FastAPI on http://127.0.0.1:8000 via start.bat.

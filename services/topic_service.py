@@ -37,6 +37,17 @@ FACT_DOMAINS = [
     "microbiology, extremophile organisms, and cellular biology wonders",
 ]
 
+MYSTERY_DOMAINS = [
+    "unsolved astrophysical signals, fast radio bursts, and cosmic anomalies",
+    "deep ocean unidentified sounds, abyssal trenches, and unexplored marine phenomena",
+    "unresolved quantum mechanics paradoxes, measurement problems, and dark matter mysteries",
+    "archaeological enigmas, lost ancient scripts, and undeciphered engineering feats",
+    "geological mysteries, ball lightning, singing sand dunes, and earth acoustic phenomena",
+    "evolutionary puzzles, missing fossil links, and unexplainable animal behaviors",
+    "neuroscience enigmas, savant syndrome, and unexplained perceptual phenomena",
+    "ancient climatic anomalies, mysterious historical events, and atmospheric optical mysteries",
+]
+
 
 def load_topics(path: Optional[Path] = None) -> List[Dict]:
     """Load and validate the topic bank. Raises FileNotFoundError / ValueError."""
@@ -152,13 +163,20 @@ def parse_generated_topics(text: str) -> List[Dict]:
         hook = str(data.get("hook") or "").strip()
         fact = str(data.get("fact") or "").strip()
         source = str(data.get("source") or "").strip()
+        topic_type = str(data.get("topic_type") or data.get("type") or "").strip().lower()
+        category = str(data.get("category") or "").strip().lower()
         if hook and fact:
-            results.append({
+            topic_item = {
                 "hook": hook,
                 "fact": fact,
                 "source": source or "AI gợi ý — chưa kiểm chứng nguồn.",
                 "ai_generated": True,
-            })
+            }
+            if topic_type:
+                topic_item["topic_type"] = topic_type
+            if category:
+                topic_item["category"] = category
+            results.append(topic_item)
 
     if not results:
         raise ValueError("AI trả về danh sách chủ đề nhưng thiếu hook hoặc fact.")
@@ -177,10 +195,11 @@ async def generate_topics(
     exclude_hooks: Optional[List[str]] = None,
     attempts: int = 3,
     _generate_text=None,
+    topic_type: str = "fact",
 ) -> List[Dict]:
-    """Ask Gemini for `count` NEW topics not already in the bank or recently suggested.
+    """Ask Gemini for `count` NEW topics (mode: 'fact' or 'hypothesis') not already in the bank.
 
-    Returns a list of {hook, fact, source, ai_generated: True}. The topics are NOT
+    Returns a list of {hook, fact, source, ai_generated: True, topic_type}. The topics are NOT
     automatically saved to the bank — caller decides whether to save them.
     Raises RuntimeError when Gemini fails or only suggests duplicates after `attempts` tries.
     """
@@ -195,36 +214,60 @@ async def generate_topics(
             if h and str(h).strip():
                 existing.add(str(h).strip().lower())
 
-    chosen_domains = random.sample(FACT_DOMAINS, k=min(4, len(FACT_DOMAINS)))
-    domains_str = ", ".join(chosen_domains)
     seed = random.randint(1000, 999999)
-
     avoid_list = sorted(existing)
     avoid = "; ".join(avoid_list[-40:] if len(avoid_list) > 40 else avoid_list) if avoid_list else "none"
 
-    prompt = (
-        "You are a fact-checker for a YouTube Shorts channel about mind-blowing, verified facts.\n"
-        f"Suggest {count} FRESH, distinct, surprising, verified facts suitable for 60-second Shorts.\n"
-        f"Focus on diverse angles from these fields: {domains_str}.\n"
-        "AVOID overused trivia clichés (e.g. bananas radioactivity, Cleopatra closer to iPhone, honey never spoils, sharks older than trees).\n"
-        f"They must NOT duplicate any of these already-covered hooks: {avoid}.\n"
-        f"Randomization seed: {seed}.\n"
-        "Reply with a JSON ARRAY ONLY (no other text, no markdown outside JSON):\n"
-        "[\n"
-        '  {"hook": "One short surprising sentence, under 15 words.", '
-        '"fact": "One or two sentences explaining the fact with the key number or date.", '
-        '"source": "Name of a trustworthy source, e.g. NASA, Nature, Science, Britannica, Smithsonian."}\n'
-        "]\n"
-        "Rules: only facts you are confident about; each of the 10 topics must cover a different subject. "
-        "Write in English. Never invent numbers, dates, or names."
-    )
+    if topic_type == "hypothesis":
+        chosen_domains = random.sample(MYSTERY_DOMAINS, k=min(4, len(MYSTERY_DOMAINS)))
+        domains_str = ", ".join(chosen_domains)
+        prompt = (
+            "You are a topic researcher for a YouTube Shorts channel that explores "
+            "scientifically verified mysteries and well-documented unsolved hypotheses.\n"
+            f"Suggest {count} SURPRISING, documented unsolved scientific questions or mysteries suitable for 60-second Shorts.\n"
+            f"Focus on diverse angles from these fields: {domains_str}.\n"
+            "CRITICAL RULES:\n"
+            "- Each topic must be a REAL, scientifically documented phenomenon with verified observations (e.g. Wow! signal, Oumuamua trajectory, Ball lightning, Mpemba effect, Tabby's Star dimming).\n"
+            "- AVOID pseudoscience, conspiracy theories, urban legends, cryptids, or debunked myths.\n"
+            f"- They must NOT duplicate any of these already-covered hooks: {avoid}.\n"
+            f"- Randomization seed: {seed}.\n"
+            "Reply with a JSON ARRAY ONLY (no other text, no markdown outside JSON):\n"
+            "[\n"
+            '  {"hook": "One curious, suspenseful opening question or sentence, under 15 words.", '
+            '"fact": "One or two sentences explaining the verified observation and the leading scientific hypothesis.", '
+            '"source": "Authoritative scientific institution or journal, e.g. NASA, Science, Nature, NOAA.", '
+            '"topic_type": "hypothesis", '
+            '"category": "space | ocean | physics | history | geology | body | nature"}\n'
+            "]\n"
+            "Write in English. Never fabricate observations."
+        )
+        sys_inst = "Reply with a JSON array only. Each item must represent a real scientific mystery or hypothesis."
+    else:
+        chosen_domains = random.sample(FACT_DOMAINS, k=min(4, len(FACT_DOMAINS)))
+        domains_str = ", ".join(chosen_domains)
+        prompt = (
+            "You are a fact-checker for a YouTube Shorts channel about mind-blowing, verified facts.\n"
+            f"Suggest {count} FRESH, distinct, surprising, verified facts suitable for 60-second Shorts.\n"
+            f"Focus on diverse angles from these fields: {domains_str}.\n"
+            "AVOID overused trivia clichés (e.g. bananas radioactivity, Cleopatra closer to iPhone, honey never spoils, sharks older than trees).\n"
+            f"They must NOT duplicate any of these already-covered hooks: {avoid}.\n"
+            f"Randomization seed: {seed}.\n"
+            "Reply with a JSON ARRAY ONLY (no other text, no markdown outside JSON):\n"
+            "[\n"
+            '  {"hook": "One short surprising sentence, under 15 words.", '
+            '"fact": "One or two sentences explaining the fact with the key number or date.", '
+            '"source": "Name of a trustworthy source, e.g. NASA, Nature, Science, Britannica, Smithsonian.", '
+            '"topic_type": "fact"}\n'
+            "]\n"
+            "Rules: only facts you are confident about; each of the 10 topics must cover a different subject. "
+            "Write in English. Never invent numbers, dates, or names."
+        )
+        sys_inst = "Reply with a JSON array only. Never invent statistics, dates, names, or sources."
+
     last_error = None
     for _ in range(attempts):
         try:
-            raw = await _generate_text(
-                prompt,
-                system_instruction="Reply with a JSON array only. Never invent statistics, dates, names, or sources.",
-            )
+            raw = await _generate_text(prompt, system_instruction=sys_inst)
             parsed = parse_generated_topics(raw)
         except Exception as e:
             last_error = e
@@ -236,6 +279,9 @@ async def generate_topics(
             hook_lower = t["hook"].strip().lower()
             if hook_lower not in existing and hook_lower not in seen_in_batch:
                 seen_in_batch.add(hook_lower)
+                # Ensure topic_type is set
+                if "topic_type" not in t:
+                    t["topic_type"] = topic_type
                 unique_batch.append(t)
 
         if unique_batch:
@@ -321,8 +367,8 @@ class TopicService:
         return await generate_topic()
 
     @staticmethod
-    async def generate_topics(count: int = 10, exclude_hooks: Optional[List[str]] = None) -> List[Dict]:
-        return await generate_topics(count=count, exclude_hooks=exclude_hooks)
+    async def generate_topics(count: int = 10, exclude_hooks: Optional[List[str]] = None, topic_type: str = "fact") -> List[Dict]:
+        return await generate_topics(count=count, exclude_hooks=exclude_hooks, topic_type=topic_type)
 
     @staticmethod
     def mark_used(topic_id: str, used: bool = True) -> Dict:

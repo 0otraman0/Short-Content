@@ -193,6 +193,23 @@ class TestGenerateTopicAI(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Batch1 Hook 1", hooks2)
         self.assertEqual(hooks2, ["Batch2 Hook 1", "Batch2 Hook 2"])
 
+    async def test_generate_hypothesis_topics(self):
+        hypo_batch = json.dumps([
+            {
+                "hook": "The Wow! Signal remains unexplained.",
+                "fact": "In 1977, a powerful 72-second radio signal was detected at 1420 MHz.",
+                "source": "Ohio State Radio Observatory / Nature",
+                "topic_type": "hypothesis",
+                "category": "space"
+            }
+        ])
+        stub = AsyncMock(return_value=hypo_batch)
+        topics = await generate_topics(count=1, path=self.path, _generate_text=stub, topic_type="hypothesis")
+        self.assertEqual(len(topics), 1)
+        self.assertEqual(topics[0]["hook"], "The Wow! Signal remains unexplained.")
+        self.assertEqual(topics[0]["topic_type"], "hypothesis")
+        self.assertEqual(topics[0]["category"], "space")
+
 
 class TestTopicsIntegrationAndCaching(unittest.TestCase):
     def test_cache_busting_and_no_cache_headers(self):

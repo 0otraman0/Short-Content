@@ -14,6 +14,7 @@
   const cancelBtn = document.getElementById("btn-cancel-topics");
   const newBtn = document.getElementById("btn-new-topic");
   const genBtn = document.getElementById("btn-generate-topic");
+  const genMysteryBtn = document.getElementById("btn-generate-mystery");
   const aiSlot = document.getElementById("ai-topic-slot");
   const topicsStatus = document.getElementById("topics-status");
   const formEl = document.getElementById("new-topic-form");
@@ -77,6 +78,13 @@
           editor.value = t.hook + " " + t.fact;
           editor.focus();
         }
+        if (t.topic_type === "hypothesis") {
+          const btnHypo = document.getElementById("btn-mode-hypo");
+          if (btnHypo) btnHypo.click();
+        } else {
+          const btnFact = document.getElementById("btn-mode-fact");
+          if (btnFact) btnFact.click();
+        }
         closeModal();
       };
 
@@ -138,10 +146,18 @@
     cardsWrapper.style.cssText = "display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding-right:4px;";
 
     topics.forEach(function (t, idx) {
+      const isHypo = (t.topic_type === "hypothesis");
+      const badgeHtml = isHypo
+        ? "<span style='font-size:0.68rem;font-weight:700;color:#c084fc;background:rgba(168,85,247,0.15);padding:1px 6px;border-radius:3px;margin-left:6px;'>🌌 Giả thuyết & Bí ẩn</span>"
+        : "<span style='font-size:0.68rem;font-weight:700;color:#38bdf8;background:rgba(56,189,248,0.15);padding:1px 6px;border-radius:3px;margin-left:6px;'>🔬 Sự thật</span>";
+
       const card = document.createElement("div");
       card.style.cssText = "border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:10px;background:var(--bg-surface-elevated, #1f2937);";
       card.innerHTML =
-        "<strong style='color:var(--text-primary);display:block;margin-bottom:4px;'>" + (idx + 1) + ". " + escapeHtml(t.hook) + "</strong>" +
+        "<div style='display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px;'>" +
+        "<strong style='color:var(--text-primary);'>" + (idx + 1) + ". " + escapeHtml(t.hook) + "</strong>" +
+        badgeHtml +
+        "</div>" +
         "<p style='font-size:0.85rem;margin:4px 0 6px;color:var(--text-secondary);'>" + escapeHtml(t.fact) + "</p>" +
         "<p style='font-size:0.75rem;color:var(--text-muted);margin:0 0 8px;'>Nguồn: " + escapeHtml(t.source) + "</p>";
 
@@ -157,6 +173,13 @@
         if (editor) {
           editor.value = t.hook + " " + t.fact;
           editor.focus();
+        }
+        if (isHypo) {
+          const btnHypo = document.getElementById("btn-mode-hypo");
+          if (btnHypo) btnHypo.click();
+        } else {
+          const btnFact = document.getElementById("btn-mode-fact");
+          if (btnFact) btnFact.click();
         }
         closeModal();
       };
@@ -194,32 +217,45 @@
     aiSlot.appendChild(container);
   }
 
-  async function generateTopic() {
-    genBtn.disabled = true;
-    genBtn.textContent = "⏳ Đang tạo 10 chủ đề...";
-    topicsStatus.textContent = "Đang nhờ AI nghĩ 10 chủ đề mới độc đáo, không trùng lặp...";
-    aiSlot.innerHTML = "<p class='empty-hint' style='text-align:center;padding:12px;'>⏳ Đang kết nối Gemini để tạo 10 chủ đề mới độc đáo...</p>";
+  async function generateTopicsByType(type) {
+    const isHypo = (type === "hypothesis");
+    const activeBtn = isHypo ? genMysteryBtn : genBtn;
+    const origText = isHypo ? "🌌 10 Giả thuyết & Bí ẩn" : "🔬 10 Sự thật khoa học";
+
+    if (activeBtn) {
+      activeBtn.disabled = true;
+      activeBtn.textContent = "⏳ Đang tạo...";
+    }
+    topicsStatus.textContent = isHypo
+      ? "Đang nhờ AI nghĩ 10 bí ẩn & giả thuyết khoa học chưa giải, không trùng lặp..."
+      : "Đang nhờ AI nghĩ 10 sự thật khoa học mới độc đáo, không trùng lặp...";
+
+    aiSlot.innerHTML = "<p class='empty-hint' style='text-align:center;padding:12px;'>⏳ Đang kết nối Gemini để tạo 10 " + (isHypo ? "giả thuyết & bí ẩn khoa học" : "sự thật khoa học") + "...</p>";
+
     try {
       const res = await fetch("/api/topics/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 10, exclude_hooks: sessionGeneratedHooks }),
+        body: JSON.stringify({ count: 10, exclude_hooks: sessionGeneratedHooks, topic_type: type }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error((data && data.detail) || "Không tạo được chủ đề.");
       const topics = data.topics || (data.topic ? [data.topic] : []);
       topics.forEach(function (t) {
+        if (!t.topic_type) t.topic_type = type;
         if (t.hook && !sessionGeneratedHooks.includes(t.hook)) {
           sessionGeneratedHooks.push(t.hook);
         }
       });
       renderAiTopics(topics);
-      topicsStatus.textContent = "Đã tạo thành công " + topics.length + " chủ đề mới ngẫu nhiên!";
+      topicsStatus.textContent = "Đã tạo thành công " + topics.length + (isHypo ? " bí ẩn & giả thuyết khoa học!" : " sự thật khoa học mới!");
     } catch (e) {
       topicsStatus.textContent = "Lỗi: " + e.message;
     } finally {
-      genBtn.disabled = false;
-      genBtn.textContent = "🔄 Tạo 10 chủ đề khác";
+      if (activeBtn) {
+        activeBtn.disabled = false;
+        activeBtn.textContent = isHypo ? "🔄 Tạo 10 bí ẩn khác" : "🔄 Tạo 10 sự thật khác";
+      }
     }
   }
 
@@ -267,7 +303,8 @@
   modalEl.addEventListener("click", function (e) {
     if (e.target === modalEl) closeModal();
   });
-  if (genBtn) genBtn.addEventListener("click", generateTopic);
+  if (genBtn) genBtn.addEventListener("click", () => generateTopicsByType("fact"));
+  if (genMysteryBtn) genMysteryBtn.addEventListener("click", () => generateTopicsByType("hypothesis"));
   if (newBtn) {
     newBtn.addEventListener("click", function () {
       const hidden = formEl.classList.toggle("hidden");
