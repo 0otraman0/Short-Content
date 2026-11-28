@@ -2,6 +2,11 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-28] - Bug Fix: Missing get_tts_provider import in tts_router.py
+- **T17.6**: Fixed 500 Internal Server Error when previewing/auditioning Microsoft Edge and Kokoro voices.
+  - **Cause**: In `routers/tts_router.py`, `selected_provider = get_tts_provider(payload.provider)` was called when `payload.provider` was passed (from `#voice-modal` audition buttons in `app.js`), but `get_tts_provider` was never imported from `infrastructure.tts_providers`, causing `NameError: name 'get_tts_provider' is not defined`.
+  - **Fix**: Added `get_tts_provider` to imports in `routers/tts_router.py`. Added unit test `test_preview_with_explicit_provider_microsoft_and_kokoro` reproducing and verifying the fix for both Edge and Kokoro. All 92/92 tests pass.
+
 ## [2026-11-27] - Bug Fix: Kokoro Voice Preview Routing
 - **T17.5**: Fixed Kokoro voice preview error (`Invalid voice 'am_adam'`).
   - **Cause**: Audition preview button in `#voice-modal` sent `POST /api/tts/preview` without specifying `provider`. `TTSPreviewRequest` lacked a `provider` field, and `synthesize_narration` defaulted to the configured provider (`edge-tts`). EdgeTTS threw `Invalid voice 'am_adam'` which wasn't treated as a network error, raising a 500 alert to the user.

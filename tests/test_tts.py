@@ -281,5 +281,44 @@ class TestTTSEngine(unittest.TestCase):
             self.assertTrue(data.get("success"))
             self.assertTrue(mock_k.called)
 
+    def test_preview_with_explicit_provider_microsoft_and_kokoro(self):
+        """Reproduce bug: POST /api/tts/preview with explicit provider fails with 500 when get_tts_provider is missing."""
+        from fastapi.testclient import TestClient
+        from main import app
+
+        client = TestClient(app)
+        async def mock_synth(text, output_file, voice, rate="+0%", pitch="+0Hz", volume="+0%"):
+            import subprocess
+            cmd = [
+                "ffmpeg", "-y",
+                "-f", "lavfi",
+                "-i", "sine=frequency=440:duration=0.5",
+                "-c:a", "libmp3lame",
+                "-b:a", "192k",
+                str(output_file),
+            ]
+            subprocess.run(cmd, check=True, capture_output=True)
+            return Path(output_file)
+
+        with patch.object(KokoroTTSProvider, "synthesize_segment", side_effect=mock_synth), \
+             patch.object(EdgeTTSProvider, "synthesize_segment", side_effect=mock_synth):
+            # Test Kokoro with provider='kokoro'
+            res_k = client.post("/api/tts/preview", json={
+                "text": "Testing kokoro audition",
+                "voice": "am_adam",
+                "provider": "kokoro",
+                "preset": "mystery"
+            })
+            self.assertEqual(res_k.status_code, 200, f"Kokoro preview failed: {res_k.text}")
+
+            # Test Edge with provider='edge-tts'
+            res_e = client.post("/api/tts/preview", json={
+                "text": "Testing microsoft audition",
+                "voice": "en-US-ChristopherNeural",
+                "provider": "edge-tts",
+                "preset": "mystery"
+            })
+            self.assertEqual(res_e.status_code, 200, f"Edge-TTS preview failed: {res_e.text}")
+
 if __name__ == "__main__":
     unittest.main()

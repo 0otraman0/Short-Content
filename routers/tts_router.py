@@ -18,6 +18,7 @@ from infrastructure.tts_providers import (
     KokoroTTSProvider,
     get_config,
     get_locked_voice,
+    get_tts_provider,
     lock_voice,
 )
 from repositories.project_repository import ProjectRepository

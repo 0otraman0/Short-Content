@@ -510,3 +510,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: Run `test_preview_kokoro_voice_routing` in `tests/test_tts.py` and full test suite (91/91 passing).
+
+### T17.6: Fix Missing get_tts_provider Import in tts_router.py
+- **Goal**: Fix 500 Internal Server Error when previewing/auditioning Edge-TTS and Kokoro voices due to missing `get_tts_provider` import in `routers/tts_router.py`.
+- **Files**: `routers/tts_router.py`, `tests/test_tts.py`
+- **Requirements**: R2.13
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `test_preview_with_explicit_provider_microsoft_and_kokoro` in `tests/test_tts.py` and full test suite (92/92 passing).
