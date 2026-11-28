@@ -320,5 +320,22 @@ class TestTTSEngine(unittest.TestCase):
             })
             self.assertEqual(res_e.status_code, 200, f"Edge-TTS preview failed: {res_e.text}")
 
+    def test_kokoro_binary_voices_loading_and_synthesis(self):
+        """Reproduce and verify fix: Kokoro must load voices binary archive (voices-v1.0.bin)
+        without triggering NumPy ValueError allow_pickle error, and synthesize audio successfully.
+        """
+        provider = KokoroTTSProvider()
+        self.assertTrue(str(provider.voices_path).endswith((".bin", ".npz")),
+                        f"Expected binary voices archive, got {provider.voices_path}")
+        if provider.is_available():
+            out_file = self.test_dir / "kokoro_synth_test.mp3"
+            res = asyncio.run(provider.synthesize_segment(
+                text="Greenland sharks live for centuries.",
+                output_file=out_file,
+                voice="am_adam",
+            ))
+            self.assertTrue(res.exists())
+            self.assertGreater(res.stat().st_size, 1000)
+
 if __name__ == "__main__":
     unittest.main()

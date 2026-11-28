@@ -77,18 +77,22 @@ def lock_voice(
 
 
 KOKORO_MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/kokoro-v0_19.onnx"
-KOKORO_VOICES_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files/voices.json"
+KOKORO_VOICES_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
 
 
 def ensure_kokoro_models(
     model_path: Optional[Path] = None,
     voices_path: Optional[Path] = None,
 ) -> bool:
-    """Ensure Kokoro ONNX model and voices.json exist, downloading them if missing."""
+    """Ensure Kokoro ONNX model and voices binary archive exist, downloading them if missing."""
     cfg = get_config()
     tts_cfg = cfg.get("tts", {}).get("kokoro", {})
     m_path = model_path or (BASE_DIR / tts_cfg.get("model_path", "assets/kokoro/kokoro-v0_19.onnx"))
-    v_path = voices_path or (BASE_DIR / tts_cfg.get("voices_path", "assets/kokoro/voices.json"))
+    raw_v = voices_path or tts_cfg.get("voices_path", "assets/kokoro/voices-v1.0.bin")
+    if str(raw_v).endswith(".json"):
+        v_path = BASE_DIR / "assets" / "kokoro" / "voices-v1.0.bin"
+    else:
+        v_path = BASE_DIR / raw_v if not isinstance(raw_v, Path) else raw_v
     m_path.parent.mkdir(parents=True, exist_ok=True)
     v_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -196,7 +200,19 @@ class KokoroTTSProvider(TTSProvider):
         cfg = get_config()
         tts_cfg = cfg.get("tts", {}).get("kokoro", {})
         self.model_path = model_path or (BASE_DIR / tts_cfg.get("model_path", "assets/kokoro/kokoro-v0_19.onnx"))
-        self.voices_path = voices_path or (BASE_DIR / tts_cfg.get("voices_path", "assets/kokoro/voices.json"))
+        if voices_path is not None:
+            raw_v = voices_path
+            if str(raw_v).endswith(".json"):
+                bin_v = BASE_DIR / "assets" / "kokoro" / "voices-v1.0.bin"
+                self.voices_path = bin_v if bin_v.exists() else (BASE_DIR / raw_v if not isinstance(raw_v, Path) else raw_v)
+            else:
+                self.voices_path = raw_v if isinstance(raw_v, Path) else (BASE_DIR / raw_v)
+        else:
+            cfg_v = tts_cfg.get("voices_path", "assets/kokoro/voices-v1.0.bin")
+            if str(cfg_v).endswith(".json"):
+                self.voices_path = BASE_DIR / "assets" / "kokoro" / "voices-v1.0.bin"
+            else:
+                self.voices_path = BASE_DIR / cfg_v
         self.default_voice = tts_cfg.get("voice", default_voice)
         self._kokoro = None
 
@@ -216,8 +232,8 @@ class KokoroTTSProvider(TTSProvider):
                 cfg = get_config()
                 tts_cfg = cfg.get("tts", {}).get("kokoro", {})
                 default_m = BASE_DIR / tts_cfg.get("model_path", "assets/kokoro/kokoro-v0_19.onnx")
-                default_v = BASE_DIR / tts_cfg.get("voices_path", "assets/kokoro/voices.json")
-                if self.model_path == default_m and self.voices_path == default_v:
+                default_v = BASE_DIR / tts_cfg.get("voices_path", "assets/kokoro/voices-v1.0.bin")
+                if self.model_path == default_m and (self.voices_path == default_v or not self.voices_path.exists()):
                     try:
                         ensure_kokoro_models(self.model_path, self.voices_path)
                     except Exception:
@@ -227,6 +243,9 @@ class KokoroTTSProvider(TTSProvider):
                     f"Kokoro model files not found. Expected model at '{self.model_path}' "
                     f"and voices at '{self.voices_path}'."
                 )
+            import os
+            # Avoid DirectML ConvTranspose incompatibility on Windows by defaulting to CPU
+            os.environ.setdefault("ONNX_PROVIDER", "CPUExecutionProvider")
             from kokoro_onnx import Kokoro
             self._kokoro = Kokoro(str(self.model_path), str(self.voices_path))
         return self._kokoro

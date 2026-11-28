@@ -2,6 +2,16 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-28] - Bug Fix: Kokoro Voices Format & DirectML ConvTranspose Incompatibility
+- **T17.7**: Fixed `ValueError: This file contains pickled (object) data` and DirectML runtime exception when previewing or synthesizing Kokoro voices.
+  - **Cause**:
+    1. In `kokoro-onnx` 0.6.x, `self.voices = np.load(voices_path)` is called without `allow_pickle=True`. Previously `voices_path` pointed to `voices.json`. NumPy 2.x detects that `.json` is not an NPY/NPZ file, treats it as a pickled object attempt, and rejects it with `ValueError: This file contains pickled (object) data. If you trust the file you can load it unsafely using the allow_pickle= keyword argument or pickle.load()`.
+    2. On Windows where `onnxruntime-directml` is installed, DirectML fails on the `ConvTranspose` operator with code `80070057 The parameter is incorrect`.
+  - **Fix**:
+    1. In `config.yaml` and `infrastructure/tts_providers.py`: Switched voices asset to `voices-v1.0.bin` (the official binary NPZ archive) and download URL. Added automatic fallback/upgrade if legacy `voices.json` is configured.
+    2. In `infrastructure/tts_providers.py`: Enforced `os.environ.setdefault("ONNX_PROVIDER", "CPUExecutionProvider")` before initializing Kokoro to avoid the DirectML `ConvTranspose` crash and deliver fast, stable CPU inference.
+    3. In `tests/test_tts.py`: Added `test_kokoro_binary_voices_loading_and_synthesis` to verify loading and real synthesis. All 93/93 tests in the full test suite pass.
+
 ## [2026-11-28] - Bug Fix: Missing get_tts_provider import in tts_router.py
 - **T17.6**: Fixed 500 Internal Server Error when previewing/auditioning Microsoft Edge and Kokoro voices.
   - **Cause**: In `routers/tts_router.py`, `selected_provider = get_tts_provider(payload.provider)` was called when `payload.provider` was passed (from `#voice-modal` audition buttons in `app.js`), but `get_tts_provider` was never imported from `infrastructure.tts_providers`, causing `NameError: name 'get_tts_provider' is not defined`.

@@ -518,3 +518,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: Run `test_preview_with_explicit_provider_microsoft_and_kokoro` in `tests/test_tts.py` and full test suite (92/92 passing).
+
+### T17.7: Fix Kokoro Voices Format & DirectML ConvTranspose Incompatibility
+- **Goal**: Fix `ValueError: This file contains pickled (object) data` and DirectML runtime errors by switching Kokoro voices to binary archive format (`voices-v1.0.bin`) and forcing CPU execution provider for ONNX inference.
+- **Files**: `config.yaml`, `infrastructure/tts_providers.py`, `tests/test_tts.py`
+- **Requirements**: R2.13
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `test_kokoro_binary_voices_loading_and_synthesis` in `tests/test_tts.py` and full test suite (93/93 passing).

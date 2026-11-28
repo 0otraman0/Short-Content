@@ -51,3 +51,5 @@ assets/minecraft/*
 !assets/minecraft/.gitkeep
 assets/music/*
 !assets/music/.gitkeep
+assets/kokoro/*
+!assets/kokoro/.gitkeep

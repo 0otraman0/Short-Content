@@ -5,7 +5,7 @@ tts:
   kokoro:
     voice: am_adam
     model_path: assets/kokoro/kokoro-v0_19.onnx
-    voices_path: assets/kokoro/voices.json
+    voices_path: assets/kokoro/voices-v1.0.bin
   # Chatterbox (Phase 16): expressive local TTS. To use it, set
   # provider: chatterbox above (after pip install -r requirements.txt;
   # first run downloads the model from HuggingFace, ~1-2GB, needs internet).
