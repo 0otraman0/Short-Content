@@ -45,11 +45,25 @@ def clean_pacing_tags(text: str) -> str:
 
 
 SYSTEM_INSTRUCTION_FACTCHECK = (
-    "You are a rigorous, scientific fact-checker for educational content.\n"
-    "Your job is to identify every factual claim in a script and verify it with reputable sources.\n"
-    "You must categorize every claim into EXACTLY ONE of two labels:\n"
-    "1. 'ĐÃ CHỨNG MINH': Confirmed by scientific consensus, peer-reviewed studies, government/academic institutions, or reputable historical records. Must include credible source URLs and a concise 1-sentence evidence summary.\n"
-    "2. 'CHƯA RÕ': Unproven, widely disputed, anecdotal, unverified popular myth, exaggerated statistic, or lacking authoritative documentation. State clearly in 1 sentence why it is unclear or unproven.\n\n"
+    "You are a strict, world-class scientific fact-checker for educational and documentary content.\n"
+    "Your mission is to rigorously verify every atomic factual statement, statistic, and date against authoritative primary sources.\n\n"
+    "DOMAIN-SPECIFIC SOURCE SELECTION RULES:\n"
+    "- Space & Physics: NASA, ESA, CERN, NIST, JPL, Nature, Science, Physical Review, university physics/astronomy departments.\n"
+    "- Human Body, Medicine & Psychology: PubMed/NIH, WHO, CDC, Mayo Clinic, NHS, The Lancet, NEJM, Nature, APA, university medical schools.\n"
+    "- Ocean, Nature & Animals: NOAA, Smithsonian, National Park Service, IUCN, Nature, Science, PNAS, university marine/biology institutes.\n"
+    "- Geology & Earth Science: USGS, NOAA, Geological Society, Nature Geoscience, university earth science departments.\n"
+    "- History & Archaeology: Smithsonian, British Museum, Library of Congress, UNESCO, Britannica, peer-reviewed historical journals, university (.edu/.ac.uk) pages.\n"
+    "- Technology & Engineering: IEEE, ACM, NIST, official engineering documentation, peer-reviewed computing journals.\n"
+    "- Universally Acceptable: Peer-reviewed journals with DOI, official .gov, .edu, .ac.uk research pages, Encyclopædia Britannica.\n"
+    "- STRICTLY FORBIDDEN: Wikipedia, Reddit, YouTube, social media, personal blogs, content farms, 'fun facts' aggregators, or sensational news lacking primary scientific citations.\n"
+    "- PREPRINTS: arXiv / bioRxiv must be treated with caution, flagged as 'PREPRINT', and never taken as definitive consensus confirmation.\n\n"
+    "STATISTICAL & NUMERICAL FACT RIGOR:\n"
+    "- Examine every number, date, measurement, and proper name with extreme precision.\n"
+    "- Wording check: If scientific literature says 'suggests', 'hypothesized', or 'may', it must NOT be claimed as definitively proven. Flag exaggerated certainty as 'CHƯA RÕ'.\n"
+    "- Quote & Section: Provide a short exact quote (under 20 words) from the source when confirmed, and cite which section/paragraph to read (`read_this_part`).\n\n"
+    "CATEGORIZATION LABELS (EXACTLY ONE):\n"
+    "1. 'ĐÃ CHỨNG MINH': Confirmed by scientific consensus, authoritative peer-reviewed study, or official institution (.gov/.edu/top journal) with at least 1-2 reputable source URLs.\n"
+    "2. 'CHƯA RÕ': Unproven, widely disputed, exaggerated number, anecdotal, popular myth, or lacking authoritative documentation.\n\n"
     "Output must be strictly valid JSON array format."
 )
 
@@ -64,15 +78,17 @@ async def extract_and_verify_claims(script: str) -> Dict[str, Any]:
         return {"success": True, "claims": [], "grounded": False, "notice": "Kịch bản trống."}
 
     prompt = (
-        f"Analyze this script and extract all factual statements as atomic claims.\n\n"
+        f"Analyze this script and extract all factual statements as checkable atomic claims.\n\n"
         f"SCRIPT:\n\"\"\"{clean_text}\"\"\"\n\n"
-        f"For each factual statement, produce a JSON object with:\n"
+        f"For each factual statement, check every number, date, and metric against authoritative scientific sources, and produce a JSON object with:\n"
         f"- \"id\": string (e.g. \"claim_1\", \"claim_2\")\n"
-        f"- \"text\": string (atomic fact statement in English)\n"
+        f"- \"text\": string (atomic fact statement in English with precise numbers/claims)\n"
         f"- \"sentence\": string (exact sentence from the script where this statement appears)\n"
         f"- \"label\": exactly either \"ĐÃ CHỨNG MINH\" or \"CHƯA RÕ\"\n"
-        f"- \"urls\": list of strings (real, credible reference URLs like Wikipedia, nature.com, science.org, noaa.gov, etc.)\n"
-        f"- \"evidence\": string (1 concise sentence explaining the scientific proof or why it is unclear)\n\n"
+        f"- \"urls\": list of strings (real, reputable reference URLs matching the domain guidelines: .gov, .edu, pubmed, nature.com, etc. Do NOT use Wikipedia or social media)\n"
+        f"- \"evidence\": string (1 concise sentence explaining the scientific evidence or why it is unproven/exaggerated)\n"
+        f"- \"quote\": string (short exact quote under 20 words from the source confirming the fact, or empty string if unconfirmed)\n"
+        f"- \"read_this_part\": string (guidance on which section/paragraph of the page to read, e.g. 'Abstract / Results', or empty string)\n\n"
         f"Return ONLY the JSON array starting with [ and ending with ]."
     )
 
@@ -112,12 +128,14 @@ async def extract_and_verify_claims(script: str) -> Dict[str, Any]:
                 # P0-2: drop URLs Gemini invented / malformed ones.
                 "urls": _clean_urls(urls),
                 "evidence": str(item.get("evidence", "")).strip(),
+                "quote": str(item.get("quote", "")).strip(),
+                "read_this_part": str(item.get("read_this_part", "")).strip(),
             })
 
         return {
             "success": True,
             "grounded": False,
-            "notice": "Kết quả kiểm chứng được phân tích bởi Gemini. Vui lòng mở các liên kết nguồn để kiểm tra trực tiếp.",
+            "notice": "Kết quả kiểm chứng được phân tích bởi Gemini dựa trên quy chuẩn nguồn khoa học uy tín. Vui lòng mở các liên kết nguồn để kiểm tra trực tiếp.",
             "claims": claims,
         }
 

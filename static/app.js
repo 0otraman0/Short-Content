@@ -1784,6 +1784,8 @@ function renderClaimsList(claims) {
             </div>
             <div class="claim-evidence">
                 💡 ${escapeHtml(claim.evidence || '')}
+                ${claim.quote ? `<div style="margin-top: 4px; font-style: italic; color: var(--accent-light, #38bdf8); font-size: 0.8rem;">“${escapeHtml(claim.quote)}”</div>` : ''}
+                ${claim.read_this_part ? `<div style="margin-top: 2px; color: var(--text-muted); font-size: 0.75rem;">📖 Phần cần đọc: ${escapeHtml(claim.read_this_part)}</div>` : ''}
             </div>
             <div class="claim-urls-section">
                 <div style="font-weight: 500; color: var(--text-muted); margin-bottom: 2px;">Nguồn kiểm chứng:</div>

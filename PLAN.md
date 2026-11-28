@@ -526,3 +526,15 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder
 - **Status**: done
 - **How to test**: Run `test_kokoro_binary_voices_loading_and_synthesis` in `tests/test_tts.py` and full test suite (93/93 passing).
+
+---
+
+## Phase 18: Strict Scientific Fact-Checking Engine (R4.1, R4.3, R4.4, R4.7)
+
+### T18.1: Strict Scientific Fact-Checking Prompt & Evidence Metadata Upgrade
+- **Goal**: Upgrade `services/factcheck_service.py` to enforce strict scientific fact-checking standards: domain-specific authoritative sources (NASA, NOAA, PubMed/NIH, USGS, Nature, etc.), blacklisting unvetted sources (Wikipedia, blogs, Reddit, social media), extracting exact quotes (< 20 words) and `read_this_part` section references, and rigorously verifying numerical facts/statistics. Update UI in `static/app.js` to render quotes and reading guidance.
+- **Files**: `services/factcheck_service.py`, `static/app.js`, `tests/test_factcheck.py`
+- **Requirements**: R4.1, R4.3, R4.4
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `python -m unittest tests/test_factcheck.py tests/test_factcheck_api.py` and full test suite (93+ tests passing).

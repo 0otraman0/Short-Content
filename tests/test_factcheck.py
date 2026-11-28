@@ -34,6 +34,8 @@ class TestFactCheck(unittest.TestCase):
             self.assertIn(c["label"], ["ĐÃ CHỨNG MINH", "CHƯA RÕ"])
             self.assertIsInstance(c["urls"], list)
             self.assertIsInstance(c["evidence"], str)
+            self.assertIn("quote", c)
+            self.assertIn("read_this_part", c)
 
         print("\nExtracted & Verified Claims:")
         for c in claims:

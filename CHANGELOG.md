@@ -2,6 +2,13 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-28] - Phase 18: Strict Scientific Fact-Checking Engine
+- **T18.1**: Enforced strict scientific fact-checking standards and rich evidence metadata.
+  - **Upgrade**:
+    1. In `services/factcheck_service.py`: Upgraded `SYSTEM_INSTRUCTION_FACTCHECK` and prompt with category-specific authoritative domain whitelisting (NASA, NOAA, PubMed/NIH, USGS, Nature, Science, Britannica), blacklisting unvetted sources (Wikipedia, blogs, Reddit, social media), strict verification of statistics/numbers, and extraction of exact quotes (`quote` < 20 words) and section guidance (`read_this_part`).
+    2. In `static/app.js`: Rendered `quote` (italicized in accent color) and `read_this_part` (section guidance) under each claim's evidence block for instant user verification.
+    3. In `tests/test_factcheck.py`: Added assertions verifying `quote` and `read_this_part` fields in factcheck output. Full test suite (93/93) passes.
+
 ## [2026-11-28] - Bug Fix: Kokoro Voices Format & DirectML ConvTranspose Incompatibility
 - **T17.7**: Fixed `ValueError: This file contains pickled (object) data` and DirectML runtime exception when previewing or synthesizing Kokoro voices.
   - **Cause**:
