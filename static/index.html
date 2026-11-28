@@ -149,6 +149,15 @@
 
                 <textarea id="script-editor" placeholder="Viết hoặc dán kịch bản tiếng Anh vào đây... (Ví dụ: Greenland sharks live longer than most trees. But how do they survive freezing Arctic waters for 400 years?)"></textarea>
 
+                <!-- R1.6: In-Editor Karaoke Read-Along View (chạy trực tiếp trên khung kịch bản) -->
+                <div id="script-karaoke-overlay" class="script-karaoke-overlay hidden">
+                    <div class="karaoke-overlay-bar">
+                        <span class="karaoke-overlay-badge">🎤 Karaoke Read-Along: Đang đọc kịch bản</span>
+                        <button type="button" id="btn-exit-karaoke" class="btn-exit-karaoke" title="Quay lại khung soạn thảo văn bản">✏️ Quay lại chỉnh sửa</button>
+                    </div>
+                    <div id="karaoke-words-container" class="karaoke-words-container in-editor"></div>
+                </div>
+
                 <!-- Audio preview player -->
                 <div id="audio-preview-bar" class="audio-bar hidden">
                     <div class="audio-bar-info">
@@ -161,13 +170,6 @@
                         <button id="btn-preview-all" class="btn-subtle" title="Đọc thử toàn bộ kịch bản từ đầu đến cuối">▶ Toàn bài</button>
                         <button id="btn-cancel-preview" class="btn-subtle btn-cancel-preview hidden" title="Hủy quá trình tạo âm thanh">⏹ Hủy</button>
                         <button id="btn-close-audio" class="btn-icon" title="Đóng trình phát">✕</button>
-                    </div>
-                    <!-- R1.6: Real-time Script Read-Along Karaoke Box -->
-                    <div id="audio-karaoke-box" class="karaoke-readalong-box hidden">
-                        <div class="karaoke-readalong-header">
-                            <span>🎤 Theo dõi giọng đọc (Read-Along):</span>
-                        </div>
-                        <div id="karaoke-words-container" class="karaoke-words-container"></div>
                     </div>
                 </div>
             </div>
@@ -618,7 +620,7 @@
     </div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=21"></script>
+    <script src="/static/app.js?v=22"></script>
     <script src="/static/topics.js?v=23"></script>
 </body>
 </html>

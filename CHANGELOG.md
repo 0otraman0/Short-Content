@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-28] - Phase 20: In-Editor Karaoke Read-Along & Background Highlight (R1.6 Bugfix)
+- **T20.1**: Tích hợp Karaoke Read-Along trực tiếp trên khung kịch bản và tô nổi bật nền chữ ("chạy nền chữ").
+  - **Upgrade**:
+    1. In `static/index.html`: Loại bỏ hoàn toàn khung `#audio-karaoke-box` riêng biệt thừa dưới thanh audio; đưa container `#script-karaoke-overlay` vào trực tiếp khung kịch bản thay thế `#script-editor` tại chỗ trong lúc đọc thử.
+    2. In `static/style.css`: Thêm hiệu ứng chạy nền chữ rực rỡ (`.karaoke-word.active` với `background: #38bdf8`, màu chữ tối tương phản `color: #0b1120`, đổ bóng phát sáng `box-shadow` và scale nhẹ); hỗ trợ ngắt đoạn văn (`.karaoke-para`) mượt mà; mờ chữ chưa đọc (`opacity: 0.45`).
+    3. In `static/app.js`: Tích hợp `showInEditorKaraoke` và `hideInEditorKaraoke`, tự động cuộn chữ theo thời gian thực khi audio phát; bấm vào từ để tua audio tới mốc thời gian; nút "✏️ Quay lại chỉnh sửa" và tự động khôi phục textarea khi dừng/đóng nghe thử.
+    4. In `SPEC.md` & `PLAN.md`: Chuẩn hóa yêu cầu R1.6 và hoàn tất nhiệm vụ T20.1 với 96/96 tests pass.
+
 ## [2026-11-28] - Phase 19: Real-time Script Read-Along Karaoke Highlighting
 - **T19.1 & T19.2**: Added real-time Karaoke Read-Along word tracking to the script audio preview interface (R1.6).
   - **Upgrade**:

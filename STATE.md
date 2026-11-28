@@ -1,12 +1,12 @@
 # Project State (2026-11-28)
-- Scope: YouTube Shorts Narration Tool + Real-Time Read-Along Karaoke Highlighting.
+- Scope: YouTube Shorts Narration Tool + In-Editor Karaoke Read-Along.
 - Git: Branch `main`.
-- Completed: Phases 0-19 fully finished (T19.1 & T19.2 done).
+- Completed: Phases 0-20 fully finished (T20.1 done).
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists at root.
 - Verification: 96/96 tests pass in test suite (zero failures, zero regressions).
-- Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI fully selectable & auditionable.
+- Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI selectable & auditionable.
 - Fact-Check & Topics: Dual-Mode (Verified Facts vs Hypotheses/Mysteries) with safe wording chips.
-- Script Preview: Real-time Karaoke Read-Along (dimmed text with glowing active word sync).
+- Script Preview: In-Editor Karaoke Read-Along with running background highlight ("chạy nền chữ").
 - Export Pipeline: 100% untouched and intact (narration.mp3, subtitles.srt, sources.txt).
 - Runtime: Windows, Python 3.13 venv, FastAPI on http://127.0.0.1:8000 via start.bat.

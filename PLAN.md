@@ -577,11 +577,23 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 20: In-Editor Karaoke Read-Along & Background Highlight (R1.6 Bugfix)
+
+### T20.1: Tích hợp Karaoke Read-Along trực tiếp trên khung kịch bản và tô nổi bật nền chữ
+- **Goal**: Chuyển chế độ xem Karaoke Read-Along chạy trực tiếp ngay trên khung soạn thảo kịch bản (`#script-editor`), loại bỏ khung riêng biệt thừa `#audio-karaoke-box`. Tô màu nền nổi bật rực rỡ (vibrant background highlight) cho từ đang đọc theo thời gian thực; tự động cuộn chữ; bấm vào từ để tua thời gian; tự động khôi phục khung gõ kịch bản khi tắt hoặc hoàn tất nghe thử.
+- **Files**: `SPEC.md`, `PLAN.md`, `static/index.html`, `static/style.css`, `static/app.js`
+- **Requirements**: R1.6
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Chạy toàn bộ test suite đảm bảo không hồi quy (96/96 pass). Mở Web UI, bấm đọc thử: khung kịch bản hiển thị chữ trực tiếp với nền chữ chạy nổi bật theo giọng đọc, bấm từ tua audio, dừng đọc khung trở lại trạng thái soạn thảo bình thường.
+
+---
+
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: Phase 19 is 100% completed, tested, and verified (zero tasks in progress, zero blocked tasks).
+- **Current Status**: Phase 20 is 100% completed, tested, and verified (96/96 tests passing, zero errors).
 - **What is done**:
-  1. Phase 18 (T18.1, T18.2, T18.3): Strict scientific domain whitelisting, Dual-Mode fact-checking (Proven Facts vs Hypotheses/Mysteries) with consensus rating & safe wording chips, and Dual-Mode topic generator in the Topic Selection Modal.
-  2. Phase 19 (T19.1, T19.2): Word-timing calculation in `pacing_service.py`, `words` timeline returned in `POST /api/tts/preview`, real-time dimmed-to-highlight Karaoke Read-Along display in `#audio-preview-bar`, click-to-seek word navigation, zero impact on the export pipeline (R5).
-  3. Verification: Complete test suite passes cleanly with 96/96 tests passing.
-- **What is left**: All planned tasks through Phase 19 are finished.
-- **Exact next step**: Await user's next feature request or direction for Phase 20.
+  1. T20.1: Chuyển Karaoke Read-Along hiển thị trực tiếp ngay trên khung kịch bản thay thế textarea tại chỗ, loại bỏ khung `#audio-karaoke-box` riêng biệt.
+  2. Nổi bật nền chữ ("chạy nền chữ"): Áp dụng nền xanh sáng rực rỡ (`#38bdf8`), chữ tương phản tối (`#0b1120`), đổ bóng phát sáng và phóng to nhẹ cho từ đang đọc theo thời gian thực.
+  3. Tự động cuộn chữ theo audio, click vào từ để tua tức thì, nút "✏️ Quay lại chỉnh sửa" và tự động khôi phục textarea khi đóng/hủy nghe thử.
+- **What is left**: All planned tasks through Phase 20 are finished.
+- **Exact next step**: Await user's next request.
