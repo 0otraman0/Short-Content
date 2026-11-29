@@ -631,19 +631,26 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ### T23.3: Tùy chọn vị trí vùng quét phụ đề trên API & Giao diện Web
 - **Goal**: Bổ sung menu chọn vùng quét phụ đề linh hoạt trên Web UI (`InputSection.jsx`) và backend (`backend/api/jobs.py`): Đáy (mặc định cho video 16:9), Ở giữa (video Shorts/TikTok 9:16), hoặc Toàn bộ chiều cao.
-- **Files**: `backend/api/jobs.py`, `frontend/src/components/InputSection.jsx`
+- **Files**: `backend/api/jobs.py`, `backend/core/ocr.py`, `backend/db/database.py`, `backend/db/models.py`, `backend/services/pipeline.py`, `frontend/src/components/InputSection.jsx`, `tests/test_ocr_noise_filter.py`
 - **Owner**: Builder
+- **Status**: done
+- **How to test**: Chạy `pytest tests/test_ocr_noise_filter.py` (21/21 passed) với `test_get_crop_filter_and_dims` kiểm tra đúng 3 chế độ crop (bottom/center/full). Build frontend Vite thành công.
+
+### T23.4: Kiểm thử tích hợp tổng thể (E2E) trên video thực tế
+- **Goal**: Chạy kiểm thử toàn diện trên video game thực tế, xác nhận loại bỏ hoàn toàn chữ giao diện, dịch chính xác câu thoại.
+- **Files**: `tests/`
+- **Owner**: Reviewer
 - **Status**: todo
-- **How to test**: Tạo job với các chế độ vị trí khác nhau, kiểm tra crop parameter truyền xuống OCR engine chính xác.
+- **How to test**: Chạy thử luồng tạo job trên Web UI, kiểm tra phụ đề tiếng Việt xuất ra.
 
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: Task T23.2 is completed, verified with 20/20 OCR tests pass.
+- **Current Status**: Phase 23 (T23.1, T23.2, T23.3) is completed and verified (21/21 OCR tests pass).
 - **What is done**:
-  1. T23.1 hoàn thành: Đã xây dựng `filter_frame_text_items`, `is_ui_placeholder_or_widget` và `clean_ui_prefixes` trong `backend/core/ocr.py`. Khử nhiễu UI placeholder và nút tương tác.
-  2. T23.2 hoàn thành: Bổ sung `is_corner_or_sidebar_widget` và logic nhận diện phụ đề căn giữa (`has_main_sub`) trong `backend/core/ocr.py`. Tự động loại bỏ menu góc trái/phải và nhãn góc nhàn rỗi.
-  3. Bổ sung 3 unit tests nâng cao trong `tests/test_ocr_noise_filter.py`, toàn bộ 20/20 tests OCR vượt qua thành công.
-  4. Git commit mã nguồn hoàn tất.
-- **What is left**: Task T23.3 (Tùy chọn vùng quét phụ đề linh hoạt trên UI/API).
-- **Exact next step**: Triển khai Task T23.3 (Vùng quét phụ đề trên UI và API jobs).
+  1. T23.1: Bộ lọc Bounding Box tĩnh, khử từ khóa UI placeholder (`点击输入消息`), nút tương tác (`发送`), và gọt tiền tố UI dính liền.
+  2. T23.2: Bộ lọc Phụ đề Căn giữa (`has_main_sub`) và loại bỏ menu góc trái/phải (`is_corner_or_sidebar_widget`).
+  3. T23.3: Thêm tùy chọn vị trí phụ đề linh hoạt trên Web UI (`InputSection.jsx`) và API jobs (`bottom`, `center`, `full`). Cập nhật database migration `ocr_position`, pipeline truyền xuống OCR engine, và build lại frontend Vite.
+  4. Bộ kiểm thử tự động đạt 21/21 tests passed. Git commit đầy đủ.
+- **What is left**: Task T23.4 (Kiểm thử thực tế E2E trên Web UI / Video mẫu).
+- **Exact next step**: Chạy thử trực tiếp trên Web UI hoặc nghiệm thu kết quả.

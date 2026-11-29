@@ -3,6 +3,14 @@
 All finished tasks and notable updates are logged here.
 
 ## [2026-11-29] - Phase 23: Video Subtitle OCR Noise & UI Masking Filter
+- **T23.3**: Tùy chọn vị trí vùng quét phụ đề linh hoạt trên Web UI và API jobs.
+  - **Upgrade**:
+    1. In `backend/db/database.py` & `backend/db/models.py`: Thêm cột và migration `ocr_position TEXT DEFAULT 'bottom'` trong bảng `jobs` cùng trường tương ứng trong `JobResponse`.
+    2. In `backend/api/jobs.py`: Nhận tham số `ocr_position` (`bottom`, `center`, `full`) từ cả Form multipart lẫn JSON request.
+    3. In `backend/core/ocr.py`: Thêm hàm `get_crop_filter_and_dims` tính toán thông số crop động theo vị trí phụ đề, tích hợp vào `_stream_and_ocr_frames`, `_extract_frames_ffmpeg` và `extract_hardsub`.
+    4. In `backend/services/pipeline.py`: Đọc `ocr_position` từ job và truyền xuống `extract_hardsub`.
+    5. In `frontend/src/components/InputSection.jsx`: Bổ sung dropdown "Vị trí phụ đề" khi chọn chế độ OCR (Đáy màn hình / Ở giữa / Toàn bộ màn hình), gửi kèm vào payload tạo job. Đã build lại production bundle thành công với Vite.
+    6. In `tests/test_ocr_noise_filter.py`: Thêm test `test_get_crop_filter_and_dims`, đạt 21/21 tests pass.
 - **T23.2**: Bộ lọc Phụ đề Căn giữa (Center-Alignment & Safe Zone Filter) và loại bỏ nhãn menu góc.
   - **Upgrade**:
     1. In `backend/core/config.py`: Khai báo `OCR_SIDEBAR_MARGIN_LEFT` (0.25), `OCR_SIDEBAR_MARGIN_RIGHT` (0.80), và `OCR_CORNER_MAX_WIDTH_RATIO` (0.22).
