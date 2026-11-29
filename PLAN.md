@@ -613,13 +613,29 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 23: Video Subtitle OCR Noise & UI Masking Filter
+
+### T23.1: Bộ lọc Bounding Box tĩnh và khử nhiễu UI Placeholder/Nút tương tác
+- **Goal**: Loại bỏ 100% các khối chữ là UI placeholder (`点击输入消息`), nút bấm tương tác (`发送`, nút mép màn hình...) trước khi ghép câu trong pipeline OCR, và gọt sạch tiền tố UI nếu vô tình dính vào phụ đề thật.
+- **Files**: `backend/core/config.py`, `backend/core/ocr.py`, `tests/test_ocr_noise_filter.py`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Chạy `pytest tests/test_ocr.py tests/test_ocr_noise_filter.py` (17/17 passed). Kiểm tra khử sạch `点击输入消息` và `发送`, bảo toàn 100% phụ đề thật `我也不知道这是什么`.
+
+### T23.2: Bộ lọc Phụ đề Căn giữa (Center-Alignment & Safe Zone Filter)
+- **Goal**: Tự động loại bỏ các menu góc trái (`综合`, `世界`, `队伍`) và thông báo góc phải, ưu tiên các khối chữ căn giữa màn hình theo đặc trưng của phụ đề thoại.
+- **Files**: `backend/core/ocr.py`, `tests/test_ocr_noise_filter.py`
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: Viết unit test mô phỏng frame chứa menu góc và phụ đề căn giữa, xác nhận menu góc bị loại bỏ.
+
+---
+
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: All code verified, 103/103 tests pass in test suite (zero errors, zero regressions).
+- **Current Status**: Task T23.1 is completed, verified with 17/17 OCR tests pass.
 - **What is done**:
-  1. T22.1: Tích hợp `get_word_timings(output_file)` từ `infrastructure/whisper_adapter.py` vào endpoint `POST /api/tts/preview` trong `routers/tts_router.py`. Lấy mốc thời gian thực tế chính xác từng mili-giây của file âm thanh do Faster-Whisper trích xuất, loại bỏ hoàn toàn hiện tượng lệch nhịp luân phiên giữa chữ và giọng đọc.
-  2. Làm sạch triệt để ký tự ngoặc đơn lẻ `[` và `]` trong `services/pacing_service.py` và `static/app.js` để không còn bị ngắt dòng bất thường như `[` rồi `Julia].`.
-  3. Cải tiến `renderKaraokeWords` trong `static/app.js`: tự động ngắt đoạn mượt mà theo khoảng lặng phát âm thực tế (`gap >= 0.5s`), hiển thị văn bản liền mạch tự nhiên.
-  4. Đã bổ sung unit tests và chạy qua 103/103 bài kiểm thử toàn hệ thống.
-  5. Đã lập kế hoạch chi tiết (Planner Role) cho tính năng nâng cấp OCR: Bộ lọc Bounding Box tĩnh (Static Box Masking) + Bộ lọc căn giữa (Center-Alignment) + Tùy chọn vùng nhận diện linh hoạt.
-- **What is left**: Chờ người dùng duyệt kế hoạch nâng cấp bộ lọc OCR hoặc yêu cầu tiếp theo.
-- **Exact next step**: Khi người dùng duyệt kế hoạch, Builder sẽ triển khai Task 1 (T1) bộ lọc Static Bounding Box trong `ocr.py`.
+  1. T23.1 hoàn thành: Đã xây dựng `filter_frame_text_items`, `is_ui_placeholder_or_widget` và `clean_ui_prefixes` trong `backend/core/ocr.py`. Tích hợp khử nhiễu UI placeholder và nút bấm mép màn hình ở cả 3 luồng OCR (`_stitch_and_ocr`, `_ocr_frames_without_stitch`, `_stream_and_ocr_frames`).
+  2. Bổ sung 4 unit test trong `tests/test_ocr_noise_filter.py` xác thực thành công.
+  3. Git commit mã nguồn hoàn tất.
+- **What is left**: Task T23.2 (Center-Alignment Filter) và Task T23.3 (Tùy chọn vùng phụ đề trên UI).
+- **Exact next step**: Bắt đầu triển khai Task T23.2: Bộ lọc Phụ đề Căn giữa (Center-Alignment Filter).

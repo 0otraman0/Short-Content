@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-29] - Phase 23: Video Subtitle OCR Noise & UI Masking Filter
+- **T23.1**: Xây dựng bộ lọc Bounding Box tĩnh và khử nhiễu UI Placeholder/Nút tương tác cho OCR.
+  - **Upgrade**:
+    1. In `backend/core/config.py`: Khai báo `OCR_UI_BLACKLIST_KEYWORDS` (danh sách từ khóa placeholder phổ biến: `点击输入消息`, `发送`, `输入弹幕`, `点击评论`...) và ngưỡng lề biên an toàn `OCR_HORIZONTAL_MARGIN`.
+    2. In `backend/core/ocr.py`: Thêm `is_ui_placeholder_or_widget`, `clean_ui_prefixes`, và `filter_frame_text_items`. Tích hợp lọc trực tiếp tại các hàm xử lý OCR (`_stitch_and_ocr`, `_ocr_frames_without_stitch`, `_stream_and_ocr_frames`) trước khi ghép chuỗi, loại bỏ triệt để việc đọc dính chữ giao diện game/video vào phụ đề thoại.
+    3. In `backend/core/ocr.py`: Nâng cấp `_filter_watermarks` gọt bỏ tiền tố UI và loại bỏ các segment thuần placeholder.
+    4. In `tests/test_ocr_noise_filter.py`: Bổ sung 4 unit tests kiểm thử độc lập cho trường hợp thanh chat và nút gửi; toàn bộ 17/17 bài test OCR vượt qua thành công.
+
 ## [2026-11-29] - Phase 22: Exact Audio-Aligned Karaoke Timings via Faster-Whisper (R1.6 Bugfix)
 - **T22.1**: Đồng bộ chuẩn xác 100% Karaoke từ mốc thời gian âm thanh thực tế của Whisper và làm sạch dấu ngoặc đơn lẻ.
   - **Upgrade**:
