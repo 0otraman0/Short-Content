@@ -614,11 +614,12 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: Phase 22 is 100% completed, tested, and verified (99/99 tests passing, zero errors).
+- **Current Status**: All code verified, 103/103 tests pass in test suite (zero errors, zero regressions).
 - **What is done**:
   1. T22.1: Tích hợp `get_word_timings(output_file)` từ `infrastructure/whisper_adapter.py` vào endpoint `POST /api/tts/preview` trong `routers/tts_router.py`. Lấy mốc thời gian thực tế chính xác từng mili-giây của file âm thanh do Faster-Whisper trích xuất, loại bỏ hoàn toàn hiện tượng lệch nhịp luân phiên giữa chữ và giọng đọc.
   2. Làm sạch triệt để ký tự ngoặc đơn lẻ `[` và `]` trong `services/pacing_service.py` và `static/app.js` để không còn bị ngắt dòng bất thường như `[` rồi `Julia].`.
   3. Cải tiến `renderKaraokeWords` trong `static/app.js`: tự động ngắt đoạn mượt mà theo khoảng lặng phát âm thực tế (`gap >= 0.5s`), hiển thị văn bản liền mạch tự nhiên.
-  4. Đã bổ sung unit test `test_calculate_preview_word_timings_no_stray_brackets` trong `tests/test_pacing.py` và chạy qua 99/99 bài kiểm thử toàn hệ thống.
-- **What is left**: All planned tasks through Phase 22 are finished.
-- **Exact next step**: Await user's next request.
+  4. Đã bổ sung unit tests và chạy qua 103/103 bài kiểm thử toàn hệ thống.
+  5. Đã lập kế hoạch chi tiết (Planner Role) cho tính năng nâng cấp OCR: Bộ lọc Bounding Box tĩnh (Static Box Masking) + Bộ lọc căn giữa (Center-Alignment) + Tùy chọn vùng nhận diện linh hoạt.
+- **What is left**: Chờ người dùng duyệt kế hoạch nâng cấp bộ lọc OCR hoặc yêu cầu tiếp theo.
+- **Exact next step**: Khi người dùng duyệt kế hoạch, Builder sẽ triển khai Task 1 (T1) bộ lọc Static Bounding Box trong `ocr.py`.

@@ -4,7 +4,7 @@
 - Completed: Phases 0-22 fully finished (T22.1 done).
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists at root.
-- Verification: 99/99 tests pass in test suite (zero failures, zero regressions).
+- Verification: 103/103 tests pass in test suite (zero failures, zero regressions).
 - Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI selectable & auditionable.
 - Speech Sanitization: Eliminates spoken "dash" (—) and "asterisk" (*), keeping compound hyphens.
 - Script Preview: In-Editor Karaoke with Faster-Whisper audio-aligned millisecond synchronization.
