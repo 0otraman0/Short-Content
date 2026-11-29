@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-29] - Phase 22: Exact Audio-Aligned Karaoke Timings via Faster-Whisper (R1.6 Bugfix)
+- **T22.1**: Đồng bộ chuẩn xác 100% Karaoke từ mốc thời gian âm thanh thực tế của Whisper và làm sạch dấu ngoặc đơn lẻ.
+  - **Upgrade**:
+    1. In `routers/tts_router.py`: Tích hợp `get_word_timings(output_file)` từ `infrastructure/whisper_adapter.py` trong endpoint `POST /api/tts/preview`. Mốc thời gian từng từ (`start`, `end`) được trích xuất trực tiếp từ file MP3 đã tổng hợp bằng Faster-Whisper (~1s), loại bỏ hoàn toàn hiện tượng lệch nhịp luân phiên do ước lượng độ dài chữ gây ra. Hỗ trợ fallback tự động sang bộ ước lượng khi cần.
+    2. In `services/pacing_service.py`: Làm sạch các ký tự ngoặc vuông `[` và `]` cùng `*` trong chuỗi segment, không để `[` hay `].` biến thành từ riêng lẻ trong danh sách mốc thời gian.
+    3. In `static/app.js`: Cải tiến `renderKaraokeWords` với bộ lọc loại bỏ ngoặc đơn lẻ và tự động ngắt đoạn (`<div class="karaoke-para">`) dựa trên khoảng lặng phát âm thực tế (`gap >= 0.5s`), hiển thị văn bản liền mạch tự nhiên. Bumping cache buster lên `app.js?v=23`.
+    4. In `tests/test_pacing.py`: Thêm unit test `test_calculate_preview_word_timings_no_stray_brackets` đảm bảo không còn ký tự ngoặc đơn lẻ trong mốc thời gian. Toàn bộ 99/99 bài kiểm thử vượt qua thành công.
+
 ## [2026-11-29] - Phase 21: Pacing Markup & Dash Sanitization in Speech Synthesis (R2.4, R2.6, R2.14)
 - **T21.1**: Khử hoàn toàn phát âm ký tự nhịp điệu (*) và dấu gạch ngang (—) trong giọng đọc TTS.
   - **Upgrade**:

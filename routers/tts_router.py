@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from infrastructure.whisper_adapter import get_word_timings
 from infrastructure.ffmpeg_processor import ensure_ffmpeg, check_ffmpeg, get_config_path, get_audio_enhancements
 from infrastructure.tts_providers import (
     EdgeTTSProvider,
@@ -175,7 +176,19 @@ async def preview_tts(payload: TTSPreviewRequest):
             provider=selected_provider,
             enhancements=enhancements,
         )
-        word_timings = PacingService.calculate_word_timings(text, duration, preset_name=payload.preset or "mystery")
+        # R1.6: Extract exact audio-aligned word timestamps via Faster-Whisper
+        try:
+            whisper_words = get_word_timings(output_file)
+            if whisper_words:
+                word_timings = [
+                    {"word": w.word, "start": round(float(w.start), 2), "end": round(float(w.end), 2)}
+                    for w in whisper_words
+                ]
+            else:
+                word_timings = PacingService.calculate_word_timings(text, duration, preset_name=payload.preset or "mystery")
+        except Exception:
+            word_timings = PacingService.calculate_word_timings(text, duration, preset_name=payload.preset or "mystery")
+
         return {
             "success": True,
             "audio_url": f"/static/cache/{preview_id}.mp3",

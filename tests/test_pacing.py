@@ -249,5 +249,14 @@ class TestPacingParser(unittest.TestCase):
             self.assertNotIn("*", txt)
             self.assertNotIn("—", txt)
 
+    def test_calculate_preview_word_timings_no_stray_brackets(self):
+        """R1.6: Verify word timings never include isolated brackets."""
+        script = "[pause 0.5]It was named [*Julia*]."
+        timings = calculate_preview_word_timings(script, 2.5)
+        words = [t["word"] for t in timings]
+        self.assertNotIn("[", words)
+        self.assertNotIn("]", words)
+        self.assertTrue(any("Julia" in w for w in words))
+
 if __name__ == "__main__":
     unittest.main()

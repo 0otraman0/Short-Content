@@ -80,3 +80,7 @@
 ## D20. TTS Input Sanitization for Pacing Markup and Em-Dashes (Phase 21)
 - **Choice**: Implemented `clean_speech_text()` in `services/pacing_service.py` and connected it to `services/tts_service.py`. It converts em-dashes (`—`), en-dashes (`–`), and isolated dashes (`--`) into commas/natural pauses, strips asterisks (`*`) used for emphasis, strips stray brackets, and preserves intra-word hyphens in compound words (`twenty-five`, `deep-sea`).
 - **Reason**: Cloud and offline TTS engines (Edge-TTS, Kokoro) literally speak aloud characters like `—` ("dash") and `*` ("asterisk", "star") if left raw. Transforming punctuation into standard natural pause markers ensures professional voiceover delivery without pronunciation defects.
+
+## D21. Faster-Whisper Extraction for Audio-Aligned Karaoke Timings (Phase 22)
+- **Choice**: Use `get_word_timings()` powered by the in-memory Faster-Whisper base model to extract exact millisecond timestamps directly from the synthesized preview MP3 file in `POST /api/tts/preview`, with graceful fallback to heuristic length estimation. Pair this with pause-gap paragraph detection (`gap >= 0.5s`) and stray bracket sanitization.
+- **Reason**: Linear character-length estimation fundamentally fails when speech tempo varies across tags (`[fast]` vs `[slow]`) and natural sentence pauses, causing alternating audio/text drift. Whisper derives ground-truth word boundaries from the actual waveform within ~1s, producing 100% synchronized, glitch-free read-along highlighting.

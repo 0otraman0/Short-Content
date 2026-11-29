@@ -711,10 +711,14 @@ function renderKaraokeWords(words, rawText = '') {
     DOM.karaokeWordsContainer.innerHTML = '';
 
     const createWordSpan = (w, idx) => {
+        // Strip any stray brackets or asterisks so words never render as isolated punctuation
+        const cleanWord = (w.word || '').replace(/[\[\]*]/g, '').trim();
+        if (!cleanWord) return null;
+
         const span = document.createElement('span');
         span.className = 'karaoke-word';
         span.id = `k-word-${idx}`;
-        span.textContent = w.word;
+        span.textContent = cleanWord;
         span.title = `${w.start}s - ${w.end}s (Bấm để nhảy tới từ này)`;
         span.onclick = (e) => {
             e.stopPropagation();
@@ -726,47 +730,31 @@ function renderKaraokeWords(words, rawText = '') {
         return span;
     };
 
-    // If rawText has paragraph structure, group into paragraph containers
-    const paragraphs = rawText ? rawText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean) : [];
-    if (paragraphs.length > 1) {
-        let currentWordIdx = 0;
-        paragraphs.forEach((pText) => {
-            const pElem = document.createElement('div');
-            pElem.className = 'karaoke-para';
+    if (!words || words.length === 0) return;
 
-            const cleanPText = pText.replace(/\[\/?(fast|slow|whisper|deep|shock|urgent|solemn|loud)\]/gi, '')
-                                    .replace(/\[pause\s+[0-9.]+\]/gi, '')
-                                    .replace(/\*([^*\n]+)\*/g, '$1')
-                                    .trim();
-            const pWords = cleanPText.match(/\S+/g) || [];
+    let currentPara = document.createElement('div');
+    currentPara.className = 'karaoke-para';
+    DOM.karaokeWordsContainer.appendChild(currentPara);
 
-            for (let i = 0; i < pWords.length && currentWordIdx < words.length; i++) {
-                const w = words[currentWordIdx];
-                pElem.appendChild(createWordSpan(w, currentWordIdx));
-                pElem.appendChild(document.createTextNode(' '));
-                currentWordIdx++;
+    words.forEach((w, idx) => {
+        // If there is a natural pause (>= 0.5s) between words, create a new paragraph
+        if (idx > 0) {
+            const prev = words[idx - 1];
+            if (prev && typeof prev.end === 'number' && typeof w.start === 'number') {
+                if (w.start - prev.end >= 0.5) {
+                    currentPara = document.createElement('div');
+                    currentPara.className = 'karaoke-para';
+                    DOM.karaokeWordsContainer.appendChild(currentPara);
+                }
             }
-            DOM.karaokeWordsContainer.appendChild(pElem);
-        });
-
-        // Any leftover words
-        if (currentWordIdx < words.length) {
-            const pElem = document.createElement('div');
-            pElem.className = 'karaoke-para';
-            while (currentWordIdx < words.length) {
-                const w = words[currentWordIdx];
-                pElem.appendChild(createWordSpan(w, currentWordIdx));
-                pElem.appendChild(document.createTextNode(' '));
-                currentWordIdx++;
-            }
-            DOM.karaokeWordsContainer.appendChild(pElem);
         }
-    } else {
-        words.forEach((w, idx) => {
-            DOM.karaokeWordsContainer.appendChild(createWordSpan(w, idx));
-            DOM.karaokeWordsContainer.appendChild(document.createTextNode(' '));
-        });
-    }
+
+        const span = createWordSpan(w, idx);
+        if (span) {
+            currentPara.appendChild(span);
+            currentPara.appendChild(document.createTextNode(' '));
+        }
+    });
 }
 
 function showInEditorKaraoke(words, rawText = '') {

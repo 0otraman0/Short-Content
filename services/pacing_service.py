@@ -429,7 +429,8 @@ def calculate_preview_word_timings(
     word_entries = []
     for seg_idx, seg in enumerate(segments):
         if isinstance(seg, SpeechSegment):
-            raw_words = re.findall(r"\S+", seg.text)
+            clean_seg = seg.text.replace("[", "").replace("]", "").replace("*", "")
+            raw_words = [w for w in re.findall(r"\S+", clean_seg) if re.search(r"\w", w)]
             rate_factor = 1.0
             if "+" in seg.rate:
                 try:

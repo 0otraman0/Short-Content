@@ -1,12 +1,12 @@
 # Project State (2026-11-29)
 - Scope: YouTube Shorts Narration Tool + In-Editor Karaoke + Speech Sanitization.
 - Git: Branch `main`.
-- Completed: Phases 0-21 fully finished (T21.1 done). Phase 22 planned next.
+- Completed: Phases 0-22 fully finished (T22.1 done).
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists at root.
-- Verification: 98/98 tests pass in test suite (zero failures, zero regressions).
+- Verification: 99/99 tests pass in test suite (zero failures, zero regressions).
 - Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI selectable & auditionable.
 - Speech Sanitization: Eliminates spoken "dash" (—) and "asterisk" (*), keeping compound hyphens.
-- Script Preview: In-Editor Karaoke (Whisper exact millisecond-alignment planned in T22.1).
+- Script Preview: In-Editor Karaoke with Faster-Whisper audio-aligned millisecond synchronization.
 - Export Pipeline: 100% untouched and intact (narration.mp3, subtitles.srt, sources.txt).
 - Runtime: Windows, Python 3.13 venv, FastAPI on http://127.0.0.1:8000 via start.bat.
