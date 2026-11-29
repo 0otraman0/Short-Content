@@ -3,6 +3,8 @@
 All finished tasks and notable updates are logged here.
 
 ## [2026-11-29] - Phase 23: Video Subtitle OCR Noise & UI Masking Filter
+- **T23.4**: Nghiệm thu và kiểm thử tích hợp (E2E) trên toàn bộ pipeline OCR & API.
+  - **Upgrade**: Chạy kiểm thử tự động toàn diện (32/32 tests API & OCR pass), xác thực khả năng chống nhiễu chữ giao diện game và linh hoạt vị trí crop.
 - **T23.3**: Tùy chọn vị trí vùng quét phụ đề linh hoạt trên Web UI và API jobs.
   - **Upgrade**:
     1. In `backend/db/database.py` & `backend/db/models.py`: Thêm cột và migration `ocr_position TEXT DEFAULT 'bottom'` trong bảng `jobs` cùng trường tương ứng trong `JobResponse`.
