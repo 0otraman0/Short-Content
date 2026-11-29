@@ -601,11 +601,27 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 22: Exact Audio-Aligned Karaoke Timings via Faster-Whisper (R1.6 Bugfix)
+
+### T22.1: Đồng bộ chuẩn xác 100% Karaoke từ mốc thời gian âm thanh thực tế của Whisper
+- **Goal**: Thay thế ước lượng chiều dài ký tự bằng `get_word_timings(output_file)` từ `infrastructure/whisper_adapter.py` trong `routers/tts_router.py` để lấy mốc thời gian thực tế chính xác từng mili-giây của file âm thanh; loại bỏ hoàn toàn hiện tượng lệch nhịp luân phiên (chữ chạy trước giọng / giọng chạy trước chữ). Làm sạch ký tự ngoặc đơn lẻ `[` và `]` trong `pacing_service.py` và `static/app.js` để không bị ngắt dòng bất thường như `[` rồi `Julia].`.
+- **Files**: `SPEC.md`, `PLAN.md`, `routers/tts_router.py`, `services/pacing_service.py`, `static/app.js`, `tests/test_pacing.py`
+- **Requirements**: R1.6
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: Nghe thử kịch bản có đoạn nhanh `[fast]`, đoạn chậm `[slow]`, và nghỉ `[pause]`: kiểm tra từng từ sáng lên đồng thời 100% khi giọng đọc phát âm, không còn chạy trước hoặc sau. Chạy toàn bộ test suite.
+
+---
+
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: Phase 21 is 100% completed, tested, and verified (98/98 tests passing, zero errors).
+- **Current Status**: Phase 21 is 100% completed, tested, and committed (98/98 tests passing). Phase 22 is planned with root-cause analysis completed.
 - **What is done**:
-  1. T21.1: Bổ sung hàm `clean_speech_text` trong `services/pacing_service.py` và tích hợp vào `services/tts_service.py`, khử hoàn toàn ký tự `*` (kể cả khi lồng trong các thẻ `[slow]`, `[fast]`, v.v.), chuyển các dấu gạch ngang phân cách (`—`, `–`, `--`) thành dấu ngắt nghỉ tự nhiên trước khi đưa vào TTS engine.
-  2. Bảo toàn hoàn hảo dấu gạch nối trong các từ ghép tiếng Anh (ví dụ: `twenty-five`, `deep-sea`, `ultra-low`).
-  3. Bổ sung unit tests cho chuỗi `remains—*unidentified*` và lồng `*emphasis*` trong `tests/test_pacing.py`. Toàn bộ 98/98 bài test trong test suite chạy qua thành công.
-- **What is left**: All planned tasks through Phase 21 are finished.
-- **Exact next step**: Await user's next request.
+  1. Phase 21 (T21.1): Khử hoàn toàn việc đọc dấu gạch ngang (`—`, `–`, `--`) và dấu sao (`*`) trong giọng đọc TTS, chuyển thành ngắt nghỉ tự nhiên, bảo toàn từ ghép tiếng Anh.
+  2. Phân tích nguyên nhân lỗi Karaoke lệch nhịp: Do công thức ước lượng độ dài chữ không khớp với tốc độ đọc thay đổi liên tục của AI TTS và các khoảng lặng; ký tự `[` bị tách riêng lẻ do bóc tách thẻ `[*Julia*]`. Đã kiểm chứng `get_word_timings` từ Whisper trả về mốc thời gian chuẩn xác 100% (~1s).
+- **What is left**:
+  1. T22.1: Tích hợp `get_word_timings(output_file)` vào `POST /api/tts/preview` trong `routers/tts_router.py` (với fallback sang ước lượng nếu cần).
+  2. Làm sạch ngoặc đơn lẻ `[` / `]` trong `pacing_service.py` và `static/app.js`, tự động ngắt đoạn theo khoảng lặng thực tế.
+- **Exact next step**:
+  1. Mở `routers/tts_router.py`, import `get_word_timings` từ `infrastructure.whisper_adapter` và gọi nó trong endpoint `POST /api/tts/preview`.
+  2. Cập nhật `static/app.js` và `services/pacing_service.py` để làm sạch dấu ngoặc thừa và ngắt đoạn.
+  3. Chạy test suite `python -m unittest discover tests` và kiểm tra trên giao diện web.
