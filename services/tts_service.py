@@ -24,7 +24,7 @@ from infrastructure.tts_providers import (
     get_locked_voice,
     get_config,
 )
-from services.pacing_service import PauseSegment, SpeechSegment, parse_script
+from services.pacing_service import PauseSegment, SpeechSegment, parse_script, clean_speech_text
 
 
 _NETWORK_ERROR_KEYWORDS = (
@@ -93,8 +93,8 @@ async def synthesize_narration_with_info(
             idx = 0
             for seg in segments:
                 if isinstance(seg, SpeechSegment):
-                    clean_text = seg.text.strip()
-                    if not re.search(r"\w", clean_text):
+                    clean_text = clean_speech_text(seg.text)
+                    if not clean_text or not re.search(r"\w", clean_text):
                         continue
                     part_file = temp_dir / f"speech_{idx:04d}.mp3"
                     await p.synthesize_segment(

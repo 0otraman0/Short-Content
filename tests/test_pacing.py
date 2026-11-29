@@ -12,6 +12,7 @@ from services.pacing_service import (
     format_rate,
     format_pitch,
     calculate_preview_word_timings,
+    clean_speech_text,
 )
 
 class TestPacingParser(unittest.TestCase):
@@ -212,6 +213,41 @@ class TestPacingParser(unittest.TestCase):
         self.assertGreater(live_start, sharks_end)
         self.assertAlmostEqual(live_start - sharks_end, 0.8, delta=0.1)
         self.assertLessEqual(timings[-1]["end"], total_duration + 0.05)
+
+    def test_clean_speech_text_sanitization(self):
+        """R2.14: Test that clean_speech_text strips asterisks, tags, brackets and em-dashes."""
+        # 1. Trailing em-dash and emphasis
+        self.assertEqual(clean_speech_text("remains—"), "remains,")
+        self.assertEqual(clean_speech_text("*unidentified*"), "unidentified")
+        self.assertEqual(clean_speech_text("remains—*unidentified*"), "remains, unidentified")
+
+        # 2. Nested emphasis in pacing tag
+        self.assertEqual(clean_speech_text("[slow]it remained a *mystery*.[/slow]"), "it remained a mystery.")
+
+        # 3. Compound words preserved
+        self.assertEqual(clean_speech_text("twenty-five deep-sea creatures"), "twenty-five deep-sea creatures")
+
+        # 4. Stray brackets and non-tag brackets
+        self.assertEqual(clean_speech_text("[*Julia*]"), "Julia")
+        self.assertEqual(clean_speech_text("NOAA—when scientists sped up"), "NOAA, when scientists sped up")
+
+    def test_parse_script_strips_nested_asterisks(self):
+        """R2.14: Test that parse_script strips * from speech segments inside markup tags."""
+        script = "[slow]And for over twenty-five years, it has officially remained a *mystery*.[/slow]"
+        segments = parse_script(script, auto_sentence_pauses=False)
+        self.assertEqual(len(segments), 1)
+        self.assertNotIn("*", segments[0].text)
+        self.assertIn("mystery", segments[0].text)
+
+        # Test script with em-dash and emphasis
+        script2 = "remains—*unidentified*"
+        segments2 = parse_script(script2, auto_sentence_pauses=False)
+        # Should have speech segment for remains—, pause segment, and speech segment for unidentified
+        speech_texts = [clean_speech_text(s.text) for s in segments2 if isinstance(s, SpeechSegment)]
+        self.assertEqual(speech_texts, ["remains,", "unidentified"])
+        for txt in speech_texts:
+            self.assertNotIn("*", txt)
+            self.assertNotIn("—", txt)
 
 if __name__ == "__main__":
     unittest.main()

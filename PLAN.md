@@ -589,11 +589,23 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 21: Pacing Markup & Dash Sanitization in Speech Synthesis (R2.4, R2.6, R2.14)
+
+### T21.1: Khử hoàn toàn phát âm ký tự nhịp điệu (*) và dấu gạch ngang (—) trong giọng đọc TTS
+- **Goal**: Làm sạch triệt để ký tự `*` (kể cả khi lồng trong thẻ tốc độ/nhịp điệu) và chuyển dấu gạch ngang phân cách `—`/`–`/`--` thành khoảng ngắt tự nhiên (dấu phẩy/khoảng lặng) trước khi nạp vào TTS engine; đảm bảo TTS không bao giờ phát âm thành từ ngữ ("dash", "asterisk", "star"). Bổ sung hàm `clean_speech_text` trong `services/tts_service.py` và tối ưu bóc tách trong `services/pacing_service.py`.
+- **Files**: `SPEC.md`, `PLAN.md`, `services/pacing_service.py`, `services/tts_service.py`, `tests/test_pacing.py`
+- **Requirements**: R2.4, R2.6, R2.14
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Viết unit test trong `tests/test_pacing.py` cho `remains—*unidentified*` và lồng `*emphasis*` trong `[slow]`/`[fast]`. Chạy toàn bộ test suite (98/98 pass).
+
+---
+
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: Phase 20 is 100% completed, tested, and verified (96/96 tests passing, zero errors).
+- **Current Status**: Phase 21 is 100% completed, tested, and verified (98/98 tests passing, zero errors).
 - **What is done**:
-  1. T20.1: Chuyển Karaoke Read-Along hiển thị trực tiếp ngay trên khung kịch bản thay thế textarea tại chỗ, loại bỏ khung `#audio-karaoke-box` riêng biệt.
-  2. Nổi bật nền chữ ("chạy nền chữ"): Áp dụng nền xanh sáng rực rỡ (`#38bdf8`), chữ tương phản tối (`#0b1120`), đổ bóng phát sáng và phóng to nhẹ cho từ đang đọc theo thời gian thực.
-  3. Tự động cuộn chữ theo audio, click vào từ để tua tức thì, nút "✏️ Quay lại chỉnh sửa" và tự động khôi phục textarea khi đóng/hủy nghe thử.
-- **What is left**: All planned tasks through Phase 20 are finished.
+  1. T21.1: Bổ sung hàm `clean_speech_text` trong `services/pacing_service.py` và tích hợp vào `services/tts_service.py`, khử hoàn toàn ký tự `*` (kể cả khi lồng trong các thẻ `[slow]`, `[fast]`, v.v.), chuyển các dấu gạch ngang phân cách (`—`, `–`, `--`) thành dấu ngắt nghỉ tự nhiên trước khi đưa vào TTS engine.
+  2. Bảo toàn hoàn hảo dấu gạch nối trong các từ ghép tiếng Anh (ví dụ: `twenty-five`, `deep-sea`, `ultra-low`).
+  3. Bổ sung unit tests cho chuỗi `remains—*unidentified*` và lồng `*emphasis*` trong `tests/test_pacing.py`. Toàn bộ 98/98 bài test trong test suite chạy qua thành công.
+- **What is left**: All planned tasks through Phase 21 are finished.
 - **Exact next step**: Await user's next request.

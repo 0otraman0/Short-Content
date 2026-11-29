@@ -80,6 +80,13 @@ def parse_pitch_hz(pitch_str: str) -> int:
 def format_pitch(pitch_hz: int) -> str:
     return f"+{pitch_hz}Hz" if pitch_hz >= 0 else f"{pitch_hz}Hz"
 
+def _clean_segment_text(raw_text: str) -> str:
+    """Strip emphasis asterisks and normalize intra-tag text so TTS never speaks asterisks."""
+    if not raw_text:
+        return ""
+    text = re.sub(r"\*+([^*\n]+)\*+", r"\1", raw_text)
+    return text.replace("*", "").strip()
+
 def parse_script(
     script: str,
     preset_name: str = "mystery",
@@ -133,7 +140,7 @@ def parse_script(
 
         # 2. [slow]...[/slow]
         elif match.group(3):
-            inner_text = match.group(4).strip()
+            inner_text = _clean_segment_text(match.group(4))
             if inner_text:
                 effective_rate = baseline_rate - 0.15
                 raw_segments.append(SpeechSegment(
@@ -145,7 +152,7 @@ def parse_script(
 
         # 3. [fast]...[/fast]
         elif match.group(5):
-            inner_text = match.group(6).strip()
+            inner_text = _clean_segment_text(match.group(6))
             if inner_text:
                 effective_rate = baseline_rate + 0.12
                 raw_segments.append(SpeechSegment(
@@ -157,7 +164,7 @@ def parse_script(
 
         # 4. [whisper]...[/whisper]
         elif match.group(7):
-            inner_text = match.group(8).strip()
+            inner_text = _clean_segment_text(match.group(8))
             if inner_text:
                 effective_rate = baseline_rate - 0.10
                 effective_pitch = baseline_pitch_hz - 4
@@ -171,7 +178,7 @@ def parse_script(
 
         # 5. [deep]...[/deep]
         elif match.group(9):
-            inner_text = match.group(10).strip()
+            inner_text = _clean_segment_text(match.group(10))
             if inner_text:
                 effective_rate = baseline_rate - 0.08
                 effective_pitch = baseline_pitch_hz - 6
@@ -184,7 +191,7 @@ def parse_script(
 
         # 6. [shock]...[/shock]
         elif match.group(11):
-            inner_text = match.group(12).strip()
+            inner_text = _clean_segment_text(match.group(12))
             if inner_text:
                 effective_rate = baseline_rate + 0.15
                 effective_pitch = baseline_pitch_hz + 6
@@ -197,7 +204,7 @@ def parse_script(
 
         # 7. [urgent]...[/urgent]
         elif match.group(13):
-            inner_text = match.group(14).strip()
+            inner_text = _clean_segment_text(match.group(14))
             if inner_text:
                 effective_rate = baseline_rate + 0.22
                 effective_pitch = baseline_pitch_hz + 1
@@ -210,7 +217,7 @@ def parse_script(
 
         # 8. [solemn]...[/solemn]
         elif match.group(15):
-            inner_text = match.group(16).strip()
+            inner_text = _clean_segment_text(match.group(16))
             if inner_text:
                 effective_rate = baseline_rate - 0.20
                 effective_pitch = baseline_pitch_hz - 3
@@ -223,7 +230,7 @@ def parse_script(
 
         # 9. [loud]...[/loud]
         elif match.group(17):
-            inner_text = match.group(18).strip()
+            inner_text = _clean_segment_text(match.group(18))
             if inner_text:
                 effective_rate = baseline_rate
                 effective_pitch = baseline_pitch_hz + 2
@@ -236,7 +243,7 @@ def parse_script(
 
         # 10. *emphasis*
         elif match.group(19):
-            inner_text = match.group(20).strip()
+            inner_text = _clean_segment_text(match.group(20))
             if inner_text:
                 if not raw_segments or not isinstance(raw_segments[-1], PauseSegment):
                     raw_segments.append(PauseSegment(duration=0.15))
@@ -268,7 +275,7 @@ def _append_plain_text(
     sentence_pause: float,
     auto_sentence_pauses: bool
 ):
-    clean_text = text.strip()
+    clean_text = text.replace("*", "").strip()
     if not clean_text:
         return
 
@@ -345,6 +352,47 @@ def _clean_and_coalesce_segments(segments: List[Segment]) -> List[Segment]:
         result.pop()
 
     return result
+
+def clean_speech_text(text: str) -> str:
+    """
+    R2.14: Sanitize text before sending to TTS synthesis.
+    - Strips asterisks '*' used for emphasis so TTS never pronounces 'asterisk' or 'star'.
+    - Converts em-dashes '—', en-dashes '–', and isolated dashes '--' into natural pauses (commas)
+      so TTS never pronounces 'dash' or 'hyphen'.
+    - Strips stray brackets and unclosed markup tags.
+    - Preserves internal hyphens in compound words (e.g. 'twenty-five', 'well-known').
+    - Normalizes spacing and redundant commas.
+    """
+    if not text:
+        return ""
+
+    # 1. Strip all asterisks (*word* -> word, stray * -> removed)
+    cleaned = text.replace("*", "")
+
+    # 2. Strip known markup tags and stray brackets
+    cleaned = re.sub(r"\[/?(fast|slow|whisper|deep|shock|urgent|solemn|loud)\]", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\[pause\s+[0-9.]+\]", "", cleaned, flags=re.IGNORECASE)
+    cleaned = cleaned.replace("[", "").replace("]", "")
+
+    # 3. Convert em-dash (—), en-dash (–), and double/triple hyphens (--) to commas or natural pause punctuation
+    cleaned = re.sub(r"[—–]", ", ", cleaned)
+    cleaned = re.sub(r"--+", ", ", cleaned)
+    cleaned = re.sub(r"\s+-\s+", ", ", cleaned)
+    cleaned = re.sub(r"(\w)-\s+", r"\1, ", cleaned)
+    cleaned = re.sub(r"\s+-(\w)", r", \1", cleaned)
+    cleaned = re.sub(r"-+$", ",", cleaned.strip())
+    cleaned = re.sub(r"^-+", "", cleaned.strip())
+
+    # 4. Clean up any redundant commas, spaces, or space-before-comma
+    cleaned = re.sub(r"\s+,", ",", cleaned)
+    cleaned = re.sub(r",(\s*,)+", ",", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+    # If cleaned is just a comma or punctuation without letters/digits, return empty
+    if not re.search(r"\w", cleaned):
+        return ""
+
+    return cleaned
 
 
 def calculate_preview_word_timings(

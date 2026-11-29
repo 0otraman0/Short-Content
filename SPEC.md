@@ -47,6 +47,7 @@ The user is a beginner who builds by "vibe coding". UI labels are in Vietnamese.
 - R2.11 Paragraph multi-take regeneration: button "Tạo lại" on paragraphs, generating and keeping up to 4 takes to preview and pick from.
 - R2.12 Audio post-processing chain with on/off toggles: light compression, EQ for a male voice, de-esser, very light reverb, loudness normalization.
 - R2.13 Multi-provider Voice Selection: Modal chọn giọng đọc nam hiển thị cả giọng Microsoft Edge-TTS và giọng Kokoro TTS (11 giọng nam US/UK). Người dùng có thể nghe thử và chọn khóa bất kỳ giọng nào; hệ thống tự động lưu voice và đặt `provider: edge-tts` hoặc `provider: kokoro` trong `config.yaml`, tự động nạp/tải model Kokoro nếu chưa có.
+- R2.14 Chuẩn hóa phát âm Pacing Markup: Toàn bộ các ký hiệu nhịp điệu (*, [pause], [slow], v.v.) chỉ dùng để điều khiển nhịp và sắc thái giọng đọc, tuyệt đối không được đọc thành tiếng (không đọc "asterisk", "star"). Các dấu gạch ngang phân tách ngữ cảnh (—, –, --) phải được chuyển thành ngắt nghỉ tự nhiên, không để engine TTS đọc thành từ ngữ ("dash", "hyphen").
 
 ### R3. Gemini writing assistant (side panel)
 Each button has a free-text "ghi chú cho AI" box.

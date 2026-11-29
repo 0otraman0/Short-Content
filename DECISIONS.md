@@ -76,3 +76,7 @@
 ## D19. In-Editor Karaoke Read-Along with Vibrant Background Highlighting (Phase 20)
 - **Choice**: Relocated the Karaoke Read-Along display directly onto the script editor frame (`#script-editor` / `#script-karaoke-overlay`), eliminating the redundant separate `#audio-karaoke-box` under the audio bar. Applied high-contrast background highlighting (`background: #38bdf8`, dark text `#0b1120`, glowing shadow) to active words ("chạy nền chữ"), preserved multi-paragraph layouts, and provided seamless click-to-seek and one-click return to textarea editing.
 - **Reason**: Fulfills the user's requirement to track read-along narration directly within the creator's central workspace (the script creation frame) without cognitive fragmentation across multiple detached boxes, providing unmistakable visual feedback on the spoken word.
+
+## D20. TTS Input Sanitization for Pacing Markup and Em-Dashes (Phase 21)
+- **Choice**: Implemented `clean_speech_text()` in `services/pacing_service.py` and connected it to `services/tts_service.py`. It converts em-dashes (`—`), en-dashes (`–`), and isolated dashes (`--`) into commas/natural pauses, strips asterisks (`*`) used for emphasis, strips stray brackets, and preserves intra-word hyphens in compound words (`twenty-five`, `deep-sea`).
+- **Reason**: Cloud and offline TTS engines (Edge-TTS, Kokoro) literally speak aloud characters like `—` ("dash") and `*` ("asterisk", "star") if left raw. Transforming punctuation into standard natural pause markers ensures professional voiceover delivery without pronunciation defects.

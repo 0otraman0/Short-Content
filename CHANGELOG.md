@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-29] - Phase 21: Pacing Markup & Dash Sanitization in Speech Synthesis (R2.4, R2.6, R2.14)
+- **T21.1**: Khử hoàn toàn phát âm ký tự nhịp điệu (*) và dấu gạch ngang (—) trong giọng đọc TTS.
+  - **Upgrade**:
+    1. In `services/pacing_service.py`: Thêm hàm `clean_speech_text(text)` chuyển các dấu gạch ngang (`—`, `–`, `--`) thành dấu ngắt nghỉ tự nhiên (dấu phẩy), xóa sạch ký tự `*` và các thẻ markup thừa; đồng thời bảo toàn dấu gạch nối trong từ ghép tiếng Anh (`twenty-five`, `deep-sea`). Tối ưu `parse_script` bóc tách làm sạch ký tự `*` lồng bên trong các thẻ `[slow]`, `[fast]`, `[whisper]`, v.v.
+    2. In `services/tts_service.py`: Lọc chuẩn hóa toàn bộ phân đoạn âm thanh qua `clean_speech_text` trước khi gửi sang Edge-TTS / Kokoro engine, triệt tiêu hoàn toàn hiện tượng giọng đọc đọc thành chữ *"dash"*, *"hyphen"*, *"asterisk"*, hay *"star"*.
+    3. In `tests/test_pacing.py`: Viết 2 unit test `test_clean_speech_text_sanitization` và `test_parse_script_strips_nested_asterisks` kiểm chứng `remains—*unidentified*` và các thẻ lồng nhau.
+    4. In `SPEC.md` & `PLAN.md`: Bổ sung R2.14 và hoàn tất nhiệm vụ T21.1 với 98/98 tests pass.
+
 ## [2026-11-28] - Phase 20: In-Editor Karaoke Read-Along & Background Highlight (R1.6 Bugfix)
 - **T20.1**: Tích hợp Karaoke Read-Along trực tiếp trên khung kịch bản và tô nổi bật nền chữ ("chạy nền chữ").
   - **Upgrade**:
