@@ -624,18 +624,26 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ### T23.2: Bộ lọc Phụ đề Căn giữa (Center-Alignment & Safe Zone Filter)
 - **Goal**: Tự động loại bỏ các menu góc trái (`综合`, `世界`, `队伍`) và thông báo góc phải, ưu tiên các khối chữ căn giữa màn hình theo đặc trưng của phụ đề thoại.
-- **Files**: `backend/core/ocr.py`, `tests/test_ocr_noise_filter.py`
+- **Files**: `backend/core/config.py`, `backend/core/ocr.py`, `tests/test_ocr_noise_filter.py`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Chạy `pytest tests/test_ocr_noise_filter.py` (20/20 passed). Kiểm chứng loại bỏ các tab menu góc trái và nhãn góc đơn lẻ khi video không có thoại, giữ lại phụ đề chính.
+
+### T23.3: Tùy chọn vị trí vùng quét phụ đề trên API & Giao diện Web
+- **Goal**: Bổ sung menu chọn vùng quét phụ đề linh hoạt trên Web UI (`InputSection.jsx`) và backend (`backend/api/jobs.py`): Đáy (mặc định cho video 16:9), Ở giữa (video Shorts/TikTok 9:16), hoặc Toàn bộ chiều cao.
+- **Files**: `backend/api/jobs.py`, `frontend/src/components/InputSection.jsx`
 - **Owner**: Builder
 - **Status**: todo
-- **How to test**: Viết unit test mô phỏng frame chứa menu góc và phụ đề căn giữa, xác nhận menu góc bị loại bỏ.
+- **How to test**: Tạo job với các chế độ vị trí khác nhau, kiểm tra crop parameter truyền xuống OCR engine chính xác.
 
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: Task T23.1 is completed, verified with 17/17 OCR tests pass.
+- **Current Status**: Task T23.2 is completed, verified with 20/20 OCR tests pass.
 - **What is done**:
-  1. T23.1 hoàn thành: Đã xây dựng `filter_frame_text_items`, `is_ui_placeholder_or_widget` và `clean_ui_prefixes` trong `backend/core/ocr.py`. Tích hợp khử nhiễu UI placeholder và nút bấm mép màn hình ở cả 3 luồng OCR (`_stitch_and_ocr`, `_ocr_frames_without_stitch`, `_stream_and_ocr_frames`).
-  2. Bổ sung 4 unit test trong `tests/test_ocr_noise_filter.py` xác thực thành công.
-  3. Git commit mã nguồn hoàn tất.
-- **What is left**: Task T23.2 (Center-Alignment Filter) và Task T23.3 (Tùy chọn vùng phụ đề trên UI).
-- **Exact next step**: Bắt đầu triển khai Task T23.2: Bộ lọc Phụ đề Căn giữa (Center-Alignment Filter).
+  1. T23.1 hoàn thành: Đã xây dựng `filter_frame_text_items`, `is_ui_placeholder_or_widget` và `clean_ui_prefixes` trong `backend/core/ocr.py`. Khử nhiễu UI placeholder và nút tương tác.
+  2. T23.2 hoàn thành: Bổ sung `is_corner_or_sidebar_widget` và logic nhận diện phụ đề căn giữa (`has_main_sub`) trong `backend/core/ocr.py`. Tự động loại bỏ menu góc trái/phải và nhãn góc nhàn rỗi.
+  3. Bổ sung 3 unit tests nâng cao trong `tests/test_ocr_noise_filter.py`, toàn bộ 20/20 tests OCR vượt qua thành công.
+  4. Git commit mã nguồn hoàn tất.
+- **What is left**: Task T23.3 (Tùy chọn vùng quét phụ đề linh hoạt trên UI/API).
+- **Exact next step**: Triển khai Task T23.3 (Vùng quét phụ đề trên UI và API jobs).

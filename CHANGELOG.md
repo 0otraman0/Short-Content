@@ -3,6 +3,11 @@
 All finished tasks and notable updates are logged here.
 
 ## [2026-11-29] - Phase 23: Video Subtitle OCR Noise & UI Masking Filter
+- **T23.2**: Bộ lọc Phụ đề Căn giữa (Center-Alignment & Safe Zone Filter) và loại bỏ nhãn menu góc.
+  - **Upgrade**:
+    1. In `backend/core/config.py`: Khai báo `OCR_SIDEBAR_MARGIN_LEFT` (0.25), `OCR_SIDEBAR_MARGIN_RIGHT` (0.80), và `OCR_CORNER_MAX_WIDTH_RATIO` (0.22).
+    2. In `backend/core/ocr.py`: Bổ sung `is_corner_or_sidebar_widget` phát hiện các menu góc trái (`综合`, `世界`, `队伍`) và nhãn góc phải. Nâng cấp `filter_frame_text_items` với cờ `has_main_sub`: khi có dòng phụ đề căn giữa màn hình, tự động loại bỏ mọi khối chữ rác ở hai bên mép.
+    3. In `tests/test_ocr_noise_filter.py`: Thêm 3 unit tests (`test_is_corner_or_sidebar_widget`, `test_filter_frame_text_items_removes_sidebar_menu_and_keeps_centered_subtitle`, `test_filter_frame_text_items_removes_isolated_corner_widget_when_idle`). Toàn bộ 20/20 tests OCR đều vượt qua thành công.
 - **T23.1**: Xây dựng bộ lọc Bounding Box tĩnh và khử nhiễu UI Placeholder/Nút tương tác cho OCR.
   - **Upgrade**:
     1. In `backend/core/config.py`: Khai báo `OCR_UI_BLACKLIST_KEYWORDS` (danh sách từ khóa placeholder phổ biến: `点击输入消息`, `发送`, `输入弹幕`, `点击评论`...) và ngưỡng lề biên an toàn `OCR_HORIZONTAL_MARGIN`.
