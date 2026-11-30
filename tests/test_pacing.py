@@ -258,5 +258,45 @@ class TestPacingParser(unittest.TestCase):
         self.assertNotIn("]", words)
         self.assertTrue(any("Julia" in w for w in words))
 
+    def test_suspense_tag_not_spoken(self):
+        """Bug fix: [suspense]...[/suspense] must NOT produce the word 'suspense' in TTS text."""
+        script = "[suspense]During specific monsoon months, migratory birds drop.[/suspense]"
+        segments = parse_script(script, auto_sentence_pauses=False)
+        # Must produce at least one SpeechSegment
+        speech = [s for s in segments if isinstance(s, SpeechSegment)]
+        self.assertGreater(len(speech), 0, "Expected at least one SpeechSegment from [suspense] tag")
+        for seg in speech:
+            self.assertNotIn("suspense", seg.text.lower(),
+                             f"Tag name 'suspense' leaked into TTS text: {seg.text!r}")
+            self.assertNotIn("[", seg.text)
+            self.assertNotIn("]", seg.text)
+
+    def test_suspense_tag_applies_pacing(self):
+        """Bug fix: [suspense] should apply distinct pacing (slower rate, lower pitch) vs default."""
+        script_suspense = "[suspense]Text inside suspense.[/suspense]"
+        script_default = "Text inside suspense."
+        segs_suspense = parse_script(script_suspense, preset_name="mystery", auto_sentence_pauses=False)
+        segs_default = parse_script(script_default, preset_name="mystery", auto_sentence_pauses=False)
+        speech_sus = [s for s in segs_suspense if isinstance(s, SpeechSegment)]
+        speech_def = [s for s in segs_default if isinstance(s, SpeechSegment)]
+        self.assertGreater(len(speech_sus), 0)
+        self.assertGreater(len(speech_def), 0)
+        # Suspense must differ from baseline (rate or pitch must change)
+        self.assertNotEqual(
+            (speech_sus[0].rate, speech_sus[0].pitch),
+            (speech_def[0].rate, speech_def[0].pitch),
+            "[suspense] pacing must differ from baseline default"
+        )
+
+    def test_clean_speech_text_strips_suspense_tag(self):
+        """Bug fix: clean_speech_text must strip [suspense] and [/suspense] brackets."""
+        raw = "[suspense]During specific monsoon months.[/suspense]"
+        result = clean_speech_text(raw)
+        self.assertNotIn("suspense", result.lower())
+        self.assertNotIn("[", result)
+        self.assertNotIn("]", result)
+        self.assertIn("monsoon", result)
+
+
 if __name__ == "__main__":
     unittest.main()

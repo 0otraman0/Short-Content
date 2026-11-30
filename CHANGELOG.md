@@ -2,6 +2,18 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-11-30] - Bugfix: [suspense] tag name spoken by TTS
+- **Bug**: Tag `[suspense]...[/suspense]` không được nhận diện bởi `token_pattern` trong `parse_script()` và không có trong regex strip của `clean_speech_text()`. Hậu quả: TTS đọc to chữ "suspense", "fast", v.v. và không áp dụng nhịp điệu đúng.
+- **Fix** (`services/pacing_service.py`):
+  1. Thêm `[suspense]...[/suspense]` vào `token_pattern` (group 19/20) với effect: rate −0.12, pitch −2Hz (chậm và trầm, phù hợp cảm giác hồi hộp).
+  2. Cập nhật group index của `*emphasis*` từ 19/20 → 21/22.
+  3. Thêm `suspense` vào regex strip trong `clean_speech_text()` làm lớp bảo vệ thứ hai.
+- **Test** (`tests/test_pacing.py`): Thêm 3 test mới:
+  - `test_suspense_tag_not_spoken`: xác nhận "suspense" không xuất hiện trong text TTS.
+  - `test_suspense_tag_applies_pacing`: xác nhận rate/pitch khác baseline.
+  - `test_clean_speech_text_strips_suspense_tag`: xác nhận `clean_speech_text` loại bỏ brackets.
+- **Result**: 23/23 tests pass (tăng từ 20 lên 23).
+
 ## [2026-11-29] - Phase 23: Video Subtitle OCR Noise & UI Masking Filter
 - **T23.4**: Nghiệm thu và kiểm thử tích hợp (E2E) trên toàn bộ pipeline OCR & API.
   - **Upgrade**: Chạy kiểm thử tự động toàn diện (32/32 tests API & OCR pass), xác thực khả năng chống nhiễu chữ giao diện game và linh hoạt vị trí crop.

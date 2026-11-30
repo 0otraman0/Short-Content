@@ -118,6 +118,7 @@ def parse_script(
         r"|(\[urgent\]([\s\S]*?)\[/urgent\])"
         r"|(\[solemn\]([\s\S]*?)\[/solemn\])"
         r"|(\[loud\]([\s\S]*?)\[/loud\])"
+        r"|(\[suspense\]([\s\S]*?)\[/suspense\])"
         r"|(\*([^*\n]+)\*)",
         re.IGNORECASE
     )
@@ -241,9 +242,22 @@ def parse_script(
                     volume="+30%"
                 ))
 
-        # 10. *emphasis*
+        # 10. [suspense]...[/suspense]  (slow + slightly lower pitch, like mystery)
         elif match.group(19):
             inner_text = _clean_segment_text(match.group(20))
+            if inner_text:
+                effective_rate = baseline_rate - 0.12
+                effective_pitch = baseline_pitch_hz - 2
+                raw_segments.append(SpeechSegment(
+                    text=inner_text,
+                    rate=format_rate(effective_rate),
+                    pitch=format_pitch(effective_pitch),
+                    volume="+0%"
+                ))
+
+        # 11. *emphasis*
+        elif match.group(21):
+            inner_text = _clean_segment_text(match.group(22))
             if inner_text:
                 if not raw_segments or not isinstance(raw_segments[-1], PauseSegment):
                     raw_segments.append(PauseSegment(duration=0.15))
@@ -370,7 +384,7 @@ def clean_speech_text(text: str) -> str:
     cleaned = text.replace("*", "")
 
     # 2. Strip known markup tags and stray brackets
-    cleaned = re.sub(r"\[/?(fast|slow|whisper|deep|shock|urgent|solemn|loud)\]", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\[/?(fast|slow|whisper|deep|shock|urgent|solemn|loud|suspense)\]", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\[pause\s+[0-9.]+\]", "", cleaned, flags=re.IGNORECASE)
     cleaned = cleaned.replace("[", "").replace("]", "")
 
