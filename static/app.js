@@ -8,7 +8,12 @@ const state = {
     autosaveTimer: null,
     isSaving: false,
     factcheckMode: 'fact',
-    currentPreviewWords: []
+    currentPreviewWords: [],
+    karaokeRanges: [],
+    karaokeActiveIndex: -1,
+    karaokePausedRange: null,
+    karaokeSnapshot: '',
+    karaokeStale: false
 };
 
 function iconSvg(name, extraClass = '') {
@@ -223,7 +228,6 @@ const DOM = {
     audioPlayer: document.getElementById('audio-player'),
     scriptKaraokeOverlay: document.getElementById('script-karaoke-overlay'),
     karaokeWordsContainer: document.getElementById('karaoke-words-container'),
-    btnExitKaraoke: document.getElementById('btn-exit-karaoke'),
     btnPreviewParagraph: document.getElementById('btn-preview-paragraph'),
     btnPreviewAll: document.getElementById('btn-preview-all'),
     btnCancelPreview: document.getElementById('btn-cancel-preview'),
@@ -736,7 +740,12 @@ async function executeAutosave() {
 // ==========================================
 
 function isKaraokePreviewActive() {
-    return Boolean(DOM.scriptEditor && DOM.scriptEditor.classList.contains('hidden'));
+    return Boolean(
+        DOM.scriptKaraokeOverlay &&
+        !DOM.scriptKaraokeOverlay.classList.contains('hidden') &&
+        DOM.audioPlayer &&
+        !DOM.audioPlayer.paused
+    );
 }
 
 function setPacingControlsDisabled(disabled) {
@@ -1035,78 +1044,159 @@ function resetPreviewState(statusMessage = null) {
     }
 }
 
-// R1.6: In-Editor Karaoke Read-Along display & helpers
-function renderKaraokeWords(words, rawText = '') {
-    if (!DOM.karaokeWordsContainer) return;
-    DOM.karaokeWordsContainer.innerHTML = '';
-
-    const createWordSpan = (w, idx) => {
-        // Strip any stray brackets or asterisks so words never render as isolated punctuation
-        const cleanWord = (w.word || '').replace(/[\[\]*]/g, '').trim();
-        if (!cleanWord) return null;
-
-        const span = document.createElement('span');
-        span.className = 'karaoke-word';
-        span.id = `k-word-${idx}`;
-        span.textContent = cleanWord;
-        span.title = `${w.start}s - ${w.end}s (Bấm để nhảy tới từ này)`;
-        span.onclick = (e) => {
-            e.stopPropagation();
-            if (DOM.audioPlayer) {
-                DOM.audioPlayer.currentTime = w.start;
-                DOM.audioPlayer.play().catch(() => {});
+// R1.6: In-Editor Inline Karaoke Read-Along display & helpers
+function buildKaraokeRanges(fullText, words, startOffset = 0) {
+    if (!fullText || !words || words.length === 0) return [];
+    const ranges = [];
+    // Tokenize fullText from startOffset skipping [pacing tags]
+    const tokens = [];
+    let i = Math.max(0, startOffset);
+    while (i < fullText.length) {
+        if (fullText[i] === '[') {
+            const closeIdx = fullText.indexOf(']', i);
+            if (closeIdx !== -1 && closeIdx - i <= 32) {
+                i = closeIdx + 1;
+                continue;
             }
-        };
-        return span;
-    };
+        }
+        const ch = fullText[i];
+        if (/[a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF']/.test(ch)) {
+            const tStart = i;
+            while (i < fullText.length && /[a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF'-]/.test(fullText[i])) {
+                i++;
+            }
+            const rawTok = fullText.slice(tStart, i);
+            const normTok = rawTok.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]/g, '');
+            if (normTok) {
+                tokens.push({ start: tStart, end: i, norm: normTok });
+            }
+        } else {
+            i++;
+        }
+    }
 
-    if (!words || words.length === 0) return;
+    let tokCursor = 0;
+    words.forEach((w) => {
+        const cleanWord = (w.word || '').replace(/[\[\]*]/g, '').trim();
+        const normWord = cleanWord.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]/g, '');
+        if (!normWord || tokCursor >= tokens.length) return;
 
-    let currentPara = document.createElement('div');
-    currentPara.className = 'karaoke-para';
-    DOM.karaokeWordsContainer.appendChild(currentPara);
+        let matchedIdx = -1;
+        const limit = Math.min(tokens.length, tokCursor + 10);
+        for (let j = tokCursor; j < limit; j++) {
+            const tn = tokens[j].norm;
+            if (tn === normWord || tn.includes(normWord) || normWord.includes(tn)) {
+                matchedIdx = j;
+                break;
+            }
+        }
+        if (matchedIdx !== -1) {
+            ranges.push({
+                start: tokens[matchedIdx].start,
+                end: tokens[matchedIdx].end,
+                startTime: w.start,
+                endTime: w.end
+            });
+            tokCursor = matchedIdx + 1;
+        } else {
+            // Fallback to current token so timing still advances cleanly
+            ranges.push({
+                start: tokens[tokCursor].start,
+                end: tokens[tokCursor].end,
+                startTime: w.start,
+                endTime: w.end
+            });
+            tokCursor++;
+        }
+    });
+    return ranges;
+}
 
-    words.forEach((w, idx) => {
-        // If there is a natural pause (>= 0.5s) between words, create a new paragraph
-        if (idx > 0) {
-            const prev = words[idx - 1];
-            if (prev && typeof prev.end === 'number' && typeof w.start === 'number') {
-                if (w.start - prev.end >= 0.5) {
-                    currentPara = document.createElement('div');
-                    currentPara.className = 'karaoke-para';
-                    DOM.karaokeWordsContainer.appendChild(currentPara);
+function renderKaraokeBackdrop() {
+    if (!DOM.karaokeWordsContainer || !DOM.scriptEditor) return;
+    const text = DOM.scriptEditor.value || '';
+
+    let marker = null;
+    let markerCls = '';
+    if (state.karaokeActiveIndex >= 0 && state.karaokeRanges[state.karaokeActiveIndex]) {
+        marker = state.karaokeRanges[state.karaokeActiveIndex];
+        markerCls = 'active';
+    } else if (state.karaokePausedRange) {
+        marker = state.karaokePausedRange;
+        markerCls = 'paused';
+    }
+
+    if (!marker || marker.start >= marker.end || marker.end > text.length) {
+        DOM.karaokeWordsContainer.innerHTML = escapeHtml(text) + (text.endsWith('\n') ? '\n' : '');
+    } else {
+        const before = escapeHtml(text.slice(0, marker.start));
+        const mid = escapeHtml(text.slice(marker.start, marker.end));
+        const after = escapeHtml(text.slice(marker.end)) + (text.endsWith('\n') ? '\n' : '');
+        DOM.karaokeWordsContainer.innerHTML = `${before}<span class="karaoke-word ${markerCls}" id="karaoke-marker">${mid}</span>${after}`;
+    }
+
+    if (DOM.scriptKaraokeOverlay) {
+        DOM.scriptKaraokeOverlay.scrollTop = DOM.scriptEditor.scrollTop;
+        if (markerCls === 'active') {
+            const el = document.getElementById('karaoke-marker');
+            if (el) {
+                const elTop = el.offsetTop;
+                const elBottom = elTop + el.offsetHeight;
+                const viewTop = DOM.scriptEditor.scrollTop;
+                const viewBottom = viewTop + DOM.scriptEditor.clientHeight;
+                if (elTop < viewTop + 24 || elBottom > viewBottom - 24) {
+                    DOM.scriptEditor.scrollTop = Math.max(0, elTop - DOM.scriptEditor.clientHeight * 0.35);
+                    DOM.scriptKaraokeOverlay.scrollTop = DOM.scriptEditor.scrollTop;
                 }
             }
         }
-
-        const span = createWordSpan(w, idx);
-        if (span) {
-            currentPara.appendChild(span);
-            currentPara.appendChild(document.createTextNode(' '));
-        }
-    });
+    }
 }
 
-function showInEditorKaraoke(words, rawText = '') {
-    if (DOM.scriptEditor) {
-        DOM.scriptEditor.classList.add('hidden');
-    }
-    if (DOM.scriptKaraokeOverlay) {
-        DOM.scriptKaraokeOverlay.classList.remove('hidden');
-    }
-    setPacingControlsDisabled(true);
-    renderKaraokeWords(words, rawText);
+function showInEditorKaraoke(words, rawText = '', startOffset = 0) {
+    if (!DOM.scriptEditor || !DOM.scriptKaraokeOverlay) return;
+    state.karaokeRanges = buildKaraokeRanges(DOM.scriptEditor.value, words, startOffset);
+    state.karaokeSnapshot = DOM.scriptEditor.value;
+    state.karaokeActiveIndex = state.karaokeRanges.length > 0 ? 0 : -1;
+    state.karaokePausedRange = null;
+    state.karaokeStale = false;
+    DOM.scriptKaraokeOverlay.classList.remove('hidden');
+    renderKaraokeBackdrop();
 }
 
 function hideInEditorKaraoke() {
     if (DOM.scriptKaraokeOverlay) {
         DOM.scriptKaraokeOverlay.classList.add('hidden');
     }
-    if (DOM.scriptEditor) {
-        DOM.scriptEditor.classList.remove('hidden');
+    if (DOM.karaokeWordsContainer) {
+        DOM.karaokeWordsContainer.innerHTML = '';
     }
-    setPacingControlsDisabled(false);
     state.currentPreviewWords = [];
+    state.karaokeRanges = [];
+    state.karaokeActiveIndex = -1;
+    state.karaokePausedRange = null;
+    state.karaokeSnapshot = '';
+    state.karaokeStale = false;
+}
+
+function shiftPausedMarkerOnEdit(prevText, nextText) {
+    if (!state.karaokePausedRange) return;
+    let prefix = 0;
+    const minLen = Math.min(prevText.length, nextText.length);
+    while (prefix < minLen && prevText[prefix] === nextText[prefix]) prefix++;
+    const delta = nextText.length - prevText.length;
+    const { start, end } = state.karaokePausedRange;
+    if (prefix <= start) {
+        state.karaokePausedRange = {
+            start: Math.max(0, start + delta),
+            end: Math.max(0, end + delta)
+        };
+    } else if (prefix < end) {
+        state.karaokePausedRange = {
+            start,
+            end: Math.max(start + 1, end + delta)
+        };
+    }
 }
 
 async function handleAudioPreview(scope = 'auto') {
@@ -1125,11 +1215,13 @@ async function handleAudioPreview(scope = 'auto') {
     const end = textarea.selectionEnd;
 
     let targetText = "";
-    let scopeTag = "Đoạn văn";
+    let scopeTag = "Toàn bài";
+    let searchOffset = 0;
 
     if (scope === 'full') {
         targetText = fullText;
         scopeTag = "Toàn bài";
+        searchOffset = 0;
     } else if (scope === 'paragraph') {
         const beforeCursor = textarea.value.substring(0, start);
         const afterCursor = textarea.value.substring(start);
@@ -1138,27 +1230,23 @@ async function handleAudioPreview(scope = 'auto') {
         const paraEnd = paraEndRel === -1 ? textarea.value.length : start + paraEndRel;
 
         targetText = textarea.value.substring(paraStart, paraEnd).trim();
+        searchOffset = paraStart;
         if (!targetText) {
             targetText = fullText.split('\n\n')[0].trim();
+            searchOffset = 0;
         }
         scopeTag = "Đoạn này";
     } else {
-        // 'auto': if selection exists use it, otherwise paragraph around cursor
+        // 'auto' ("Đọc thử"): ưu tiên đọc toàn bài, trừ khi người dùng đang bôi đen đoạn cụ thể
         if (start !== end) {
             targetText = textarea.value.substring(start, end).trim();
             scopeTag = "Đoạn chọn";
+            searchOffset = start;
         } else {
-            const beforeCursor = textarea.value.substring(0, start);
-            const afterCursor = textarea.value.substring(start);
-            const paraStart = beforeCursor.lastIndexOf('\n') + 1;
-            const paraEndRel = afterCursor.indexOf('\n');
-            const paraEnd = paraEndRel === -1 ? textarea.value.length : start + paraEndRel;
-
-            targetText = textarea.value.substring(paraStart, paraEnd).trim();
-            if (!targetText) {
-                targetText = fullText.split('\n\n')[0].trim();
-            }
-            scopeTag = "Đoạn này";
+            targetText = fullText;
+            scopeTag = "Toàn bài";
+            scope = 'full';
+            searchOffset = 0;
         }
     }
 
@@ -1236,7 +1324,7 @@ async function handleAudioPreview(scope = 'auto') {
             // R1.6: In-Editor Real-time Script Read-Along Karaoke
             if (data.words && data.words.length > 0) {
                 state.currentPreviewWords = data.words;
-                showInEditorKaraoke(data.words, targetText);
+                showInEditorKaraoke(data.words, targetText, searchOffset);
             } else {
                 hideInEditorKaraoke();
             }
@@ -2753,41 +2841,71 @@ async function init() {
             hideInEditorKaraoke();
         });
     }
-    if (DOM.btnExitKaraoke) {
-        DOM.btnExitKaraoke.addEventListener('click', hideInEditorKaraoke);
-    }
-
-    // R1.6: Real-time In-Editor Karaoke Word Highlighting sync
+    // R1.6: Real-time In-Editor Inline Karaoke Word Highlighting sync & pause marker
     if (DOM.audioPlayer) {
         DOM.audioPlayer.addEventListener('timeupdate', () => {
-            if (!state.currentPreviewWords || state.currentPreviewWords.length === 0) return;
+            if (!state.karaokeRanges || state.karaokeRanges.length === 0) return;
             const cur = DOM.audioPlayer.currentTime;
-            state.currentPreviewWords.forEach((w, idx) => {
-                const el = document.getElementById(`k-word-${idx}`);
-                if (!el) return;
-                if (cur >= w.start && cur <= w.end) {
-                    if (!el.classList.contains('active')) {
-                        el.classList.add('active');
-                        el.classList.remove('passed');
-                        el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-                    }
-                } else if (cur > w.end) {
-                    el.classList.remove('active');
-                    el.classList.add('passed');
-                } else {
-                    el.classList.remove('active', 'passed');
+            let nextIdx = -1;
+            for (let i = 0; i < state.karaokeRanges.length; i++) {
+                const r = state.karaokeRanges[i];
+                if (cur >= r.startTime && cur <= r.endTime) {
+                    nextIdx = i;
+                    break;
                 }
-            });
+            }
+            if (nextIdx !== -1 && nextIdx !== state.karaokeActiveIndex) {
+                state.karaokeActiveIndex = nextIdx;
+                state.karaokePausedRange = null;
+                renderKaraokeBackdrop();
+            }
+        });
+        DOM.audioPlayer.addEventListener('pause', () => {
+            if (DOM.audioPlayer.ended || !state.karaokeRanges || state.karaokeRanges.length === 0) return;
+            const idx = state.karaokeActiveIndex >= 0 ? state.karaokeActiveIndex : 0;
+            const r = state.karaokeRanges[idx];
+            if (r) {
+                state.karaokePausedRange = { start: r.start, end: r.end };
+            }
+            state.karaokeActiveIndex = -1;
+            renderKaraokeBackdrop();
+        });
+        DOM.audioPlayer.addEventListener('play', () => {
+            if (state.karaokeRanges && state.karaokeRanges.length > 0) {
+                state.karaokePausedRange = null;
+                if (DOM.scriptKaraokeOverlay) DOM.scriptKaraokeOverlay.classList.remove('hidden');
+            }
         });
         DOM.audioPlayer.addEventListener('ended', () => {
-            if (state.currentPreviewWords) {
-                state.currentPreviewWords.forEach((_, idx) => {
-                    const el = document.getElementById(`k-word-${idx}`);
-                    if (el) {
-                        el.classList.remove('active');
-                        el.classList.add('passed');
+            hideInEditorKaraoke();
+        });
+    }
+
+    if (DOM.scriptEditor) {
+        DOM.scriptEditor.addEventListener('scroll', () => {
+            if (DOM.scriptKaraokeOverlay) {
+                DOM.scriptKaraokeOverlay.scrollTop = DOM.scriptEditor.scrollTop;
+            }
+        });
+        DOM.scriptEditor.addEventListener('input', () => {
+            if (DOM.scriptKaraokeOverlay && !DOM.scriptKaraokeOverlay.classList.contains('hidden')) {
+                if (DOM.audioPlayer && !DOM.audioPlayer.paused) {
+                    const idx = state.karaokeActiveIndex >= 0 ? state.karaokeActiveIndex : 0;
+                    const r = state.karaokeRanges[idx];
+                    if (r) {
+                        state.karaokePausedRange = { start: r.start, end: r.end };
                     }
-                });
+                    state.karaokeActiveIndex = -1;
+                    DOM.audioPlayer.pause();
+                }
+                state.karaokeStale = true;
+                if (DOM.audioPreviewTag) {
+                    DOM.audioPreviewTag.textContent = 'Bản cũ (đã sửa chữ)';
+                    DOM.audioPreviewTag.classList.add('generating');
+                }
+                shiftPausedMarkerOnEdit(state.karaokeSnapshot, DOM.scriptEditor.value);
+                state.karaokeSnapshot = DOM.scriptEditor.value;
+                renderKaraokeBackdrop();
             }
         });
     }

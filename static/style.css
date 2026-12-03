@@ -908,42 +908,69 @@ code {
     cursor: not-allowed;
 }
 
-#script-editor {
+.editor-stage {
+    position: relative;
     flex: 1;
     min-height: 280px;
+    display: flex;
     background-color: var(--bg-surface);
     border: 1px solid var(--border);
     border-top: none;
+    overflow: hidden;
+}
+
+.editor-stage:focus-within {
+    border-color: var(--accent);
+}
+
+#script-editor {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    min-height: 280px;
+    background-color: transparent;
+    border: none;
     border-radius: 0;
     padding: var(--s5) max(var(--s6), calc((100% - 72ch) / 2));
     color: var(--text);
+    caret-color: var(--text);
     font-family: var(--font-serif);
     font-size: 1.15rem;
     line-height: 1.75;
     resize: none;
+    overflow-y: scroll;
     box-sizing: border-box;
-}
-
-#script-editor:focus {
-    border-color: var(--accent);
 }
 
 #script-editor.hidden {
     display: none !important;
 }
 
-/* R1.6: In-Editor Karaoke Read-Along View */
-.script-karaoke-overlay {
-    flex: 1;
-    min-height: 280px;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-strong);
-    border-top: none;
-    border-radius: 0;
-    display: flex;
-    flex-direction: column;
-    padding: var(--s4) var(--s5) var(--s5) var(--s5);
+/* R1.6: In-Editor Inline Karaoke Mirror Backdrop */
+.script-karaoke-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    padding: var(--s5) max(var(--s6), calc((100% - 72ch) / 2));
     box-sizing: border-box;
+    scrollbar-color: transparent transparent;
+}
+
+.script-karaoke-backdrop::-webkit-scrollbar {
+    width: 8px;
+}
+
+.script-karaoke-backdrop::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border: none;
+}
+
+.script-karaoke-backdrop.hidden {
+    display: none !important;
 }
 
 .editor-footer {
@@ -966,94 +993,38 @@ code {
     font-weight: 600;
 }
 
-.script-karaoke-overlay.hidden {
-    display: none !important;
-}
-
-.karaoke-overlay-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--s3);
-    padding-bottom: var(--s2);
-    border-bottom: 1px solid var(--border);
-}
-
-.karaoke-overlay-badge {
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--accent);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.btn-exit-karaoke {
-    font-size: var(--fs-xs);
-    padding: 0 var(--s3);
-    height: 28px;
-    min-height: 28px;
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    border-radius: var(--radius-control);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.btn-exit-karaoke:hover {
-    background: var(--bg-raised);
-    color: var(--text);
-}
-
 .karaoke-words-container.in-editor {
-    flex: 1;
     font-family: var(--font-serif);
     font-size: 1.15rem;
     line-height: 1.75;
-    overflow-y: auto;
-    padding: 0 max(var(--s2), calc((100% - 72ch) / 2));
-    word-break: break-word;
-}
-
-.karaoke-para {
-    margin-bottom: 1.2em;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    color: transparent;
 }
 
 .karaoke-word {
-    display: inline-block;
-    color: var(--text-muted);
-    opacity: 0.45;
-    transition: background-color 0.1s ease, color 0.1s ease, opacity 0.1s ease;
-    padding: 2px 4px;
-    margin: 1px 2px;
-    border-radius: var(--radius-control);
-    cursor: pointer;
-}
-
-.karaoke-word:hover {
-    opacity: 0.85;
+    display: inline;
+    color: transparent;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    border-radius: 3px;
 }
 
 /* DESIGN.md: --accent background at 20% opacity + underline. No glow, no scale. */
 .karaoke-word.active {
-    opacity: 1;
-    font-weight: 600;
     background-color: var(--accent-20);
-    color: var(--text);
+    color: transparent;
     text-decoration: underline;
     text-decoration-color: var(--accent);
     text-underline-offset: 3px;
-    border-radius: var(--radius-control);
 }
 
-.karaoke-word.passed {
-    opacity: 0.95;
-    color: var(--text);
-    background: transparent;
+.karaoke-word.paused {
+    background-color: rgba(224, 164, 88, 0.14);
+    border-bottom: 2px solid var(--accent);
+    color: transparent;
 }
 
 .audio-bar {

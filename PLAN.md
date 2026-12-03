@@ -695,6 +695,14 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: Run `.\venv\Scripts\python.exe -m unittest discover tests` (106/106 OK) and verify core API flows on `http://127.0.0.1:8000`.
 
+### P-UI-5: In-Editor Inline Karaoke Highlight & Pause Marker
+- **Goal**: Run karaoke word highlighting directly on the `#script-editor` writing surface (mirror backdrop, no separate overlay page), prioritize full-script playback on "Đọc thử" (unless text is selected), pause & preserve a `.paused` word marker when the user pauses or edits mid-playback, and update `#audio-preview-tag` when text becomes stale.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `tests/test_ui_layout.py`, `SPEC.md`
+- **Requirements**: R1.6, R2.9, DESIGN.md
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `node --check static/app.js` and `.\venv\Scripts\python.exe -m unittest discover tests` (107/107 OK).
+
 ---
 
 ## Where I stopped (Session Hand-off State)

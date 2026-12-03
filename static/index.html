@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=27">
+    <link rel="stylesheet" href="/static/style.css?v=28">
 </head>
 <body>
     <div class="app-layout">
@@ -146,15 +146,12 @@
                     </div>
                 </div>
 
-                <textarea id="script-editor" placeholder="Viết hoặc dán kịch bản tiếng Anh vào đây... (Ví dụ: Greenland sharks live longer than most trees. But how do they survive freezing Arctic waters for 400 years?)"></textarea>
-
-                <!-- R1.6: In-Editor Karaoke Read-Along View (chạy trực tiếp trên khung kịch bản) -->
-                <div id="script-karaoke-overlay" class="script-karaoke-overlay hidden">
-                    <div class="karaoke-overlay-bar">
-                        <span class="karaoke-overlay-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> Karaoke Read-Along: Đang đọc kịch bản</span>
-                        <button type="button" id="btn-exit-karaoke" class="btn-exit-karaoke" title="Quay lại khung soạn thảo văn bản"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg> Quay lại chỉnh sửa</button>
+                <!-- R1.6: In-Editor Inline Karaoke Backdrop (chạy trực tiếp trên nền khung soạn thảo) -->
+                <div class="editor-stage">
+                    <div id="script-karaoke-overlay" class="script-karaoke-backdrop hidden" aria-hidden="true">
+                        <div id="karaoke-words-container" class="karaoke-words-container in-editor"></div>
                     </div>
-                    <div id="karaoke-words-container" class="karaoke-words-container in-editor"></div>
+                    <textarea id="script-editor" placeholder="Viết hoặc dán kịch bản tiếng Anh vào đây... (Ví dụ: Greenland sharks live longer than most trees. But how do they survive freezing Arctic waters for 400 years?)"></textarea>
                 </div>
 
                 <div class="editor-footer">
@@ -638,7 +635,7 @@
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=28"></script>
+    <script src="/static/app.js?v=29"></script>
     <script src="/static/topics.js?v=26"></script>
 </body>
 </html>

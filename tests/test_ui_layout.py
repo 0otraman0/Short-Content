@@ -200,10 +200,11 @@ class TestUILayout(unittest.TestCase):
         self.assertNotIn(".app-layout.sidebar-collapsed .sidebar", media_1024)
         self.assertNotIn(".app-layout.panel-collapsed .assistant-panel", media_1024)
 
-        # 2. Pacing toolbar/cheatsheet disabled during karaoke preview
-        self.assertIn("isKaraokePreviewActive", app_js)
-        self.assertIn("setPacingControlsDisabled(true)", app_js)
-        self.assertIn("setPacingControlsDisabled(false)", app_js)
+        # 2. Inline karaoke keeps #script-editor visible and supports pause/stale handling
+        self.assertIn("buildKaraokeRanges", app_js)
+        self.assertIn("karaokePausedRange", app_js)
+        self.assertIn("shiftPausedMarkerOnEdit", app_js)
+        self.assertNotIn("DOM.scriptEditor.classList.add('hidden')", app_js)
 
         # 3. topics.js updates stats and autosaves when applying a topic
         self.assertIn("updateStatsDisplay()", topics_js)
@@ -401,6 +402,21 @@ class TestUILayout(unittest.TestCase):
         # 4. Sidebar status shows visible voice/model metadata
         self.assertIn("status-meta", app_js)
         self.assertIn("status-meta", css_text)
+
+    def test_p_ui_5_inline_karaoke_and_full_preview_default(self):
+        """Regression checks for P-UI-5 inline mirror karaoke backdrop, pause marker, and full-script preview priority."""
+        html_text = HTML_FILE.read_text(encoding="utf-8")
+        css_text = CSS_FILE.read_text(encoding="utf-8")
+        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+        self.assertIn('class="editor-stage"', html_text)
+        self.assertIn('class="script-karaoke-backdrop hidden"', html_text)
+        self.assertNotIn('id="btn-exit-karaoke"', html_text)
+        self.assertIn(".karaoke-word.paused", css_text)
+        self.assertIn("Bản cũ (đã sửa chữ)", app_js)
+        # Default auto preview prioritizes full script unless selection exists
+        preview_fn = app_js.split("async function handleAudioPreview")[1].split("if (!targetText)")[0]
+        self.assertIn('scopeTag = "Toàn bài"', preview_fn)
 
 if __name__ == "__main__":
     unittest.main()

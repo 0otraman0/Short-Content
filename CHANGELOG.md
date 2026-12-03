@@ -2,6 +2,15 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - P-UI-5: In-Editor Inline Karaoke Highlight & Pause Marker
+- **Links**: Plan item `P-UI-5` (`PLAN.md`), Spec `SPEC.md` (`R1.6`, `R2.9`), `DESIGN.md`.
+- **Changes**:
+  1. `SPEC.md`, `PLAN.md`: Updated `R1.6` and `R2.9` and added `P-UI-5` per approved change request (inline karaoke directly on `#script-editor`, full-script default for `Đọc thử`, pause/edit marker).
+  2. `static/index.html`, `static/style.css`: Replaced the separate `#script-karaoke-overlay` page swap (`#btn-exit-karaoke`) with `.editor-stage` containing `.script-karaoke-backdrop` (`#script-karaoke-overlay`) directly behind `#script-editor` with 1:1 `Source Serif 4` typography, `72ch` measure, `overflow-y: scroll` alignment, `.karaoke-word.active` (`--accent-20` + underline), and `.karaoke-word.paused` marker.
+  3. `static/app.js`: Implemented `buildKaraokeRanges()`, `renderKaraokeBackdrop()`, and `shiftPausedMarkerOnEdit()`; kept `#script-editor` visible & editable during playback; prioritized full script (`Toàn bài`) in `handleAudioPreview('auto')` unless text is selected; auto-paused and preserved `.karaoke-word.paused` marker (shifting with edits) plus stale tag `'Bản cũ (đã sửa chữ)'` when editing mid-playback. Bumped cache-busters to `style.css?v=28`, `app.js?v=29`.
+  4. `tests/test_ui_layout.py`: Updated `test_p_ui_0_functional_bug_fixes` and added `test_p_ui_5_inline_karaoke_and_full_preview_default`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0), `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics -v` (31/31 passed), and full suite `.\venv\Scripts\python.exe -m unittest discover tests` (107/107 passed in 221.31s).
+
 ## [2026-12-03] - P-UI-4: Cleanup and Verification (Redesign Complete)
 - **Links**: Plan item `P-UI-4` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
 - **Changes**:
