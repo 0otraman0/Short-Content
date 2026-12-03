@@ -956,6 +956,11 @@ code {
     overflow-y: scroll;
     overflow-x: hidden;
     padding: var(--s5) max(var(--s6), calc((100% - 72ch) / 2));
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    line-height: 1.75;
+    letter-spacing: normal;
+    word-spacing: normal;
     box-sizing: border-box;
     scrollbar-color: transparent transparent;
 }

@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - Bugfix: Karaoke backdrop 72ch alignment with #script-editor
+- **Links**: Plan item `P-UI-5` (`PLAN.md`), Spec `SPEC.md` (`R1.6`).
+- **Root Cause**: `.script-karaoke-backdrop` computed `72ch` padding using inherited `IBM Plex Sans 14px` instead of `Source Serif 4 1.15rem`, causing narrower text wrapping and vertical highlight drift relative to `#script-editor`.
+- **Fix**: Added `font-family: var(--font-serif); font-size: 1.15rem; line-height: 1.75; letter-spacing: normal; word-spacing: normal;` to `.script-karaoke-backdrop` in `static/style.css` and bumped `style.css?v=29` in `static/index.html`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0) and `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics -v` (31/31 passed).
+
 ## [2026-12-03] - P-UI-5: In-Editor Inline Karaoke Highlight & Pause Marker
 - **Links**: Plan item `P-UI-5` (`PLAN.md`), Spec `SPEC.md` (`R1.6`, `R2.9`), `DESIGN.md`.
 - **Changes**:
