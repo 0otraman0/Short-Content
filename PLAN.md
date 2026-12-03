@@ -645,6 +645,50 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## UI Redesign (DESIGN.md, D-001)
+
+### P-UI-0: Functional Bug Fixes
+- **Goal**: Fix existing UI/JS functional bugs before refactoring layout and styling so baseline behavior is solid.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`, `tests/test_ui_layout.py`
+- **Requirements**: R1-R6, DESIGN.md
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `node --check static/app.js && node --check static/topics.js` and `.\venv\Scripts\python.exe -m unittest discover tests` (103/103 OK).
+
+### P-UI-1: Foundation (Tokens, Fonts, SVG Icons)
+- **Goal**: Introduce dark-only CSS color/spacing/radius tokens, self-hosted `woff2` fonts (`IBM Plex Sans`, `Source Serif 4`, `JetBrains Mono`/`IBM Plex Mono` with Vietnamese subset) in `static/fonts/`, and Lucide-style SVG icon sprite `static/icons.svg`, removing gradients, glows, blur, indigo/purple, emoji icons, and inline visual `style=""`.
+- **Files**: `static/style.css`, `static/index.html`, `static/app.js`, `static/topics.js`, `static/fonts/`, `static/icons.svg`, `tests/test_ui_layout.py`
+- **Requirements**: DESIGN.md, D-001
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `node --check static/app.js; node --check static/topics.js` and `.\venv\Scripts\python.exe -m unittest discover tests` (104/104 OK).
+
+### P-UI-2: Modals, Toasts, and Dialogs
+- **Goal**: Standardize modals on one shared native `<dialog>` shell (Esc + backdrop close, 1px bordered header/body/footer), replace `alert()` with bottom-right toast notifications, and replace `window.confirm`/`window.prompt` with small `<dialog>` prompts.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`
+- **Requirements**: DESIGN.md, D-001, R4.8, R6.1
+- **Owner**: Builder
+- **Status**: not started
+- **How to test**: Trigger confirm/prompt/alert/modal flows in browser (delete, rename, voice, topics, export, errors) and run `tests/test_ui_layout.py`.
+
+### P-UI-3: Main Workspace Layout
+- **Goal**: Rebuild top bar (always-visible voice, pacing preset, audio status), project sidebar, script editor + karaoke active-word style (`--accent` at 20% + underline), assistant/fact-check panels, and divider-separated lists with empty/loading/error+retry states while preserving ~90 JS-bound IDs and 7 textarea selection flows.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`, `tests/test_ui_layout.py`
+- **Requirements**: DESIGN.md, D-001, R1-R6
+- **Owner**: Builder
+- **Status**: not started
+- **How to test**: Verify all workspace controls, list states, karaoke highlighting, keyboard focus outlines, and responsive behavior in browser plus `tests/test_ui_layout.py`.
+
+### P-UI-4: Cleanup and Verification
+- **Goal**: Remove obsolete CSS/HTML rules, audit compliance against every ban and token in `DESIGN.md`, bump cache-busting query versions if needed, and verify full app + automated test suite end-to-end.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`, `tests/test_ui_layout.py`
+- **Requirements**: DESIGN.md, D-001, Definition of Done
+- **Owner**: Reviewer
+- **Status**: not started
+- **How to test**: Run `.\venv\Scripts\python.exe -m unittest discover tests` and perform full browser walkthrough from topic -> script -> pacing/karaoke -> fact-check -> export.
+
+---
+
 ## Where I stopped (Session Hand-off State)
 - **Current Status**: Phase 23 is 100% completed and fully verified (21/21 OCR tests pass, 32/32 API tests pass, 103/103 Content tests pass).
 - **What is done**:

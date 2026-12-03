@@ -189,5 +189,138 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("keydown", js_text,
                       "app.js should handle keydown (Enter) on project title input to save")
 
+    def test_p_ui_0_functional_bug_fixes(self):
+        """Regression checks for P-UI-0 functional bug fixes across JS/CSS/HTML."""
+        html_text = HTML_FILE.read_text(encoding="utf-8")
+        css_text = CSS_FILE.read_text(encoding="utf-8")
+        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
+
+        # 1. <=1024px must not force collapsed sidebar/assistant-panel back to display:flex
+        media_1024 = css_text.split("@media (max-width: 1024px)")[1]
+        self.assertNotIn(".app-layout.sidebar-collapsed .sidebar", media_1024)
+        self.assertNotIn(".app-layout.panel-collapsed .assistant-panel", media_1024)
+
+        # 2. Pacing toolbar/cheatsheet disabled during karaoke preview
+        self.assertIn("isKaraokePreviewActive", app_js)
+        self.assertIn("setPacingControlsDisabled(true)", app_js)
+        self.assertIn("setPacingControlsDisabled(false)", app_js)
+
+        # 3. topics.js updates stats and autosaves when applying a topic
+        self.assertIn("updateStatsDisplay()", topics_js)
+        self.assertIn("scheduleAutosave()", topics_js)
+
+        # 4. calculateStats strips all pacing tags and cheatsheet documents [suspense]
+        for tag in ["pause", "slow", "fast", "whisper", "deep", "shock", "urgent", "solemn", "loud", "suspense"]:
+            self.assertIn(tag, app_js.split("function calculateStats")[1].split("function updateStatsDisplay")[0])
+        self.assertIn("[suspense]", html_text)
+
+        # 5. highlightSentenceInEditor computes lineHeight via getComputedStyle
+        hl_fn = app_js.split("function highlightSentenceInEditor")[1].split("async function saveProjectClaims")[0]
+        self.assertIn("getComputedStyle", hl_fn)
+        self.assertNotIn("lineHeight = 20", hl_fn)
+
+        # 6. History playback calls hideInEditorKaraoke() and updates #audio-preview-tag
+        hist_fn = app_js.split("async function openExportHistoryModal")[1].split("function closeExportHistoryModal")[0]
+        self.assertIn("hideInEditorKaraoke()", hist_fn)
+        self.assertIn("audioPreviewTag", hist_fn)
+
+        # 7. --accent-light is defined and no conflicting #38bdf8 fallbacks remain
+        self.assertIn("--accent-light:", css_text)
+        for txt in (html_text, css_text, app_js):
+            self.assertNotIn("var(--accent, #38bdf8)", txt)
+            self.assertNotIn("var(--accent-light, #38bdf8)", txt)
+
+        # 8. Error surfacing & retry button on failed export
+        self.assertIn("showExportFailure", app_js)
+        self.assertIn("btn-retry-export", app_js)
+
+    def test_p_ui_1_design_foundation(self):
+        """Regression checks for P-UI-1 design foundation (tokens, fonts, icons, hard bans)."""
+        html_text = HTML_FILE.read_text(encoding="utf-8")
+        css_text = CSS_FILE.read_text(encoding="utf-8")
+        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
+        icons_svg = STATIC_DIR / "icons.svg"
+        fonts_dir = STATIC_DIR / "fonts"
+
+        # 1. DESIGN.md :root tokens and legacy aliases
+        for token in [
+            "--bg-base: #121211",
+            "--bg-surface: #191918",
+            "--bg-raised: #222221",
+            "--border: #2e2e2c",
+            "--border-strong: #3d3d3a",
+            "--text: #ecebe7",
+            "--text-muted: #a8a69f",
+            "--text-faint: #77756e",
+            "--accent: #e0a458",
+            "--accent-hover: #ebb46c",
+            "--accent-ink: #1a1409",
+            "--success: #6fbf8b",
+            "--danger: #e5766b",
+            "--s1: 4px",
+            "--s6: 32px",
+            "--radius-control: 6px",
+            "--radius-modal: 10px",
+            "--bg-surface-elevated: var(--bg-raised)",
+            "--border-color: var(--border)",
+            "--text-primary: var(--text)",
+            "--text-secondary: var(--text-muted)",
+            "--primary: var(--accent)",
+            "--primary-hover: var(--accent-hover)",
+            "--radius: var(--radius-control)",
+            "--font-family: var(--font-ui)",
+        ]:
+            self.assertIn(token, css_text)
+
+        # 2. Self-hosted fonts with Vietnamese subset and Source Serif 4 on editor/karaoke
+        self.assertTrue(fonts_dir.is_dir(), "static/fonts directory must exist")
+        woff2_files = list(fonts_dir.glob("*.woff2"))
+        self.assertGreaterEqual(len(woff2_files), 6, "Expected self-hosted woff2 font files")
+        for prefix in ["ibm-plex-sans", "source-serif-4", "jetbrains-mono"]:
+            self.assertTrue(
+                any(f.name.startswith(prefix) and "vietnamese" in f.name for f in woff2_files),
+                f"Missing Vietnamese woff2 subset for {prefix}",
+            )
+        self.assertIn("@font-face", css_text)
+        self.assertIn("var(--font-serif)", css_text)
+
+        # 3. Hard bans: no gradients, backdrop-filter, @keyframes pulse, or transform scale
+        self.assertNotIn("linear-gradient", css_text)
+        self.assertNotIn("backdrop-filter", css_text)
+        self.assertNotIn("@keyframes", css_text)
+        self.assertNotIn("scale(", css_text)
+
+        # 4. SVG icon sprite & no inline style="" attributes in HTML or JS templates
+        self.assertTrue(icons_svg.exists(), "static/icons.svg must exist")
+        svg_text = icons_svg.read_text(encoding="utf-8")
+        self.assertIn("<symbol", svg_text)
+        for src in (html_text, app_js, topics_js):
+            self.assertIn("/static/icons.svg#", src)
+            self.assertNotRegex(src, r'\bstyle="[^"]*"')
+
+        # 5. Icon-only buttons must have aria-label
+        for btn_id in [
+            "btn-toggle-sidebar",
+            "btn-toggle-panel",
+            "btn-edit-title",
+            "btn-close-audio",
+            "btn-close-voice-modal",
+            "btn-close-topics-modal",
+            "btn-close-export-modal",
+            "btn-close-history-modal",
+            "btn-close-suggestions-modal",
+            "btn-close-rewrite-modal",
+            "btn-close-outline-modal",
+            "btn-close-auto-pace-modal",
+            "btn-close-safe-rewrite",
+            "btn-close-audio-fx-modal",
+            "btn-close-takes-modal",
+        ]:
+            m = re.search(rf'<button[^>]*id="{btn_id}"[^>]*>', html_text)
+            self.assertIsNotNone(m, f"Missing button #{btn_id}")
+            self.assertIn("aria-label=", m.group(0), f"Button #{btn_id} missing aria-label")
+
 if __name__ == "__main__":
     unittest.main()

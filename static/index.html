@@ -6,16 +6,16 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>YouTube Shorts Maker - Khoa học & Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=21">
+    <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
+    <link rel="stylesheet" href="/static/style.css?v=23">
 </head>
 <body>
     <div class="app-layout">
         <!-- Sidebar: Danh sách dự án -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>🎬 Dự án</h2>
-                <button id="btn-new-project" class="btn-primary" title="Tạo dự án mới">+ Mới</button>
+                <h2><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#film"></use></svg> Dự án</h2>
+                <button id="btn-new-project" class="btn-primary" title="Tạo dự án mới" aria-label="Tạo dự án mới">+ Mới</button>
             </div>
             <div id="projects-list" class="projects-list">
                 <div class="empty-state">Chưa có dự án nào</div>
@@ -30,21 +30,24 @@
         <!-- Main Content: Trình soạn thảo kịch bản -->
         <main class="main-content">
             <header class="top-nav">
-                <button id="btn-toggle-sidebar" class="btn-icon" title="Ẩn/hiện danh sách dự án">☰</button>
+                <button id="btn-toggle-sidebar" class="btn-icon" title="Ẩn/hiện danh sách dự án" aria-label="Ẩn/hiện danh sách dự án"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#menu"></use></svg></button>
                 <div class="project-title-bar">
                     <input type="text" id="project-title-input" value="Dự án chưa đặt tên" placeholder="Nhập tên dự án..." title="Bấm để sửa tên dự án (Nhấn Enter để lưu)">
-                    <button id="btn-edit-title" class="btn-icon" title="Sửa tên dự án">✏️</button>
+                    <button id="btn-edit-title" class="btn-icon" title="Sửa tên dự án" aria-label="Sửa tên dự án"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg></button>
                     <span id="save-status" class="save-status">Đã lưu</span>
                 </div>
                 <div class="top-actions">
                     <!-- Menu Gom Cài đặt & Công cụ Âm thanh -->
                     <div class="audio-menu-dropdown-wrapper">
-                        <button id="btn-audio-menu-toggle" class="btn-secondary" title="Tùy chỉnh giọng đọc, nhịp điệu, bộ lọc Audio FX, Takes & Lịch sử">
-                            🎙️ Cài đặt Âm thanh ▾
+                        <button id="btn-audio-menu-toggle" class="btn-secondary" title="Tùy chỉnh giọng đọc, nhịp điệu, bộ lọc Audio FX, Takes &amp; Lịch sử">
+                            <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sliders"></use></svg>
+                            Cài đặt Âm thanh
+                            <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg>
                         </button>
                         <div id="audio-menu-dropdown" class="audio-menu-dropdown hidden">
                             <div class="audio-menu-header">
-                                <span>🎧 Công cụ & Cài đặt Âm thanh</span>
+                                <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#headphones"></use></svg>
+                                <span>Công cụ &amp; Cài đặt Âm thanh</span>
                             </div>
                             <div class="audio-menu-table">
                                 <div class="audio-menu-row">
@@ -60,31 +63,31 @@
                                 <div class="audio-menu-row">
                                     <span class="audio-menu-label">Giọng đọc:</span>
                                     <div class="audio-menu-cell">
-                                        <button id="btn-select-voice" class="btn-secondary btn-menu-item" title="Xem hoặc chọn lại giọng đọc nam">🎙️ Chọn giọng đọc nam</button>
+                                        <button id="btn-select-voice" class="btn-secondary btn-menu-item" title="Xem hoặc chọn lại giọng đọc nam"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> Chọn giọng đọc nam</button>
                                     </div>
                                 </div>
                                 <div class="audio-menu-row">
                                     <span class="audio-menu-label">Bộ lọc FX:</span>
                                     <div class="audio-menu-cell">
-                                        <button id="btn-audio-fx" class="btn-secondary btn-menu-item" title="Cấu hình bộ lọc âm thanh hậu kỳ (Compression, EQ, Reverb, Loudnorm)">🎛️ Bộ lọc Audio FX</button>
+                                        <button id="btn-audio-fx" class="btn-secondary btn-menu-item" title="Cấu hình bộ lọc âm thanh hậu kỳ (Compression, EQ, Reverb, Loudnorm)"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#sliders"></use></svg> Bộ lọc Audio FX</button>
                                     </div>
                                 </div>
                                 <div class="audio-menu-row">
                                     <span class="audio-menu-label">Bản thu Takes:</span>
                                     <div class="audio-menu-cell">
-                                        <button id="btn-paragraph-takes" class="btn-secondary btn-menu-item" title="Tạo lại đoạn & quản lý bản thu Takes">🔄 Quản lý Takes</button>
+                                        <button id="btn-paragraph-takes" class="btn-secondary btn-menu-item" title="Tạo lại đoạn &amp; quản lý bản thu Takes"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#refresh"></use></svg> Quản lý Takes</button>
                                     </div>
                                 </div>
                                 <div class="audio-menu-row">
                                     <span class="audio-menu-label">Đọc thử:</span>
                                     <div class="audio-menu-cell">
-                                        <button id="btn-preview-audio" class="btn-secondary btn-menu-item" title="Nghe thử đoạn bôi đen hoặc toàn bộ kịch bản">🔊 Đọc thử kịch bản</button>
+                                        <button id="btn-preview-audio" class="btn-secondary btn-menu-item" title="Nghe thử đoạn bôi đen hoặc toàn bộ kịch bản"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#volume"></use></svg> Đọc thử kịch bản</button>
                                     </div>
                                 </div>
                                 <div class="audio-menu-row">
                                     <span class="audio-menu-label">Lịch sử xuất:</span>
                                     <div class="audio-menu-cell">
-                                        <button id="btn-export-history" class="btn-secondary btn-menu-item" title="Xem lại các bản audio đã xuất">📜 Lịch sử các lần xuất</button>
+                                        <button id="btn-export-history" class="btn-secondary btn-menu-item" title="Xem lại các bản audio đã xuất"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#history"></use></svg> Lịch sử các lần xuất</button>
                                     </div>
                                 </div>
                             </div>
@@ -92,9 +95,9 @@
                     </div>
 
                     <!-- Giữ độc lập trên thanh công cụ: Tự thêm nhịp & Xuất audio -->
-                    <button id="btn-auto-pace" class="btn-accent" title="AI tự thêm nhịp đọc">⚡ Tự thêm nhịp</button>
-                    <button id="btn-export-project" class="btn-success" title="Xuất Audio & Phụ đề">📦 Xuất Audio</button>
-                    <button id="btn-toggle-panel" class="btn-icon" title="Ẩn/hiện trợ lý AI">🤖</button>
+                    <button id="btn-auto-pace" class="btn-accent" title="AI tự thêm nhịp đọc"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> Tự thêm nhịp</button>
+                    <button id="btn-export-project" class="btn-success" title="Xuất Audio &amp; Phụ đề"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#package"></use></svg> Xuất Audio</button>
+                    <button id="btn-toggle-panel" class="btn-icon" title="Ẩn/hiện trợ lý AI" aria-label="Ẩn/hiện trợ lý AI"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#bot"></use></svg></button>
                 </div>
             </header>
 
@@ -106,12 +109,12 @@
                         <span>Ước tính: <strong id="est-duration">0s</strong></span>
                         <span class="divider">|</span>
                         <span id="target-duration-display" class="target-chip">Mục tiêu: 60s - 180s</span>
-                        <button id="btn-random-length" class="btn-chip" title="Chọn ngẫu nhiên thời lượng mục tiêu 60-180s">🎲 Đổi mục tiêu</button>
+                        <button id="btn-random-length" class="btn-chip" title="Chọn ngẫu nhiên thời lượng mục tiêu 60-180s"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#shuffle"></use></svg> Đổi mục tiêu</button>
                     </div>
                     <!-- Phase 15.3: Nút Chủ đề ở giữa toolbar, tiện tay khi đang viết -->
-                    <button id="btn-topics-toolbar" class="btn-secondary" title="Mở bảng chọn chủ đề">🎲 Chủ đề ▾</button>
+                    <button id="btn-topics-toolbar" class="btn-secondary" title="Mở bảng chọn chủ đề"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Chủ đề <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg></button>
                     <details class="cheatsheet-dropdown">
-                        <summary>📖 Hướng dẫn nhịp điệu (10 loại Pacing markup)</summary>
+                        <summary><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#book"></use></svg> Hướng dẫn nhịp điệu (11 loại Pacing markup)</summary>
                         <div class="cheatsheet-content">
                             <p><code>[pause 0.5]</code>: Nghỉ 0.5 giây (dừng trước cú sốc / tiết lộ)</p>
                             <p><code>[fast]văn bản[/fast]</code>: Đọc nhanh (+12% speed) cho hook mở đầu</p>
@@ -123,27 +126,28 @@
                             <p><code>[urgent]khẩn cấp[/urgent]</code>: Dồn dập, đếm ngược nguy hiểm (+22% speed, +10% vol)</p>
                             <p><code>[solemn]lắng đọng[/solemn]</code>: Chậm rãi, trang nghiêm đúc kết (-20% speed, -3Hz pitch)</p>
                             <p><code>[loud]cảnh báo[/loud]</code>: To vang đánh thức sự chú ý (+30% volume, +2Hz pitch)</p>
+                            <p><code>[suspense]hồi hộp[/suspense]</code>: Giọng chậm, trầm hồi hộp (-12% speed, -2Hz pitch)</p>
                         </div>
                     </details>
                 </div>
 
                 <!-- Quick Pacing Toolbar (Chèn nhanh nhịp điệu R1.4, R2.13) -->
                 <div id="pacing-quick-toolbar" class="pacing-toolbar">
-                    <span class="pacing-toolbar-title">⚡ Chèn nhịp:</span>
+                    <span class="pacing-toolbar-title"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> Chèn nhịp:</span>
                     <div class="pacing-btn-group">
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="fast" title="Đọc nhanh (+12%) - Phù hợp câu Hook mở đầu">⚡ Nhanh</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="slow" title="Đọc chậm (-15%) - Tạo hồi hộp, chờ đợi">🐢 Chậm</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="pause" data-val="0.5" title="Chèn khoảng lặng 0.5s">⏸️ Nghỉ 0.5s</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="emphasis" title="Nhấn giọng mạnh hơn vào từ khóa">🔥 Nhấn mạnh</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="fast" title="Đọc nhanh (+12%) - Phù hợp câu Hook mở đầu"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> Nhanh</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="slow" title="Đọc chậm (-15%) - Tạo hồi hộp, chờ đợi"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#gauge"></use></svg> Chậm</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="pause" data-val="0.5" title="Chèn khoảng lặng 0.5s"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#pause"></use></svg> Nghỉ 0.5s</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="emphasis" title="Nhấn giọng mạnh hơn vào từ khóa"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#flame"></use></svg> Nhấn mạnh</button>
                         <span class="pacing-extra hidden">
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="whisper" title="Thì thầm bí mật (-30% volume, -4Hz pitch)">🤫 Thì thầm</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="deep" title="Giọng trầm sâu rùng mình (-6Hz pitch, đáy biển/vũ trụ)">🌊 Trầm sâu</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="shock" title="Giọng kinh ngạc, giật gân (+6Hz pitch, cao trào)">⚡ Giật gân</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="urgent" title="Nhịp dồn dập, khẩn cấp (+22% speed)">⏱️ Dồn dập</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="solemn" title="Lắng đọng, trang nghiêm (-20% speed, triết lý)">🏛️ Lắng đọng</button>
-                        <button type="button" class="btn-pacing-tag" data-pacing-tag="loud" title="To vang, cảnh báo (+30% volume)">📢 To vang</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="whisper" title="Thì thầm bí mật (-30% volume, -4Hz pitch)"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#volume-1"></use></svg> Thì thầm</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="deep" title="Giọng trầm sâu rùng mình (-6Hz pitch, đáy biển/vũ trụ)"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#waves"></use></svg> Trầm sâu</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="shock" title="Giọng kinh ngạc, giật gân (+6Hz pitch, cao trào)"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> Giật gân</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="urgent" title="Nhịp dồn dập, khẩn cấp (+22% speed)"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#clock"></use></svg> Dồn dập</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="solemn" title="Lắng đọng, trang nghiêm (-20% speed, triết lý)"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#landmark"></use></svg> Lắng đọng</button>
+                        <button type="button" class="btn-pacing-tag" data-pacing-tag="loud" title="To vang, cảnh báo (+30% volume)"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#megaphone"></use></svg> To vang</button>
                         </span>
-                        <button type="button" id="btn-pacing-more" class="btn-pacing-more" title="Hiện thêm các nhịp điệu ít dùng">＋ Thêm nhịp ▾</button>
+                        <button type="button" id="btn-pacing-more" class="btn-pacing-more" title="Hiện thêm các nhịp điệu ít dùng"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg> Thêm nhịp <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg></button>
                     </div>
                 </div>
 
@@ -152,8 +156,8 @@
                 <!-- R1.6: In-Editor Karaoke Read-Along View (chạy trực tiếp trên khung kịch bản) -->
                 <div id="script-karaoke-overlay" class="script-karaoke-overlay hidden">
                     <div class="karaoke-overlay-bar">
-                        <span class="karaoke-overlay-badge">🎤 Karaoke Read-Along: Đang đọc kịch bản</span>
-                        <button type="button" id="btn-exit-karaoke" class="btn-exit-karaoke" title="Quay lại khung soạn thảo văn bản">✏️ Quay lại chỉnh sửa</button>
+                        <span class="karaoke-overlay-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> Karaoke Read-Along: Đang đọc kịch bản</span>
+                        <button type="button" id="btn-exit-karaoke" class="btn-exit-karaoke" title="Quay lại khung soạn thảo văn bản"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg> Quay lại chỉnh sửa</button>
                     </div>
                     <div id="karaoke-words-container" class="karaoke-words-container in-editor"></div>
                 </div>
@@ -161,15 +165,15 @@
                 <!-- Audio preview player -->
                 <div id="audio-preview-bar" class="audio-bar hidden">
                     <div class="audio-bar-info">
-                        <span id="audio-preview-label" class="audio-bar-title">🔊 Đọc thử:</span>
-                        <span id="audio-preview-tag" class="audio-preview-tag">Nhịp & Nhấn nhá</span>
+                        <span id="audio-preview-label" class="audio-bar-title"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#volume"></use></svg> Đọc thử:</span>
+                        <span id="audio-preview-tag" class="audio-preview-tag">Nhịp &amp; Nhấn nhá</span>
                     </div>
                     <audio id="audio-player" controls preload="auto"></audio>
                     <div class="audio-bar-actions">
-                        <button id="btn-preview-paragraph" class="btn-subtle" title="Đọc thử đoạn văn bản tại vị trí con trỏ">▶ Đoạn này</button>
-                        <button id="btn-preview-all" class="btn-subtle" title="Đọc thử toàn bộ kịch bản từ đầu đến cuối">▶ Toàn bài</button>
-                        <button id="btn-cancel-preview" class="btn-subtle btn-cancel-preview hidden" title="Hủy quá trình tạo âm thanh">⏹ Hủy</button>
-                        <button id="btn-close-audio" class="btn-icon" title="Đóng trình phát">✕</button>
+                        <button id="btn-preview-paragraph" class="btn-subtle" title="Đọc thử đoạn văn bản tại vị trí con trỏ"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg> Đoạn này</button>
+                        <button id="btn-preview-all" class="btn-subtle" title="Đọc thử toàn bộ kịch bản từ đầu đến cuối"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg> Toàn bài</button>
+                        <button id="btn-cancel-preview" class="btn-subtle btn-cancel-preview hidden" title="Hủy quá trình tạo âm thanh"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg> Hủy</button>
+                        <button id="btn-close-audio" class="btn-icon" title="Đóng trình phát" aria-label="Đóng trình phát"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
                     </div>
                 </div>
             </div>
@@ -178,8 +182,8 @@
         <!-- Right Panel: Trợ lý viết Gemini & Fact Check -->
         <aside class="assistant-panel">
             <div class="tabs">
-                <button class="tab-btn active" data-tab="gemini-tab">🤖 Trợ lý AI</button>
-                <button class="tab-btn" data-tab="factcheck-tab">🔍 Kiểm chứng</button>
+                <button class="tab-btn active" data-tab="gemini-tab"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#bot"></use></svg> Trợ lý AI</button>
+                <button class="tab-btn" data-tab="factcheck-tab"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg> Kiểm chứng</button>
             </div>
 
             <!-- Tab Trợ lý viết -->
@@ -190,15 +194,15 @@
                 </div>
                 <div class="ai-actions">
                     <button id="btn-suggest-next" class="btn-card">
-                        <strong>💡 Gợi ý đoạn tiếp theo</strong>
+                        <strong><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg> Gợi ý đoạn tiếp theo</strong>
                         <small>Đưa ra 3 ý tưởng nối tiếp câu chuyện</small>
                     </button>
                     <button id="btn-rewrite-script" class="btn-card">
-                        <strong>✍️ Viết lại bài đang dở</strong>
+                        <strong><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg> Viết lại bài đang dở</strong>
                         <small>Tối ưu nhịp kể chuyện lôi cuốn, hook mạnh</small>
                     </button>
                     <button id="btn-outline-draft" class="btn-card">
-                        <strong>🏗️ Dựng khung từ đầu</strong>
+                        <strong><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#layers"></use></svg> Dựng khung từ đầu</strong>
                         <small>Từ ý tưởng tạo dàn bài Hook - Thân bài - Cao trào</small>
                     </button>
                 </div>
@@ -207,20 +211,22 @@
             <!-- Tab Fact Check (R4) -->
             <div id="factcheck-tab" class="tab-content">
                 <div class="factcheck-header">
-                    <div class="factcheck-mode-selector" style="display: flex; gap: 6px; margin-bottom: 8px;">
-                        <button type="button" id="btn-mode-fact" class="btn-mode-pill active" style="flex: 1; font-size: 0.75rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--accent, #38bdf8); background: rgba(56, 189, 248, 0.15); color: var(--text-primary); cursor: pointer; font-weight: 600;">🔬 Sự thật & Số liệu</button>
-                        <button type="button" id="btn-mode-hypo" class="btn-mode-pill" style="flex: 1; font-size: 0.75rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-muted); cursor: pointer; font-weight: 500;">🌌 Giả thuyết & Bí ẩn</button>
+                    <div class="factcheck-mode-selector">
+                        <button type="button" id="btn-mode-fact" class="btn-mode-pill active"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#flask"></use></svg> Sự thật &amp; Số liệu</button>
+                        <button type="button" id="btn-mode-hypo" class="btn-mode-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Giả thuyết &amp; Bí ẩn</button>
                     </div>
-                    <button id="btn-check-facts" class="btn-primary full-width">🔍 Bóc tách & Kiểm chứng</button>
-                    <div id="factcheck-loading" class="hidden" style="margin-top: 10px; font-size: 0.85rem; color: var(--accent); text-align: center;">
-                        ⏳ Đang tra cứu và đối chiếu các luận điểm khoa học...
+                    <button id="btn-check-facts" class="btn-primary full-width"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"></use></svg> Bóc tách &amp; Kiểm chứng</button>
+                    <div id="factcheck-loading" class="loading-note hidden">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#loader"></use></svg>
+                        <span>Đang tra cứu và đối chiếu các luận điểm khoa học...</span>
                     </div>
                 </div>
-                <div id="factcheck-disclaimer" class="factcheck-disclaimer hidden" style="margin: 12px 0; padding: 10px; border-radius: 6px; font-size: 0.8rem; line-height: 1.4; background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.3); color: #fbbf24;">
-                    ⚠️ Nhãn kiểm chứng là gợi ý từ AI. Hãy bấm mở link để đối chiếu trực tiếp. Bạn có thể tự đổi nhãn hoặc thêm link nguồn cho mỗi luận điểm.
+                <div id="factcheck-disclaimer" class="factcheck-disclaimer hidden">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#alert-triangle"></use></svg>
+                    <span>Nhãn kiểm chứng là gợi ý từ AI. Hãy bấm mở link để đối chiếu trực tiếp. Bạn có thể tự đổi nhãn hoặc thêm link nguồn cho mỗi luận điểm.</span>
                 </div>
                 <div id="claims-list" class="claims-list">
-                    <p class="empty-hint">Bấm "Bóc tách & Kiểm chứng" để phân tích các luận điểm và nguồn tài liệu tham khảo.</p>
+                    <p class="empty-hint">Bấm "Bóc tách &amp; Kiểm chứng" để phân tích các luận điểm và nguồn tài liệu tham khảo.</p>
                 </div>
             </div>
         </aside>
@@ -228,19 +234,19 @@
 
     <!-- Voice Selection Modal -->
     <div id="voice-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 660px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-card modal-card-md">
             <div class="modal-header">
-                <h3>🎙️ Chọn và khóa giọng đọc nam</h3>
-                <button id="btn-close-voice-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> Chọn và khóa giọng đọc nam</h3>
+                <button id="btn-close-voice-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
-            <div class="modal-body" style="overflow-y: auto; flex: 1; padding: 1rem 1.5rem;">
-                <p class="modal-desc" style="margin-bottom: 12px;">Theo SPEC: Sử dụng 1 giọng đọc nam tiếng Anh cố định cho toàn bộ kênh YouTube. Bạn có thể chọn và khóa giọng tại đây:</p>
-                <div class="voice-provider-tabs" style="display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <div class="modal-body">
+                <p class="modal-desc">Theo SPEC: Sử dụng 1 giọng đọc nam tiếng Anh cố định cho toàn bộ kênh YouTube. Bạn có thể chọn và khóa giọng tại đây:</p>
+                <div class="voice-provider-tabs">
                     <button id="tab-voice-all" class="voice-tab active" data-provider="all" type="button">Tất cả</button>
-                    <button id="tab-voice-edge" class="voice-tab" data-provider="edge-tts" type="button">🌐 Microsoft Edge (Online)</button>
-                    <button id="tab-voice-kokoro" class="voice-tab" data-provider="kokoro" type="button">🤖 Kokoro TTS (Offline AI)</button>
+                    <button id="tab-voice-edge" class="voice-tab" data-provider="edge-tts" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#globe"></use></svg> Microsoft Edge (Online)</button>
+                    <button id="tab-voice-kokoro" class="voice-tab" data-provider="kokoro" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#cpu"></use></svg> Kokoro TTS (Offline AI)</button>
                 </div>
-                <div id="voice-options-list" class="voice-options-list" style="max-height: 380px;">
+                <div id="voice-options-list" class="voice-options-list">
                     <div class="empty-state">Đang tải danh sách giọng đọc...</div>
                 </div>
             </div>
@@ -251,36 +257,36 @@
         </div>
     </div>
 
-    <!-- Topic Selection Modal (Phase 15.4, giống modal chọn giọng đọc) -->
+    <!-- Topic Selection Modal (Phase 15.4) -->
     <div id="topics-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 720px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-card modal-card-lg">
             <div class="modal-header">
-                <h3>🎲 Chọn chủ đề</h3>
-                <button id="btn-close-topics-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Chọn chủ đề</h3>
+                <button id="btn-close-topics-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
-            <div class="modal-body" style="overflow-y: auto; flex: 1; padding: 1rem 1.5rem;">
-                <p class="modal-desc" style="margin-bottom: 12px;">
+            <div class="modal-body">
+                <p class="modal-desc">
                     Ngân hàng chủ đề đã kiểm chứng — bấm "Dùng chủ đề này" để đưa hook + fact vào khung viết, rồi bấm "Dựng khung từ đầu" để Gemini viết kịch bản. Nhớ kiểm chứng lại con số trước khi xuất.
                 </p>
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;">
-                    <span id="topics-count" style="font-size: 0.85rem; color: var(--text-secondary);"></span>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button id="btn-generate-topic" class="btn-accent" style="font-size: 0.82rem; padding: 6px 12px;" title="Nhờ AI gợi ý 10 sự thật khoa học đã chứng minh">🔬 10 Sự thật khoa học</button>
-                        <button id="btn-generate-mystery" class="btn-secondary" style="font-size: 0.82rem; padding: 6px 12px; border-color: rgba(168, 85, 247, 0.5); color: #c084fc;" title="Nhờ AI gợi ý 10 giả thuyết & bí ẩn khoa học chưa giải">🌌 10 Giả thuyết & Bí ẩn</button>
-                        <button id="btn-new-topic" class="btn-primary" style="font-size: 0.82rem; padding: 6px 12px;">＋ Tạo chủ đề mới</button>
+                <div class="topics-toolbar-row">
+                    <span id="topics-count" class="topics-count"></span>
+                    <div class="topics-toolbar-actions">
+                        <button id="btn-generate-topic" class="btn-accent btn-compact" title="Nhờ AI gợi ý 10 sự thật khoa học đã chứng minh"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#flask"></use></svg> 10 Sự thật khoa học</button>
+                        <button id="btn-generate-mystery" class="btn-secondary btn-compact" title="Nhờ AI gợi ý 10 giả thuyết &amp; bí ẩn khoa học chưa giải"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> 10 Giả thuyết &amp; Bí ẩn</button>
+                        <button id="btn-new-topic" class="btn-primary btn-compact"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg> Tạo chủ đề mới</button>
                     </div>
                 </div>
-                <p id="topics-status" class="empty-hint" style="margin: 0 0 10px;"></p>
-                <div id="ai-topic-slot" style="margin-bottom: 12px;"></div>
-                <div id="new-topic-form" class="hidden" style="margin-bottom: 14px; padding: 12px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius);">
-                    <label for="new-topic-hook" style="display: block; font-weight: 500; margin-bottom: 4px;">Hook (câu mở đầu):</label>
-                    <input type="text" id="new-topic-hook" placeholder="VD: Sharks are older than trees." style="width: 100%; padding: 8px 12px; border-radius: 6px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); color: var(--text-primary); margin-bottom: 10px;">
-                    <label for="new-topic-fact" style="display: block; font-weight: 500; margin-bottom: 4px;">Fact (sự thật):</label>
-                    <textarea id="new-topic-fact" placeholder="VD: Sharks first appeared about 450 million years ago, long before trees." style="width: 100%; height: 80px; font-size: 0.9rem; padding: 8px 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; resize: vertical; margin-bottom: 10px;"></textarea>
-                    <label for="new-topic-source" style="display: block; font-weight: 500; margin-bottom: 4px;">Nguồn (không bắt buộc):</label>
-                    <input type="text" id="new-topic-source" placeholder="VD: Smithsonian Magazine" style="width: 100%; padding: 8px 12px; border-radius: 6px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); color: var(--text-primary); margin-bottom: 10px;">
-                    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
-                        <span id="new-topic-status" style="font-size: 0.85rem; color: var(--text-secondary);"></span>
+                <p id="topics-status" class="empty-hint topics-status"></p>
+                <div id="ai-topic-slot" class="ai-topic-slot"></div>
+                <div id="new-topic-form" class="topic-form hidden">
+                    <label for="new-topic-hook" class="form-label">Hook (câu mở đầu):</label>
+                    <input type="text" id="new-topic-hook" class="form-input" placeholder="VD: Sharks are older than trees.">
+                    <label for="new-topic-fact" class="form-label">Fact (sự thật):</label>
+                    <textarea id="new-topic-fact" class="form-textarea" placeholder="VD: Sharks first appeared about 450 million years ago, long before trees."></textarea>
+                    <label for="new-topic-source" class="form-label">Nguồn (không bắt buộc):</label>
+                    <input type="text" id="new-topic-source" class="form-input" placeholder="VD: Smithsonian Magazine">
+                    <div class="topic-form-actions">
+                        <span id="new-topic-status" class="form-status-text"></span>
                         <button id="btn-save-new-topic" class="btn-primary">Lưu chủ đề</button>
                     </div>
                 </div>
@@ -296,38 +302,38 @@
     <div id="export-modal" class="modal-overlay hidden">
         <div class="modal-card render-card">
             <div class="modal-header">
-                <h3 id="export-modal-title">📦 Xuất Audio & Phụ đề</h3>
-                <button id="btn-close-export-modal" class="btn-icon">✕</button>
+                <h3 id="export-modal-title"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#package"></use></svg> Xuất Audio &amp; Phụ đề</h3>
+                <button id="btn-close-export-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <!-- Pre-Export Audition & Pacing Review (R5.10) -->
                 <div id="export-precheck-section">
-                    <p class="modal-desc" style="margin-bottom: 12px;">
+                    <p class="modal-desc">
                         Kiểm tra và nghe thử toàn bộ kịch bản trước khi tạo bản audio và xuất phụ đề:
                     </p>
-                    
-                    <div class="audition-box" style="margin-bottom: 16px; padding: 14px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                            <span style="font-weight: 600; font-size: 0.9rem; color: var(--text-primary);">🎧 Thẩm âm & Đọc thử kịch bản:</span>
-                            <span id="export-audition-status" style="font-size: 0.78rem; color: var(--text-muted);">Chưa nghe thử</span>
+
+                    <div class="audition-box">
+                        <div class="audition-header">
+                            <span class="audition-title"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#headphones"></use></svg> Thẩm âm &amp; Đọc thử kịch bản:</span>
+                            <span id="export-audition-status" class="audition-status">Chưa nghe thử</span>
                         </div>
-                        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;">
-                            <button id="btn-modal-preview-audio" class="btn-primary" style="font-size: 0.82rem; padding: 6px 12px;">
-                                🔊 Đọc thử toàn bộ kịch bản
+                        <div class="audition-controls">
+                            <button id="btn-modal-preview-audio" class="btn-primary btn-compact">
+                                <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#volume"></use></svg> Đọc thử toàn bộ kịch bản
                             </button>
-                            <span id="export-audition-duration" style="font-size: 0.8rem; color: var(--accent); font-weight: 500;"></span>
+                            <span id="export-audition-duration" class="audition-duration"></span>
                         </div>
-                        <audio id="export-audition-player" controls preload="none" style="width: 100%; height: 38px; display: none;"></audio>
-                        <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
-                            💡 Mẹo: Nghe kỹ các chỗ ngắt nhịp <code>[pause]</code>, đọc chậm <code>[slow]</code>, đọc nhanh <code>[fast]</code> và nhấn mạnh <code>*từ*</code> để đảm bảo giọng đọc cuốn hút trước khi xuất.
+                        <audio id="export-audition-player" class="audition-player hidden" controls preload="none"></audio>
+                        <p class="audition-tip">
+                            Mẹo: Nghe kỹ các chỗ ngắt nhịp <code>[pause]</code>, đọc chậm <code>[slow]</code>, đọc nhanh <code>[fast]</code> và nhấn mạnh <code>*từ*</code> để đảm bảo giọng đọc cuốn hút trước khi xuất.
                         </p>
                     </div>
 
-                    <div id="export-precheck-warning" class="warning-alert hidden" style="margin-bottom: 14px;"></div>
+                    <div id="export-precheck-warning" class="warning-alert hidden"></div>
 
-                    <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <div class="modal-inline-actions">
                         <button id="btn-cancel-pre-export" class="btn-secondary">Chỉnh sửa thêm</button>
-                        <button id="btn-confirm-start-export" class="btn-success">🚀 Bắt đầu xuất Audio & Phụ đề</button>
+                        <button id="btn-confirm-start-export" class="btn-success"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#download"></use></svg> Bắt đầu xuất Audio &amp; Phụ đề</button>
                     </div>
                 </div>
 
@@ -335,7 +341,7 @@
                 <div id="export-progress-section" class="hidden">
                     <p id="export-step-label" class="step-label">Đang chuẩn bị...</p>
                     <div class="progress-track">
-                        <div id="export-progress-bar" class="progress-fill" style="width: 5%;"></div>
+                        <div id="export-progress-bar" class="progress-fill"></div>
                     </div>
                     <div class="progress-meta">
                         <span id="export-progress-percent">5%</span>
@@ -345,24 +351,24 @@
                 </div>
 
                 <!-- Export Results Section -->
-                <div id="export-result-section" class="hidden" style="margin-top: 1.5rem;">
-                    <h4>🎉 Gói xuất đã sẵn sàng!</h4>
-                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">Tất cả các tệp đã được tạo và lưu trong thư mục dự án:</p>
-                    <div class="export-downloads" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <div id="export-result-section" class="export-result-section hidden">
+                    <h4><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#check"></use></svg> Gói xuất đã sẵn sàng!</h4>
+                    <p class="export-result-desc">Tất cả các tệp đã được tạo và lưu trong thư mục dự án:</p>
+                    <div class="export-downloads">
                         <a id="btn-download-narration" class="btn-card" download>
-                            <strong>🎵 Tải Narration Audio (.mp3)</strong>
+                            <strong><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#music"></use></svg> Tải Narration Audio (.mp3)</strong>
                             <small>Giọng đọc TTS chuẩn nhịp điệu</small>
                         </a>
                         <a id="btn-download-subtitles" class="btn-card" download>
-                            <strong>📝 Tải Phụ đề SRT (.srt)</strong>
+                            <strong><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#file-text"></use></svg> Tải Phụ đề SRT (.srt)</strong>
                             <small>Phụ đề ngắt cụm 5-8 từ/dòng chuẩn Shorts</small>
                         </a>
                         <a id="btn-download-sources" class="btn-card" download>
-                            <strong>🔗 Tải Nguồn trích dẫn (sources.txt)</strong>
+                            <strong><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#link"></use></svg> Tải Nguồn trích dẫn (sources.txt)</strong>
                             <small>Danh sách nguồn kiểm chứng cho mô tả video</small>
                         </a>
                     </div>
-                    <button id="btn-view-history-from-modal" class="btn-secondary" style="margin-top: 12px; width: 100%;">📜 Xem lịch sử các bản audio đã xuất của dự án</button>
+                    <button id="btn-view-history-from-modal" class="btn-secondary btn-full-mt"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#history"></use></svg> Xem lịch sử các bản audio đã xuất của dự án</button>
                 </div>
             </div>
             <div class="modal-footer">
@@ -373,13 +379,13 @@
 
     <!-- Export History Modal (R5.8, R5.9) -->
     <div id="export-history-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 780px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-card modal-card-wide">
             <div class="modal-header">
-                <h3>📜 Lịch sử các lần xuất Audio</h3>
-                <button id="btn-close-history-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#history"></use></svg> Lịch sử các lần xuất Audio</h3>
+                <button id="btn-close-history-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
-            <div class="modal-body" style="overflow-y: auto; flex: 1; padding: 1rem 1.5rem;">
-                <p class="modal-desc" style="margin-bottom: 1rem;">Mỗi lần xuất được lưu trữ độc lập theo Job. Bạn có thể nghe lại trực tiếp bất kỳ bản audio nào hoặc tải các tệp liên quan:</p>
+            <div class="modal-body">
+                <p class="modal-desc">Mỗi lần xuất được lưu trữ độc lập theo Job. Bạn có thể nghe lại trực tiếp bất kỳ bản audio nào hoặc tải các tệp liên quan:</p>
                 <div id="export-history-list" class="export-history-list"></div>
             </div>
             <div class="modal-footer">
@@ -390,14 +396,14 @@
 
     <!-- Suggest Next Paragraphs Modal (R3.1) -->
     <div id="suggestions-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 650px;">
+        <div class="modal-card modal-card-sm">
             <div class="modal-header">
-                <h3>💡 Gợi ý đoạn tiếp theo (3 lựa chọn)</h3>
-                <button id="btn-close-suggestions-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg> Gợi ý đoạn tiếp theo (3 lựa chọn)</h3>
+                <button id="btn-close-suggestions-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <p class="modal-desc">Bấm vào một lựa chọn bên dưới để chèn tiếp vào kịch bản:</p>
-                <div id="suggestions-list" class="suggestions-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                <div id="suggestions-list" class="suggestions-list"></div>
             </div>
             <div class="modal-footer">
                 <button id="btn-cancel-suggestions" class="btn-secondary">Đóng</button>
@@ -407,20 +413,20 @@
 
     <!-- Rewrite Review Modal Before/After (R3.2) -->
     <div id="rewrite-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 800px;">
+        <div class="modal-card modal-card-xl">
             <div class="modal-header">
-                <h3>✍️ So sánh & Viết lại bài đang dở</h3>
-                <button id="btn-close-rewrite-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg> So sánh &amp; Viết lại bài đang dở</h3>
+                <button id="btn-close-rewrite-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
             <div class="modal-body">
-                <div class="diff-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="diff-container">
                     <div>
-                        <h4 style="margin-bottom: 8px; color: var(--text-muted);">Bản gốc:</h4>
-                        <textarea id="rewrite-original" readonly style="width: 100%; height: 260px; font-size: 0.9rem; padding: 10px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; resize: vertical;"></textarea>
+                        <h4 class="diff-col-title">Bản gốc:</h4>
+                        <textarea id="rewrite-original" class="modal-textarea" readonly></textarea>
                     </div>
                     <div>
-                        <h4 style="margin-bottom: 8px; color: var(--accent);">Bản viết lại (Tối ưu giọng đọc):</h4>
-                        <textarea id="rewrite-result" style="width: 100%; height: 260px; font-size: 0.9rem; padding: 10px; background: var(--bg-surface); border: 1px solid var(--accent); color: var(--text-primary); border-radius: 6px; resize: vertical;"></textarea>
+                        <h4 class="diff-col-title-accent">Bản viết lại (Tối ưu giọng đọc):</h4>
+                        <textarea id="rewrite-result" class="modal-textarea modal-textarea-accent"></textarea>
                     </div>
                 </div>
             </div>
@@ -433,31 +439,32 @@
 
     <!-- Outline Draft Modal (R3.3) -->
     <div id="outline-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 700px;">
+        <div class="modal-card modal-card-lg">
             <div class="modal-header">
-                <h3>🏗️ Dựng khung kịch bản từ đầu</h3>
-                <button id="btn-close-outline-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#layers"></use></svg> Dựng khung kịch bản từ đầu</h3>
+                <button id="btn-close-outline-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
             <div class="modal-body">
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label for="outline-topic" style="display: block; font-weight: 500; margin-bottom: 6px;">Chủ đề hoặc sự thật:</label>
-                    <input type="text" id="outline-topic" placeholder="VD: Greenland sharks live 400 years in the freezing Arctic..." style="width: 100%; padding: 8px 12px; border-radius: 6px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary);">
+                <div class="form-group">
+                    <label for="outline-topic" class="form-label">Chủ đề hoặc sự thật:</label>
+                    <input type="text" id="outline-topic" class="form-input" placeholder="VD: Greenland sharks live 400 years in the freezing Arctic...">
                 </div>
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label for="outline-duration" style="display: block; font-weight: 500; margin-bottom: 6px;">Mục tiêu thời lượng:</label>
-                    <select id="outline-duration" class="preset-dropdown" style="width: 100%;">
+                <div class="form-group">
+                    <label for="outline-duration" class="form-label">Mục tiêu thời lượng:</label>
+                    <select id="outline-duration" class="preset-dropdown preset-dropdown-full">
                         <option value="60">60 giây (~130 - 170 từ)</option>
                         <option value="90" selected>90 giây (~200 - 250 từ)</option>
                         <option value="120">120 giây (~260 - 330 từ)</option>
                         <option value="180">180 giây (~400 - 500 từ)</option>
                     </select>
                 </div>
-                <div id="outline-loading" class="hidden" style="text-align: center; padding: 20px; color: var(--accent);">
-                    ⏳ Đang dựng dàn ý và soạn kịch bản với Gemini...
+                <div id="outline-loading" class="loading-note hidden">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#loader"></use></svg>
+                    <span>Đang dựng dàn ý và soạn kịch bản với Gemini...</span>
                 </div>
                 <div id="outline-result-section" class="hidden">
-                    <label for="outline-result" style="display: block; font-weight: 500; margin-bottom: 6px; color: var(--accent);">Kịch bản phác thảo:</label>
-                    <textarea id="outline-result" style="width: 100%; height: 220px; font-size: 0.9rem; padding: 10px; background: var(--bg-surface); border: 1px solid var(--accent); color: var(--text-primary); border-radius: 6px; resize: vertical;"></textarea>
+                    <label for="outline-result" class="form-label form-label-accent">Kịch bản phác thảo:</label>
+                    <textarea id="outline-result" class="modal-textarea modal-textarea-outline modal-textarea-accent"></textarea>
                 </div>
             </div>
             <div class="modal-footer">
@@ -470,21 +477,21 @@
 
     <!-- Auto-Pace Review Modal (R2.8) -->
     <div id="auto-pace-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 800px;">
+        <div class="modal-card modal-card-xl">
             <div class="modal-header">
-                <h3>⚡ So sánh nhịp đọc (Auto-Pace)</h3>
-                <button id="btn-close-auto-pace-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> So sánh nhịp đọc (Auto-Pace)</h3>
+                <button id="btn-close-auto-pace-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <p class="modal-desc">Gemini đã phân tích kịch bản và chèn các thẻ nhịp điệu (nhanh mở đầu, chậm dần cao trào, nghỉ trước bí mật):</p>
-                <div class="diff-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="diff-container">
                     <div>
-                        <h4 style="margin-bottom: 8px; color: var(--text-muted);">Kịch bản gốc:</h4>
-                        <textarea id="auto-pace-original" readonly style="width: 100%; height: 260px; font-size: 0.9rem; padding: 10px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; resize: vertical;"></textarea>
+                        <h4 class="diff-col-title">Kịch bản gốc:</h4>
+                        <textarea id="auto-pace-original" class="modal-textarea" readonly></textarea>
                     </div>
                     <div>
-                        <h4 style="margin-bottom: 8px; color: var(--accent);">Kịch bản đã thêm nhịp điệu:</h4>
-                        <textarea id="auto-pace-result" style="width: 100%; height: 260px; font-size: 0.9rem; padding: 10px; background: var(--bg-surface); border: 1px solid var(--accent); color: var(--text-primary); border-radius: 6px; resize: vertical;"></textarea>
+                        <h4 class="diff-col-title-accent">Kịch bản đã thêm nhịp điệu:</h4>
+                        <textarea id="auto-pace-result" class="modal-textarea modal-textarea-accent"></textarea>
                     </div>
                 </div>
             </div>
@@ -497,20 +504,20 @@
 
     <!-- Safe Sentence Rewrite Modal (R4.6) -->
     <div id="safe-rewrite-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 650px;">
+        <div class="modal-card modal-card-sm">
             <div class="modal-header">
-                <h3>🛡️ Sửa câu cho an toàn & chuẩn xác</h3>
-                <button id="btn-close-safe-rewrite" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"></use></svg> Sửa câu cho an toàn &amp; chuẩn xác</h3>
+                <button id="btn-close-safe-rewrite" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
             <div class="modal-body">
                 <p class="modal-desc">Gemini đã sửa lại câu văn để giảm tính khẳng định tuyệt đối, đảm bảo tính chính xác khoa học:</p>
-                <div style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Câu hiện tại trong kịch bản:</label>
-                    <textarea id="safe-orig-sentence" readonly style="width: 100%; height: 70px; font-size: 0.9rem; padding: 8px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; resize: none;"></textarea>
+                <div class="form-group">
+                    <label for="safe-orig-sentence" class="form-label">Câu hiện tại trong kịch bản:</label>
+                    <textarea id="safe-orig-sentence" class="modal-textarea-sm" readonly></textarea>
                 </div>
                 <div>
-                    <label style="font-weight: 500; font-size: 0.85rem; color: var(--accent); display: block; margin-bottom: 4px;">Câu gợi ý an toàn (Safe rewrite):</label>
-                    <textarea id="safe-new-sentence" style="width: 100%; height: 90px; font-size: 0.9rem; padding: 8px; background: var(--bg-surface); border: 1px solid var(--accent); color: var(--text-primary); border-radius: 6px;"></textarea>
+                    <label for="safe-new-sentence" class="form-label form-label-accent">Câu gợi ý an toàn (Safe rewrite):</label>
+                    <textarea id="safe-new-sentence" class="modal-textarea-sm modal-textarea-accent"></textarea>
                 </div>
             </div>
             <div class="modal-footer">
@@ -522,16 +529,16 @@
 
     <!-- Audio FX Enhancements Modal (R2.12) -->
     <div id="audio-fx-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 650px;">
+        <div class="modal-card modal-card-sm">
             <div class="modal-header">
-                <h3>🎛️ Bộ lọc Audio & Hậu kỳ Giọng đọc</h3>
-                <button id="btn-close-audio-fx-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sliders"></use></svg> Bộ lọc Audio &amp; Hậu kỳ Giọng đọc</h3>
+                <button id="btn-close-audio-fx-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
             <div class="modal-body">
-                <p class="modal-desc" style="margin-bottom: 1rem;">
+                <p class="modal-desc">
                     Chuỗi xử lý tín hiệu FFmpeg giúp giọng đọc trầm ấm, trong trẻo, không bị chói và đạt chuẩn âm lượng chuyên nghiệp:
                 </p>
-                <div class="fx-toggles-list" style="display: flex; flex-direction: column; gap: 12px;">
+                <div class="fx-toggles-list">
                     <label class="fx-toggle-item">
                         <div class="fx-toggle-left">
                             <input type="checkbox" id="fx-compression" checked>
@@ -572,8 +579,9 @@
                         <p class="fx-toggle-desc">Đưa âm lượng về chuẩn -16 LUFS (-1.5 dB True Peak), tối ưu cho YouTube Shorts, Reels và TikTok.</p>
                     </label>
                 </div>
-                <div id="fx-save-status" class="hidden" style="margin-top: 10px; font-size: 0.85rem; color: var(--success); text-align: center;">
-                    ✓ Đã lưu cài đặt bộ lọc âm thanh thành công!
+                <div id="fx-save-status" class="status-note-success hidden">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#check"></use></svg>
+                    <span>Đã lưu cài đặt bộ lọc âm thanh thành công!</span>
                 </div>
             </div>
             <div class="modal-footer">
@@ -585,30 +593,31 @@
 
     <!-- Paragraph Multi-Take Selector Modal (R2.11) -->
     <div id="paragraph-takes-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width: 720px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-card modal-card-lg">
             <div class="modal-header">
-                <h3>🔄 Tạo lại đoạn & Chọn Take (Tối đa 4 Takes)</h3>
-                <button id="btn-close-takes-modal" class="btn-icon">✕</button>
+                <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#refresh"></use></svg> Tạo lại đoạn &amp; Chọn Take (Tối đa 4 Takes)</h3>
+                <button id="btn-close-takes-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
-            <div class="modal-body" style="overflow-y: auto; flex: 1; padding: 1.25rem 1.5rem;">
-                <div style="margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <label for="takes-paragraph-select" style="font-weight: 500; font-size: 0.85rem; color: var(--text-muted);">Chọn đoạn:</label>
-                        <select id="takes-paragraph-select" class="preset-dropdown" style="min-width: 140px;"></select>
+            <div class="modal-body">
+                <div class="takes-toolbar">
+                    <div class="takes-select-group">
+                        <label for="takes-paragraph-select" class="form-label-inline">Chọn đoạn:</label>
+                        <select id="takes-paragraph-select" class="preset-dropdown takes-select"></select>
                     </div>
-                    <button id="btn-generate-new-take" class="btn-primary">🎙️ Tạo Take mới cho đoạn này</button>
+                    <button id="btn-generate-new-take" class="btn-primary"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> Tạo Take mới cho đoạn này</button>
                 </div>
 
-                <div style="margin-bottom: 16px;">
-                    <label style="font-weight: 500; font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Nội dung đoạn văn đang chọn:</label>
-                    <textarea id="takes-para-preview" readonly style="width: 100%; height: 80px; font-size: 0.88rem; padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; resize: none;"></textarea>
+                <div class="takes-preview-group">
+                    <label for="takes-para-preview" class="form-label">Nội dung đoạn văn đang chọn:</label>
+                    <textarea id="takes-para-preview" class="modal-textarea-sm" readonly></textarea>
                 </div>
 
-                <div id="takes-loading" class="hidden" style="text-align: center; padding: 16px; color: var(--accent); font-size: 0.9rem;">
-                    ⏳ Đang tổng hợp giọng đọc cho Take mới...
+                <div id="takes-loading" class="loading-note hidden">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#loader"></use></svg>
+                    <span>Đang tổng hợp giọng đọc cho Take mới...</span>
                 </div>
 
-                <h4 style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px;">Danh sách bản thu (Lưu tối đa 4 takes gần nhất):</h4>
+                <h4 class="section-subtitle">Danh sách bản thu (Lưu tối đa 4 takes gần nhất):</h4>
                 <div id="paragraph-takes-list" class="takes-list">
                     <!-- Take cards rendered dynamically -->
                 </div>
@@ -620,7 +629,7 @@
     </div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=23"></script>
-    <script src="/static/topics.js?v=23"></script>
+    <script src="/static/app.js?v=25"></script>
+    <script src="/static/topics.js?v=25"></script>
 </body>
 </html>

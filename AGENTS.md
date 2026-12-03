@@ -32,3 +32,10 @@ At the start of a session read ONLY STATE.md (AGENTS.md loads automatically). Th
 ## STATE.md
 After EVERY task (and when I say "token is running low"), overwrite STATE.md with the current state, max 15 lines. This file is the only thing a new chat must read first.
 At the start of a session read ONLY STATE.md (AGENTS.md loads automatically). Then read just the task you are about to do in PLAN.md and the R items it lists in SPEC.md. Do not read anything else unless the task needs it.
+
+## Documentation protocol
+- Reading order at session start: `AGENTS.md` -> `RESUME.txt` -> `STATE.md` -> `PLAN.md`; then `SPEC.md` for behavior and `DESIGN.md` before ANY UI/CSS/HTML work.
+- `DESIGN.md` is the source of truth for visuals. If a UI change needs something `DESIGN.md` does not cover, propose an update to `DESIGN.md` and log it in `DECISIONS.md` instead of improvising.
+- After EVERY change, in this order: (a) `CHANGELOG.md` entry, (b) tick/add items in `PLAN.md`, (c) `DECISIONS.md` entry only if a non-obvious choice was made, (d) at end of session update `STATE.md` and `RESUME.txt`.
+- Cross-reference with IDs: `PLAN.md` items get IDs (`P-001...` or `P-UI-...`), `DECISIONS.md` entries get `D-001...`, and `CHANGELOG.md` entries cite the plan ID and decision ID they relate to.
+- Never mark a `PLAN.md` item done unless it was verified by running the app or tests; state how it was verified in the `CHANGELOG.md` entry.

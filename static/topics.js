@@ -26,6 +26,11 @@
   const sessionGeneratedHooks = [];
   if (!modalEl || !listEl || !openBtn) return; // Modal HTML not added yet: do nothing.
 
+  function iconSvg(name, extraClass) {
+    const cls = extraClass ? "icon " + extraClass : "icon";
+    return '<svg class="' + cls + '" aria-hidden="true"><use href="/static/icons.svg#' + name + '"></use></svg>';
+  }
+
   function openModal() {
     modalEl.classList.remove("hidden");
     if (aiSlot) aiSlot.innerHTML = "";
@@ -36,8 +41,26 @@
   function closeModal() {
     modalEl.classList.add("hidden");
     if (formEl) formEl.classList.add("hidden");
-    if (newBtn) newBtn.textContent = "＋ Tạo chủ đề mới";
+    if (newBtn) newBtn.innerHTML = iconSvg("plus", "icon-sm") + " Tạo chủ đề mới";
     if (statusEl) statusEl.textContent = "";
+  }
+
+  function applyTopicToEditor(t) {
+    const editor = document.getElementById("script-editor");
+    if (editor) {
+      editor.value = t.hook + " " + t.fact;
+      editor.focus();
+      if (typeof updateStatsDisplay === "function") updateStatsDisplay();
+      if (typeof scheduleAutosave === "function") scheduleAutosave();
+    }
+    if (t.topic_type === "hypothesis") {
+      const btnHypo = document.getElementById("btn-mode-hypo");
+      if (btnHypo) btnHypo.click();
+    } else {
+      const btnFact = document.getElementById("btn-mode-fact");
+      if (btnFact) btnFact.click();
+    }
+    closeModal();
   }
 
   async function loadTopics() {
@@ -55,7 +78,7 @@
   function renderTopics(topics, meta) {
     if (countEl) countEl.textContent = "Còn " + meta.unused + "/" + meta.total + " chủ đề chưa dùng.";
     if (!topics.length) {
-      listEl.innerHTML = "<p class='empty-hint'>Đã dùng hết chủ đề. Bấm '＋ Tạo chủ đề mới' để thêm chủ đề của bạn.</p>";
+      listEl.innerHTML = "<p class='empty-hint'>Đã dùng hết chủ đề. Bấm '+ Tạo chủ đề mới' để thêm chủ đề của bạn.</p>";
       return;
     }
     listEl.innerHTML = "";
@@ -63,42 +86,32 @@
     topics.forEach(function (t) {
       const card = document.createElement("div");
       card.className = "topic-card";
-      card.style.cssText = "border:1px solid var(--border-color);border-radius:8px;padding:12px;margin:0;";
       card.innerHTML =
         "<strong>#" + escapeHtml(t.id) + " - " + escapeHtml(t.hook) + "</strong>" +
-        "<p style='font-size:0.85rem;margin:6px 0;'>" + escapeHtml(t.fact) + "</p>" +
-        "<p style='font-size:0.75rem;color:var(--text-muted);margin:0 0 8px;'>Nguồn: " + escapeHtml(t.source) + "</p>";
+        "<p class='topic-card-fact'>" + escapeHtml(t.fact) + "</p>" +
+        "<p class='topic-card-source'>Nguồn: " + escapeHtml(t.source) + "</p>";
+
+      const actions = document.createElement("div");
+      actions.className = "topic-card-actions";
 
       const useBtn = document.createElement("button");
-      useBtn.className = "btn-secondary";
-      useBtn.textContent = "✍️ Dùng chủ đề này";
+      useBtn.className = "btn-secondary btn-compact";
+      useBtn.innerHTML = iconSvg("pencil", "icon-sm") + " Dùng chủ đề này";
       useBtn.onclick = function () {
-        const editor = document.getElementById("script-editor");
-        if (editor) {
-          editor.value = t.hook + " " + t.fact;
-          editor.focus();
-        }
-        if (t.topic_type === "hypothesis") {
-          const btnHypo = document.getElementById("btn-mode-hypo");
-          if (btnHypo) btnHypo.click();
-        } else {
-          const btnFact = document.getElementById("btn-mode-fact");
-          if (btnFact) btnFact.click();
-        }
-        closeModal();
+        applyTopicToEditor(t);
       };
 
       const doneBtn = document.createElement("button");
-      doneBtn.className = "btn-secondary";
-      doneBtn.style.marginLeft = "8px";
-      doneBtn.textContent = "✅ Đã dùng";
+      doneBtn.className = "btn-secondary btn-compact";
+      doneBtn.innerHTML = iconSvg("check", "icon-sm") + " Đã dùng";
       doneBtn.onclick = async function () {
         await fetch("/api/topics/" + encodeURIComponent(t.id) + "/use", { method: "POST" });
         loadTopics();
       };
 
-      card.appendChild(useBtn);
-      card.appendChild(doneBtn);
+      actions.appendChild(useBtn);
+      actions.appendChild(doneBtn);
+      card.appendChild(actions);
       listEl.appendChild(card);
     });
   }
@@ -108,20 +121,19 @@
     if (!topics || !topics.length) return;
 
     const container = document.createElement("div");
-    container.style.cssText = "border:1px solid var(--accent);border-radius:8px;padding:12px;background:rgba(99,102,241,0.08);";
+    container.className = "ai-topics-box";
 
     const header = document.createElement("div");
-    header.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;";
+    header.className = "ai-topics-header";
     header.innerHTML =
-      "<p style='font-size:0.78rem;color:var(--accent);font-weight:700;margin:0;'>✨ ĐÃ TẠO " + topics.length + " CHỦ ĐỀ AI — CHƯA KIỂM CHỨNG, HÃY TRA LẠI NGUỒN</p>";
+      "<p class='ai-topics-warning'>" + iconSvg("sparkles", "icon-sm") + " ĐÃ TẠO " + topics.length + " CHỦ ĐỀ AI — CHƯA KIỂM CHỨNG, HÃY TRA LẠI NGUỒN</p>";
 
     const saveAllBtn = document.createElement("button");
-    saveAllBtn.className = "btn-secondary";
-    saveAllBtn.style.fontSize = "0.78rem";
-    saveAllBtn.textContent = "💾 Lưu tất cả (" + topics.length + ") vào ngân hàng";
+    saveAllBtn.className = "btn-secondary btn-compact";
+    saveAllBtn.innerHTML = iconSvg("save", "icon-sm") + " Lưu tất cả (" + topics.length + ") vào ngân hàng";
     saveAllBtn.onclick = async function () {
       saveAllBtn.disabled = true;
-      saveAllBtn.textContent = "⏳ Đang lưu...";
+      saveAllBtn.innerHTML = iconSvg("loader", "icon-sm") + " Đang lưu...";
       let savedCount = 0;
       for (const t of topics) {
         try {
@@ -136,58 +148,44 @@
       }
       topicsStatus.textContent = "Đã lưu thành công " + savedCount + "/" + topics.length + " chủ đề vào ngân hàng.";
       loadTopics();
-      saveAllBtn.textContent = "✅ Đã lưu xong";
+      saveAllBtn.innerHTML = iconSvg("check", "icon-sm") + " Đã lưu xong";
     };
 
     header.appendChild(saveAllBtn);
     container.appendChild(header);
 
     const cardsWrapper = document.createElement("div");
-    cardsWrapper.style.cssText = "display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding-right:4px;";
+    cardsWrapper.className = "ai-topics-list";
 
     topics.forEach(function (t, idx) {
       const isHypo = (t.topic_type === "hypothesis");
       const badgeHtml = isHypo
-        ? "<span style='font-size:0.68rem;font-weight:700;color:#c084fc;background:rgba(168,85,247,0.15);padding:1px 6px;border-radius:3px;margin-left:6px;'>🌌 Giả thuyết & Bí ẩn</span>"
-        : "<span style='font-size:0.68rem;font-weight:700;color:#38bdf8;background:rgba(56,189,248,0.15);padding:1px 6px;border-radius:3px;margin-left:6px;'>🔬 Sự thật</span>";
+        ? "<span class='topic-type-badge'>" + iconSvg("sparkles", "icon-sm") + " Giả thuyết &amp; Bí ẩn</span>"
+        : "<span class='topic-type-badge'>" + iconSvg("flask", "icon-sm") + " Sự thật</span>";
 
       const card = document.createElement("div");
-      card.style.cssText = "border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:10px;background:var(--bg-surface-elevated, #1f2937);";
+      card.className = "ai-topic-card";
       card.innerHTML =
-        "<div style='display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px;'>" +
-        "<strong style='color:var(--text-primary);'>" + (idx + 1) + ". " + escapeHtml(t.hook) + "</strong>" +
+        "<div class='ai-topic-card-head'>" +
+        "<strong class='ai-topic-card-title'>" + (idx + 1) + ". " + escapeHtml(t.hook) + "</strong>" +
         badgeHtml +
         "</div>" +
-        "<p style='font-size:0.85rem;margin:4px 0 6px;color:var(--text-secondary);'>" + escapeHtml(t.fact) + "</p>" +
-        "<p style='font-size:0.75rem;color:var(--text-muted);margin:0 0 8px;'>Nguồn: " + escapeHtml(t.source) + "</p>";
+        "<p class='topic-card-fact'>" + escapeHtml(t.fact) + "</p>" +
+        "<p class='topic-card-source'>Nguồn: " + escapeHtml(t.source) + "</p>";
 
       const actions = document.createElement("div");
-      actions.style.cssText = "display:flex;gap:8px;";
+      actions.className = "topic-card-actions";
 
       const useBtn = document.createElement("button");
-      useBtn.className = "btn-secondary";
-      useBtn.style.fontSize = "0.78rem";
-      useBtn.textContent = "✍️ Dùng chủ đề này";
+      useBtn.className = "btn-secondary btn-compact";
+      useBtn.innerHTML = iconSvg("pencil", "icon-sm") + " Dùng chủ đề này";
       useBtn.onclick = function () {
-        const editor = document.getElementById("script-editor");
-        if (editor) {
-          editor.value = t.hook + " " + t.fact;
-          editor.focus();
-        }
-        if (isHypo) {
-          const btnHypo = document.getElementById("btn-mode-hypo");
-          if (btnHypo) btnHypo.click();
-        } else {
-          const btnFact = document.getElementById("btn-mode-fact");
-          if (btnFact) btnFact.click();
-        }
-        closeModal();
+        applyTopicToEditor(t);
       };
 
       const saveBtn = document.createElement("button");
-      saveBtn.className = "btn-secondary";
-      saveBtn.style.fontSize = "0.78rem";
-      saveBtn.textContent = "💾 Lưu vào ngân hàng";
+      saveBtn.className = "btn-secondary btn-compact";
+      saveBtn.innerHTML = iconSvg("save", "icon-sm") + " Lưu vào ngân hàng";
       saveBtn.onclick = async function () {
         saveBtn.disabled = true;
         try {
@@ -198,7 +196,7 @@
           });
           const data = await res.json();
           if (!res.ok || !data.success) throw new Error((data && data.detail) || "Không lưu được.");
-          saveBtn.textContent = "✅ Đã lưu #" + data.topic.id;
+          saveBtn.innerHTML = iconSvg("check", "icon-sm") + " Đã lưu #" + data.topic.id;
           topicsStatus.textContent = "Đã lưu chủ đề #" + data.topic.id + " vào ngân hàng.";
           loadTopics();
         } catch (e) {
@@ -220,17 +218,16 @@
   async function generateTopicsByType(type) {
     const isHypo = (type === "hypothesis");
     const activeBtn = isHypo ? genMysteryBtn : genBtn;
-    const origText = isHypo ? "🌌 10 Giả thuyết & Bí ẩn" : "🔬 10 Sự thật khoa học";
 
     if (activeBtn) {
       activeBtn.disabled = true;
-      activeBtn.textContent = "⏳ Đang tạo...";
+      activeBtn.innerHTML = iconSvg("loader", "icon-sm") + " Đang tạo...";
     }
     topicsStatus.textContent = isHypo
       ? "Đang nhờ AI nghĩ 10 bí ẩn & giả thuyết khoa học chưa giải, không trùng lặp..."
       : "Đang nhờ AI nghĩ 10 sự thật khoa học mới độc đáo, không trùng lặp...";
 
-    aiSlot.innerHTML = "<p class='empty-hint' style='text-align:center;padding:12px;'>⏳ Đang kết nối Gemini để tạo 10 " + (isHypo ? "giả thuyết & bí ẩn khoa học" : "sự thật khoa học") + "...</p>";
+    aiSlot.innerHTML = "<p class='empty-hint is-centered'>" + iconSvg("loader", "icon-sm") + " Đang kết nối Gemini để tạo 10 " + (isHypo ? "giả thuyết &amp; bí ẩn khoa học" : "sự thật khoa học") + "...</p>";
 
     try {
       const res = await fetch("/api/topics/generate", {
@@ -254,7 +251,9 @@
     } finally {
       if (activeBtn) {
         activeBtn.disabled = false;
-        activeBtn.textContent = isHypo ? "🔄 Tạo 10 bí ẩn khác" : "🔄 Tạo 10 sự thật khác";
+        activeBtn.innerHTML = isHypo
+          ? iconSvg("refresh", "icon-sm") + " Tạo 10 bí ẩn khác"
+          : iconSvg("refresh", "icon-sm") + " Tạo 10 sự thật khác";
       }
     }
   }
@@ -281,7 +280,7 @@
       factInput.value = "";
       sourceInput.value = "";
       formEl.classList.add("hidden");
-      newBtn.textContent = "＋ Tạo chủ đề mới";
+      newBtn.innerHTML = iconSvg("plus", "icon-sm") + " Tạo chủ đề mới";
       statusEl.textContent = "Đã thêm chủ đề #" + data.topic.id + ".";
       loadTopics();
     } catch (e) {
@@ -308,7 +307,9 @@
   if (newBtn) {
     newBtn.addEventListener("click", function () {
       const hidden = formEl.classList.toggle("hidden");
-      newBtn.textContent = hidden ? "＋ Tạo chủ đề mới" : "－ Đóng form";
+      newBtn.innerHTML = hidden
+        ? iconSvg("plus", "icon-sm") + " Tạo chủ đề mới"
+        : iconSvg("minus", "icon-sm") + " Đóng form";
       if (!hidden) hookInput.focus();
     });
   }

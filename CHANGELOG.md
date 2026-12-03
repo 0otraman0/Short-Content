@@ -2,6 +2,35 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - P-UI-1: Design Foundation (Tokens, Self-Hosted Fonts, SVG Icons, Ban Cleanup)
+- **Links**: Plan item `P-UI-1` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
+- **Changes**:
+  1. `static/style.css`: Replaced `:root` tokens with `DESIGN.md` dark-only color tokens (`--bg-base`, `--bg-surface`, `--bg-raised`, `--border`, `--border-strong`, `--text`, `--text-muted`, `--text-faint`, `--accent`, `--accent-hover`, `--accent-ink`, `--accent-20`, `--success`, `--warning`, `--danger`), typography tokens (`--font-ui`, `--font-serif`, `--font-mono`, `--fs-xs`..`--fs-xl`), spacing scale (`--s1`..`--s6`), and radii (`--radius-control: 6px`, `--radius-modal: 10px`), while keeping legacy variable aliases (`--bg-surface-elevated`, `--border-color`, `--text-primary`, `--text-secondary`, `--primary`, `--primary-hover`, `--accent-light`, `--radius`, `--font-family`).
+  2. `static/fonts/`, `static/style.css`: Self-hosted 21 `.woff2` font files (`IBM Plex Sans` 400/500/600, `Source Serif 4` 400/600, `JetBrains Mono` 400/500 across `vietnamese`, `latin-ext`, `latin` subsets) with `@font-face` rules; applied `Source Serif 4` (`1.15rem`, `line-height: 1.75`) to `#script-editor` and `.karaoke-words-container.in-editor`.
+  3. `static/style.css`: Removed all `linear-gradient`, `backdrop-filter`, glow box-shadows, `@keyframes` pulse animations, `transform: scale`, and indigo/purple/cyan colors; normalized radii to `6px` / `10px`; styled `.karaoke-word.active` with `var(--accent-20)` + `underline` and added `:focus-visible` `2px solid var(--accent)` outline.
+  4. `static/icons.svg`, `static/index.html`, `static/app.js`, `static/topics.js`: Created Lucide-style SVG sprite `static/icons.svg` (45 `<symbol>` icons, 24px grid, `stroke-width="1.75"`, `currentColor`), replaced all emoji icons with `<svg><use href="/static/icons.svg#..."></use></svg>`, and added `aria-label` to icon-only buttons.
+  5. `static/index.html`, `static/app.js`, `static/topics.js`, `static/style.css`: Moved inline `style=""` attributes into CSS classes and replaced JS `.style.*` state changes with class toggles (leaving only dynamic `exportProgressBar.style.width` percentage); bumped cache-busters to `style.css?v=23`, `app.js?v=25`, `topics.js?v=25`.
+  6. `tests/test_ui_layout.py`: Added `test_p_ui_1_design_foundation` regression test.
+- **Verification**: Ran `node --check static/app.js` and `node --check static/topics.js` (exit 0), `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics -v` (28/28 pass), and full suite `.\venv\Scripts\python.exe -m unittest discover tests` (104/104 pass in 71.95s).
+
+## [2026-12-03] - P-UI-0: Functional Bug Fixes (Pre-Redesign Stabilization)
+- **Links**: Plan item `P-UI-0` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`).
+- **Fixes**:
+  1. `static/style.css`: Removed `@media (max-width: 1024px)` `display: flex` override on `.app-layout.sidebar-collapsed .sidebar` and `.app-layout.panel-collapsed .assistant-panel` so sidebar/panel toggles work at every viewport width.
+  2. `static/app.js`, `static/style.css`: Added `isKaraokePreviewActive()` and `setPacingControlsDisabled()` called from `showInEditorKaraoke()`/`hideInEditorKaraoke()`, plus guards in `setupQuickPacingToolbar()`, `setupCheatsheet()`, and `insertTagAtCursor()` and `:disabled` styling for `.btn-pacing-tag`/`.btn-pacing-more`.
+  3. `static/topics.js`: Extracted `applyTopicToEditor(t)` and called `updateStatsDisplay()` and `scheduleAutosave()` after writing `editor.value`.
+  4. `static/app.js`, `static/index.html`: Updated `calculateStats()` regex to strip all 11 pacing tags (`pause`, `slow`, `fast`, `whisper`, `deep`, `shock`, `urgent`, `solemn`, `loud`, `suspense`) and added `[suspense]` to `.cheatsheet-content` (bumping cache-busters to `style.css?v=22`, `app.js?v=24`, `topics.js?v=24`).
+  5. `static/app.js`: Updated `highlightSentenceInEditor()` to compute `lineHeight` via `window.getComputedStyle(DOM.scriptEditor)` with `fontSize * 1.65` fallback.
+  6. `static/app.js`: Updated history playback click handler in `openExportHistoryModal()` to call `hideInEditorKaraoke()` and update `#audio-preview-tag` (`Lịch sử xuất`, clearing `.generating`).
+  7. `static/style.css`, `static/app.js`, `static/index.html`: Defined `--accent-light: #38bdf8` in `:root` and removed conflicting `, #38bdf8` fallbacks across `var(--accent)` and `var(--accent-light)`.
+  8. `static/app.js`: Surfaced errors with `alert()` (and non-empty error/fallback handling) in `fetchProjects()`, `saveProjectClaims()`, `openAudioFxModal()`, and `pollExportProgress()`/`executeActualExport()`, adding `showExportFailure()` with `#btn-retry-export` retry button for failed exports.
+- **Verification**: Ran `node --check static/app.js && node --check static/topics.js` (0 errors), `.\venv\Scripts\python.exe -m unittest tests/test_ui_layout.py tests/test_topics.py -v` (27/27 pass including new `test_p_ui_0_functional_bug_fixes`), and full suite `.\venv\Scripts\python.exe -m unittest discover tests` (103/103 pass in 61.0s).
+
+## [2026-12-03] - Added DESIGN.md and documentation protocol
+- **Summary**: Added `DESIGN.md` (Script Studio visual specification) and wired the project documentation protocol across `AGENTS.md`, `PLAN.md`, `DECISIONS.md`, `STATE.md`, and `RESUME.txt`.
+- **Links**: Plan items `P-UI-0`, `P-UI-1`, `P-UI-2`, `P-UI-3`, `P-UI-4` (`PLAN.md`); Decision `D-001` (`DECISIONS.md`).
+- **Verification**: Documentation-only update (no code changed); inspected all updated markdown/text files to confirm IDs, reading order, and cross-references match.
+
 ## [2026-11-30] - Bugfix: [suspense] tag name spoken by TTS
 - **Bug**: Tag `[suspense]...[/suspense]` không được nhận diện bởi `token_pattern` trong `parse_script()` và không có trong regex strip của `clean_speech_text()`. Hậu quả: TTS đọc to chữ "suspense", "fast", v.v. và không áp dụng nhịp điệu đúng.
 - **Fix** (`services/pacing_service.py`):

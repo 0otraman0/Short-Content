@@ -11,6 +11,11 @@ const state = {
     currentPreviewWords: []
 };
 
+function iconSvg(name, extraClass = '') {
+    const cls = extraClass ? `icon ${extraClass}` : 'icon';
+    return `<svg class="${cls}" aria-hidden="true"><use href="/static/icons.svg#${name}"></use></svg>`;
+}
+
 // DOM Elements
 const DOM = {
     // Project & Sidebar
@@ -189,7 +194,7 @@ function calculateStats(text) {
 
     // 2. Remove pacing tags to count speakable words
     const cleanText = text
-        .replace(/\[\/?(pause(\s+[0-9.]+)?|slow|fast|whisper)\]/gi, ' ')
+        .replace(/\[\/?(pause(\s+[0-9.]+)?|slow|fast|whisper|deep|shock|urgent|solemn|loud|suspense)\]/gi, ' ')
         .replace(/\*([^*]+)\*/g, '$1') // preserve word inside *emphasis*
         .trim();
 
@@ -252,13 +257,19 @@ async function fetchProjects() {
         return await res.json();
     } catch (err) {
         console.error(err);
-        return [];
+        alert('Lỗi tải danh sách dự án: ' + err.message);
+        return null;
     }
 }
 
 async function renderProjectsList() {
     const projects = await fetchProjects();
     DOM.projectsList.innerHTML = '';
+
+    if (!projects) {
+        DOM.projectsList.innerHTML = '<div class="empty-state">Không thể tải danh sách dự án. Vui lòng thử lại.</div>';
+        return;
+    }
 
     if (projects.length === 0) {
         DOM.projectsList.innerHTML = '<div class="empty-state">Chưa có dự án nào.<br>Bấm "+ Mới" để bắt đầu!</div>';
@@ -288,9 +299,9 @@ async function renderProjectsList() {
                 </div>
             </div>
             <div class="project-item-actions">
-                <button class="btn-icon btn-rename" data-id="${proj.id}" title="Đổi tên dự án">✏️</button>
-                <button class="btn-icon btn-dup" data-id="${proj.id}" title="Nhân bản">📋</button>
-                <button class="btn-icon btn-del" data-id="${proj.id}" title="Xóa">🗑️</button>
+                <button class="btn-icon btn-rename" data-id="${proj.id}" title="Đổi tên dự án" aria-label="Đổi tên dự án">${iconSvg('pencil', 'icon-sm')}</button>
+                <button class="btn-icon btn-dup" data-id="${proj.id}" title="Nhân bản" aria-label="Nhân bản">${iconSvg('copy', 'icon-sm')}</button>
+                <button class="btn-icon btn-del" data-id="${proj.id}" title="Xóa" aria-label="Xóa">${iconSvg('trash', 'icon-sm')}</button>
             </div>
         `;
 
@@ -393,9 +404,9 @@ async function deleteProject(id, title) {
         }
 
         const projects = await fetchProjects();
-        if (projects.length > 0) {
+        if (projects && projects.length > 0) {
             await loadProject(projects[0].id);
-        } else {
+        } else if (projects) {
             await createNewProject();
         }
     } catch (err) {
@@ -493,12 +504,35 @@ async function executeAutosave() {
 // 4. Interactive Cheatsheet & Quick Pacing Toolbar (R1.4, R2.13)
 // ==========================================
 
+function isKaraokePreviewActive() {
+    return Boolean(DOM.scriptEditor && DOM.scriptEditor.classList.contains('hidden'));
+}
+
+function setPacingControlsDisabled(disabled) {
+    const toolbar = document.getElementById('pacing-quick-toolbar');
+    if (toolbar) {
+        toolbar.querySelectorAll('button').forEach((btn) => {
+            btn.disabled = disabled;
+        });
+    }
+    const cheatsheetDropdown = document.querySelector('.cheatsheet-dropdown');
+    if (cheatsheetDropdown) {
+        if (disabled) {
+            cheatsheetDropdown.open = false;
+            cheatsheetDropdown.setAttribute('aria-disabled', 'true');
+        } else {
+            cheatsheetDropdown.removeAttribute('aria-disabled');
+        }
+    }
+}
+
 function setupQuickPacingToolbar() {
     const toolbar = document.getElementById('pacing-quick-toolbar');
     const textarea = DOM.scriptEditor;
     if (!toolbar || !textarea) return;
 
     toolbar.addEventListener('click', (e) => {
+        if (isKaraokePreviewActive()) return;
         const btn = e.target.closest('.btn-pacing-tag');
         // Phase 15.4: Ignore clicks on non-tag buttons in the toolbar (the
         // "Thêm nhịp" toggle used to carry .btn-pacing-tag and inserted
@@ -563,11 +597,21 @@ function setupQuickPacingToolbar() {
 function setupCheatsheet() {
     if (!DOM.cheatsheetContent) return;
 
+    const dropdown = document.querySelector('.cheatsheet-dropdown');
+    const summary = dropdown ? dropdown.querySelector('summary') : null;
+    if (summary) {
+        summary.addEventListener('click', (e) => {
+            if (isKaraokePreviewActive()) {
+                e.preventDefault();
+            }
+        });
+    }
+
     const items = DOM.cheatsheetContent.querySelectorAll('p');
     items.forEach(p => {
-        p.style.cursor = 'pointer';
         p.title = 'Bấm để chèn vào vị trí con trỏ';
         p.addEventListener('click', () => {
+            if (isKaraokePreviewActive()) return;
             const code = p.querySelector('code');
             if (code) {
                 insertTagAtCursor(code.textContent);
@@ -577,6 +621,7 @@ function setupCheatsheet() {
 }
 
 function insertTagAtCursor(tagText) {
+    if (isKaraokePreviewActive()) return;
     const textarea = DOM.scriptEditor;
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
@@ -616,12 +661,12 @@ async function checkSystemStatus() {
         if (!res.ok) throw new Error();
         const data = await res.json();
 
-        let dotColor = 'var(--success)';
+        let dotClass = 'status-dot-ok';
         let statusText = 'Hệ thống sẵn sàng';
 
         if (!data.ffmpeg) {
-            dotColor = 'var(--danger)';
-            statusText = '⚠️ Thiếu FFmpeg (Bấm xem cách cài)';
+            dotClass = 'status-dot-error';
+            statusText = `${iconSvg('alert-triangle', 'icon-sm')} Thiếu FFmpeg (Bấm xem cách cài)`;
             DOM.systemStatus.onclick = () => {
                 alert(
                     "CHƯA TÌM THẤY FFMPEG TRÊN HỆ THỐNG!\n\n" +
@@ -632,10 +677,10 @@ async function checkSystemStatus() {
                     "3. Khởi động lại ứng dụng (chạy lại start.bat)"
                 );
             };
-            DOM.systemStatus.style.cursor = 'pointer';
+            DOM.systemStatus.classList.add('is-clickable');
         } else if (!data.has_gemini_key) {
-            dotColor = 'var(--warning)';
-            statusText = '⚠️ Thiếu GEMINI_API_KEY';
+            dotClass = 'status-dot-warn';
+            statusText = `${iconSvg('alert-triangle', 'icon-sm')} Thiếu GEMINI_API_KEY`;
             DOM.systemStatus.onclick = () => {
                 alert(
                     "CHƯA CẤU HÌNH KHÓA GEMINI_API_KEY!\n\n" +
@@ -647,19 +692,19 @@ async function checkSystemStatus() {
                     "4. Khởi động lại ứng dụng (start.bat)"
                 );
             };
-            DOM.systemStatus.style.cursor = 'pointer';
+            DOM.systemStatus.classList.add('is-clickable');
         } else {
             statusText = `Hệ thống sẵn sàng (${data.gpu && data.gpu.has_gpu ? 'GPU' : 'CPU'})`;
             DOM.systemStatus.onclick = null;
-            DOM.systemStatus.style.cursor = 'default';
+            DOM.systemStatus.classList.remove('is-clickable');
         }
 
-        DOM.systemStatus.innerHTML = `<span class="status-dot" style="background:${dotColor}"></span> ${statusText}`;
+        DOM.systemStatus.innerHTML = `<span class="status-dot ${dotClass}"></span> ${statusText}`;
         DOM.systemStatus.title = `Model AI: ${data.config.model} | Giọng: ${data.config.voice}`;
     } catch (err) {
-        DOM.systemStatus.innerHTML = `<span class="status-dot" style="background:var(--danger)"></span> Mất kết nối server`;
+        DOM.systemStatus.innerHTML = `<span class="status-dot status-dot-error"></span> Mất kết nối server`;
         DOM.systemStatus.onclick = null;
-        DOM.systemStatus.style.cursor = 'default';
+        DOM.systemStatus.classList.remove('is-clickable');
     }
 }
 
@@ -678,21 +723,21 @@ function cancelAudioPreview() {
         DOM.audioPlayer.pause();
     }
     hideInEditorKaraoke();
-    resetPreviewState('⏹ Đã hủy đọc thử');
+    resetPreviewState(`${iconSvg('square', 'icon-sm')} Đã hủy đọc thử`);
 }
 
 function resetPreviewState(statusMessage = null) {
     if (DOM.btnPreviewParagraph) {
         DOM.btnPreviewParagraph.disabled = false;
-        DOM.btnPreviewParagraph.innerHTML = '▶ Đoạn này';
+        DOM.btnPreviewParagraph.innerHTML = `${iconSvg('play', 'icon-sm')} Đoạn này`;
     }
     if (DOM.btnPreviewAll) {
         DOM.btnPreviewAll.disabled = false;
-        DOM.btnPreviewAll.innerHTML = '▶ Toàn bài';
+        DOM.btnPreviewAll.innerHTML = `${iconSvg('play', 'icon-sm')} Toàn bài`;
     }
     if (DOM.btnPreviewAudio) {
         DOM.btnPreviewAudio.disabled = false;
-        DOM.btnPreviewAudio.textContent = '🔊 Đọc thử kịch bản';
+        DOM.btnPreviewAudio.innerHTML = `${iconSvg('volume', 'icon-sm')} Đọc thử kịch bản`;
     }
     if (DOM.btnCancelPreview) {
         DOM.btnCancelPreview.classList.add('hidden');
@@ -701,7 +746,7 @@ function resetPreviewState(statusMessage = null) {
         DOM.audioPreviewTag.classList.remove('generating');
     }
     if (statusMessage && DOM.audioPreviewLabel) {
-        DOM.audioPreviewLabel.textContent = statusMessage;
+        DOM.audioPreviewLabel.innerHTML = statusMessage;
     }
 }
 
@@ -764,6 +809,7 @@ function showInEditorKaraoke(words, rawText = '') {
     if (DOM.scriptKaraokeOverlay) {
         DOM.scriptKaraokeOverlay.classList.remove('hidden');
     }
+    setPacingControlsDisabled(true);
     renderKaraokeWords(words, rawText);
 }
 
@@ -774,6 +820,7 @@ function hideInEditorKaraoke() {
     if (DOM.scriptEditor) {
         DOM.scriptEditor.classList.remove('hidden');
     }
+    setPacingControlsDisabled(false);
     state.currentPreviewWords = [];
 }
 
@@ -842,25 +889,25 @@ async function handleAudioPreview(scope = 'auto') {
         DOM.audioPreviewTag.classList.add('generating');
     }
     if (DOM.audioPreviewLabel) {
-        DOM.audioPreviewLabel.textContent = `⏳ Đang khởi tạo & tạo âm thanh (${scopeTag})...`;
+        DOM.audioPreviewLabel.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang khởi tạo &amp; tạo âm thanh (${scopeTag})...`;
     }
 
     // Vô hiệu hóa các nút điều khiển để chống spam click nhiều lần
     if (DOM.btnPreviewParagraph) {
         DOM.btnPreviewParagraph.disabled = true;
         if (scope === 'paragraph' || (scope === 'auto' && scopeTag === 'Đoạn này')) {
-            DOM.btnPreviewParagraph.innerHTML = '⏳ Đang tạo...';
+            DOM.btnPreviewParagraph.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang tạo...`;
         }
     }
     if (DOM.btnPreviewAll) {
         DOM.btnPreviewAll.disabled = true;
         if (scope === 'full') {
-            DOM.btnPreviewAll.innerHTML = '⏳ Đang tạo...';
+            DOM.btnPreviewAll.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang tạo...`;
         }
     }
     if (DOM.btnPreviewAudio) {
         DOM.btnPreviewAudio.disabled = true;
-        DOM.btnPreviewAudio.textContent = '⏳ Đang đọc...';
+        DOM.btnPreviewAudio.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang đọc...`;
     }
     if (DOM.btnCancelPreview) {
         DOM.btnCancelPreview.classList.remove('hidden');
@@ -893,7 +940,7 @@ async function handleAudioPreview(scope = 'auto') {
                 DOM.audioPreviewTag.textContent = scopeTag;
                 DOM.audioPreviewTag.classList.remove('generating');
             }
-            DOM.audioPreviewLabel.textContent = `🔊 Đọc thử (${data.duration.toFixed(1)}s):`;
+            DOM.audioPreviewLabel.innerHTML = `${iconSvg('volume', 'icon-sm')} Đọc thử (${data.duration.toFixed(1)}s):`;
             DOM.audioPlayer.src = data.audio_url;
 
             // R1.6: In-Editor Real-time Script Read-Along Karaoke
@@ -908,10 +955,10 @@ async function handleAudioPreview(scope = 'auto') {
         }
     } catch (err) {
         if (err.name === 'AbortError') {
-            if (DOM.audioPreviewLabel) DOM.audioPreviewLabel.textContent = '⏹ Đã hủy tạo âm thanh.';
+            if (DOM.audioPreviewLabel) DOM.audioPreviewLabel.innerHTML = `${iconSvg('square', 'icon-sm')} Đã hủy tạo âm thanh.`;
         } else {
             alert('Lỗi nghe đọc thử: ' + err.message);
-            if (DOM.audioPreviewLabel) DOM.audioPreviewLabel.textContent = '❌ Lỗi tạo âm thanh.';
+            if (DOM.audioPreviewLabel) DOM.audioPreviewLabel.innerHTML = `${iconSvg('x', 'icon-sm')} Lỗi tạo âm thanh.`;
         }
     } finally {
         previewAbortController = null;
@@ -946,18 +993,20 @@ function renderFilteredVoices() {
 
         const isKokoro = v.provider === 'kokoro';
         const badgeClass = isKokoro ? 'voice-badge-kokoro' : 'voice-badge-edge';
-        const badgeText = isKokoro ? '🤖 Kokoro Offline' : '🌐 Microsoft Edge';
+        const badgeText = isKokoro
+            ? `${iconSvg('cpu', 'icon-sm')} Kokoro Offline`
+            : `${iconSvg('globe', 'icon-sm')} Microsoft Edge`;
 
         item.innerHTML = `
             <input type="radio" name="voice_radio" value="${v.id}" ${v.id === selectedVoiceId ? 'checked' : ''}>
             <div class="voice-info">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <div class="voice-name-row">
                     <span class="voice-name">${escapeHtml(v.name)}</span>
                     <span class="voice-badge ${badgeClass}">${badgeText}</span>
                 </div>
                 <div class="voice-sub">${escapeHtml(v.locale)} • ${escapeHtml(v.id)}</div>
             </div>
-            <button type="button" class="btn-voice-preview" title="Nghe thử giọng này">🔊 Thử giọng</button>
+            <button type="button" class="btn-voice-preview" title="Nghe thử giọng này">${iconSvg('volume', 'icon-sm')} Thử giọng</button>
         `;
 
         item.addEventListener('click', (e) => {
@@ -977,7 +1026,7 @@ function renderFilteredVoices() {
                 voicePreviewAudio = null;
             }
             previewBtn.disabled = true;
-            previewBtn.textContent = '⏳ Đang tạo...';
+            previewBtn.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang tạo...`;
             try {
                 const sampleText = "Greenland sharks live for over four hundred years in the freezing Arctic ocean.";
                 const res = await fetch('/api/tts/preview', {
@@ -995,15 +1044,15 @@ function renderFilteredVoices() {
                 voicePreviewAudio = new Audio(pData.audio_url);
                 voicePreviewAudio.onended = () => {
                     previewBtn.disabled = false;
-                    previewBtn.textContent = '🔊 Thử giọng';
+                    previewBtn.innerHTML = `${iconSvg('volume', 'icon-sm')} Thử giọng`;
                 };
                 voicePreviewAudio.play();
                 previewBtn.disabled = false;
-                previewBtn.textContent = '▶ Đang phát';
+                previewBtn.innerHTML = `${iconSvg('play', 'icon-sm')} Đang phát`;
             } catch (err) {
                 alert('Lỗi nghe thử: ' + err.message);
                 previewBtn.disabled = false;
-                previewBtn.textContent = '🔊 Thử giọng';
+                previewBtn.innerHTML = `${iconSvg('volume', 'icon-sm')} Thử giọng`;
             }
         });
 
@@ -1041,7 +1090,7 @@ async function openVoiceModal() {
 
         renderFilteredVoices();
     } catch (err) {
-        DOM.voiceOptionsList.innerHTML = `<div class="empty-state" style="color:var(--danger)">Lỗi: ${err.message}</div>`;
+        DOM.voiceOptionsList.innerHTML = `<div class="empty-state is-error">Lỗi: ${escapeHtml(err.message)}</div>`;
     }
 }
 
@@ -1115,10 +1164,10 @@ async function handleStartExport() {
 
     let warnings = [];
     if (duration < 60 || duration > 180) {
-        warnings.push(`⚠️ Thời lượng ước tính: ${duration}s (khuyến nghị cho Shorts là 60–180s).`);
+        warnings.push(`${iconSvg('alert-triangle', 'icon-sm')} Thời lượng ước tính: ${duration}s (khuyến nghị cho Shorts là 60–180s).`);
     }
     if (unclearClaims.length > 0) {
-        warnings.push(`⚠️ Có ${unclearClaims.length} luận điểm chưa được chứng minh (nhãn "CHƯA RÕ").`);
+        warnings.push(`${iconSvg('alert-triangle', 'icon-sm')} Có ${unclearClaims.length} luận điểm chưa được chứng minh (nhãn "CHƯA RÕ").`);
     }
 
     // Open export modal into Pre-Export Audition Review state (R5.10)
@@ -1131,7 +1180,7 @@ async function handleStartExport() {
     // Reset Audition Player
     if (DOM.exportAuditionPlayer) {
         DOM.exportAuditionPlayer.pause();
-        DOM.exportAuditionPlayer.style.display = 'none';
+        DOM.exportAuditionPlayer.classList.add('hidden');
         DOM.exportAuditionPlayer.src = '';
     }
     if (DOM.exportAuditionStatus) DOM.exportAuditionStatus.textContent = 'Chưa nghe thử';
@@ -1155,7 +1204,7 @@ async function handleModalAudition() {
     }
 
     DOM.btnModalPreviewAudio.disabled = true;
-    DOM.btnModalPreviewAudio.textContent = '⏳ Đang tổng hợp audio đọc thử...';
+    DOM.btnModalPreviewAudio.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang tổng hợp audio đọc thử...`;
     if (DOM.exportAuditionStatus) DOM.exportAuditionStatus.textContent = 'Đang xử lý nhịp điệu & Audio FX...';
 
     try {
@@ -1178,18 +1227,38 @@ async function handleModalAudition() {
         const data = await res.json();
         if (data.audio_url) {
             DOM.exportAuditionPlayer.src = data.audio_url;
-            DOM.exportAuditionPlayer.style.display = 'block';
+            DOM.exportAuditionPlayer.classList.remove('hidden');
             DOM.exportAuditionPlayer.play().catch(e => console.log('Autoplay blocked:', e));
-            if (DOM.exportAuditionDuration) DOM.exportAuditionDuration.textContent = `⏱️ ${data.duration.toFixed(1)}s`;
-            if (DOM.exportAuditionStatus) DOM.exportAuditionStatus.innerHTML = '<span style="color:var(--success)">✓ Đã sẵn sàng phát</span>';
+            if (DOM.exportAuditionDuration) DOM.exportAuditionDuration.innerHTML = `${iconSvg('clock', 'icon-sm')} ${data.duration.toFixed(1)}s`;
+            if (DOM.exportAuditionStatus) DOM.exportAuditionStatus.innerHTML = `<span class="status-text-success">${iconSvg('check', 'icon-sm')} Đã sẵn sàng phát</span>`;
         }
     } catch (err) {
         alert('Lỗi đọc thử: ' + err.message);
         if (DOM.exportAuditionStatus) DOM.exportAuditionStatus.textContent = 'Lỗi đọc thử';
     } finally {
         DOM.btnModalPreviewAudio.disabled = false;
-        DOM.btnModalPreviewAudio.textContent = '🔊 Đọc thử toàn bộ kịch bản';
+        DOM.btnModalPreviewAudio.innerHTML = `${iconSvg('volume', 'icon-sm')} Đọc thử toàn bộ kịch bản`;
     }
+}
+
+function showExportFailure(message) {
+    DOM.exportStepLabel.innerHTML = `${iconSvg('x', 'icon-sm')} ${escapeHtml(message)}`;
+    DOM.exportProgressBar.classList.add('is-error');
+
+    let retryBtn = document.getElementById('btn-retry-export');
+    if (!retryBtn && DOM.exportProgressSection) {
+        retryBtn = document.createElement('button');
+        retryBtn.id = 'btn-retry-export';
+        retryBtn.type = 'button';
+        retryBtn.className = 'btn-primary btn-retry-export';
+        retryBtn.innerHTML = `${iconSvg('refresh', 'icon-sm')} Thử xuất lại`;
+        retryBtn.addEventListener('click', executeActualExport);
+        DOM.exportProgressSection.appendChild(retryBtn);
+    }
+    if (retryBtn) {
+        retryBtn.classList.remove('hidden');
+    }
+    alert('Lỗi xuất Audio & Phụ đề: ' + message);
 }
 
 async function executeActualExport() {
@@ -1201,10 +1270,12 @@ async function executeActualExport() {
     DOM.exportProgressSection.classList.remove('hidden');
     DOM.exportResultSection.classList.add('hidden');
     DOM.exportWarningBox.classList.add('hidden');
+    const retryBtn = document.getElementById('btn-retry-export');
+    if (retryBtn) retryBtn.classList.add('hidden');
 
     DOM.exportStepLabel.textContent = 'Đang khởi động tiến trình xuất...';
     DOM.exportProgressBar.style.width = '5%';
-    DOM.exportProgressBar.style.background = 'var(--accent)';
+    DOM.exportProgressBar.classList.remove('is-error');
     DOM.exportProgressPercent.textContent = '5%';
     DOM.exportDurationInfo.textContent = '';
 
@@ -1224,19 +1295,20 @@ async function executeActualExport() {
         // Poll export status
         pollExportProgress(state.currentProject.id, jobId);
     } catch (err) {
-        DOM.exportStepLabel.textContent = 'Lỗi: ' + err.message;
-        DOM.exportProgressBar.style.background = 'var(--danger)';
+        showExportFailure(err.message);
     }
 }
 
 function pollExportProgress(projectId, jobId) {
     clearInterval(exportPollTimer);
+    let pollFailures = 0;
 
     exportPollTimer = setInterval(async () => {
         try {
             const res = await fetch(`/api/projects/${projectId}/export-status/${jobId}`);
             if (!res.ok) throw new Error('Mất kết nối với tiến trình xuất');
             const job = await res.json();
+            pollFailures = 0;
 
             // Update progress
             DOM.exportProgressBar.style.width = `${job.progress || 5}%`;
@@ -1250,7 +1322,7 @@ function pollExportProgress(projectId, jobId) {
             // Completed
             if (job.status === 'completed') {
                 clearInterval(exportPollTimer);
-                DOM.exportStepLabel.textContent = '🎉 Gói xuất đã sẵn sàng!';
+                DOM.exportStepLabel.innerHTML = `${iconSvg('check', 'icon-sm')} Gói xuất đã sẵn sàng!`;
                 DOM.exportProgressBar.style.width = '100%';
                 DOM.exportProgressPercent.textContent = '100%';
 
@@ -1268,11 +1340,15 @@ function pollExportProgress(projectId, jobId) {
             // Failed
             if (job.status === 'failed') {
                 clearInterval(exportPollTimer);
-                DOM.exportStepLabel.textContent = '❌ ' + (job.error || 'Quá trình xuất thất bại');
-                DOM.exportProgressBar.style.background = 'var(--danger)';
+                showExportFailure(job.error || 'Quá trình xuất thất bại');
             }
         } catch (err) {
             console.error('Polling error:', err);
+            pollFailures += 1;
+            if (pollFailures >= 3) {
+                clearInterval(exportPollTimer);
+                showExportFailure(err.message || 'Mất kết nối với tiến trình xuất');
+            }
         }
     }, 1000);
 }
@@ -1296,7 +1372,7 @@ async function openExportHistoryModal() {
     }
 
     DOM.exportHistoryModal.classList.remove('hidden');
-    DOM.exportHistoryList.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 25px;">Đang tải lịch sử các bản audio...</div>';
+    DOM.exportHistoryList.innerHTML = '<div class="list-loading">Đang tải lịch sử các bản audio...</div>';
 
     try {
         const res = await fetch(`/api/projects/${state.currentProject.id}/exports`);
@@ -1306,10 +1382,10 @@ async function openExportHistoryModal() {
 
         if (exports.length === 0) {
             DOM.exportHistoryList.innerHTML = `
-                <div style="text-align: center; color: var(--text-muted); padding: 30px;">
-                    <div style="font-size: 2.2rem; margin-bottom: 8px;">📂</div>
-                    <p style="font-weight: 500;">Dự án này chưa có bản audio nào được xuất.</p>
-                    <small>Bấm "Xuất Audio & Phụ đề" để tạo và lưu trữ bản đầu tiên.</small>
+                <div class="list-empty-box">
+                    ${iconSvg('folder', 'icon-lg')}
+                    <p><strong>Dự án này chưa có bản audio nào được xuất.</strong></p>
+                    <small>Bấm "Xuất Audio &amp; Phụ đề" để tạo và lưu trữ bản đầu tiên.</small>
                 </div>
             `;
             return;
@@ -1333,22 +1409,22 @@ async function openExportHistoryModal() {
                 <div class="history-card-header">
                     <div class="history-title-group">
                         <span class="history-job-id">#${escapeHtml(exp.id)}</span>
-                        <span class="history-time">🕒 ${escapeHtml(dateStr)}</span>
+                        <span class="history-time">${iconSvg('clock', 'icon-sm')} ${escapeHtml(dateStr)}</span>
                     </div>
                     <div class="history-badges">
-                        <span class="history-badge">⏱️ ${escapeHtml(durationStr)}</span>
-                        <span class="history-badge" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">🎵 ${escapeHtml(presetStr)}</span>
+                        <span class="history-badge">${iconSvg('clock', 'icon-sm')} ${escapeHtml(durationStr)}</span>
+                        <span class="history-badge history-badge-preset">${iconSvg('music', 'icon-sm')} ${escapeHtml(presetStr)}</span>
                     </div>
                 </div>
                 <div class="history-preview">"${escapeHtml(previewText)}"</div>
                 <div class="history-actions">
-                    <button class="btn-primary btn-play-history" style="font-size: 0.8rem; padding: 5px 12px; cursor: pointer;">
-                        ▶️ Nghe audio này
+                    <button class="btn-primary btn-compact btn-play-history">
+                        ${iconSvg('play', 'icon-sm')} Nghe audio này
                     </button>
                     <div class="history-download-links">
-                        <a href="${audioUrl}" download class="history-link-btn" title="Tải file audio của job này">🎵 .mp3</a>
-                        <a href="${srtUrl}" download class="history-link-btn" title="Tải file phụ đề SRT của job này">📝 .srt</a>
-                        <a href="${sourcesUrl}" download class="history-link-btn" title="Tải file nguồn kiểm chứng của job này">🔗 sources.txt</a>
+                        <a href="${audioUrl}" download class="history-link-btn" title="Tải file audio của job này">${iconSvg('music', 'icon-sm')} .mp3</a>
+                        <a href="${srtUrl}" download class="history-link-btn" title="Tải file phụ đề SRT của job này">${iconSvg('file-text', 'icon-sm')} .srt</a>
+                        <a href="${sourcesUrl}" download class="history-link-btn" title="Tải file nguồn kiểm chứng của job này">${iconSvg('link', 'icon-sm')} sources.txt</a>
                     </div>
                 </div>
             `;
@@ -1357,7 +1433,12 @@ async function openExportHistoryModal() {
             const btnPlay = card.querySelector('.btn-play-history');
             if (btnPlay) {
                 btnPlay.addEventListener('click', () => {
+                    hideInEditorKaraoke();
                     DOM.audioPreviewBar.classList.remove('hidden');
+                    if (DOM.audioPreviewTag) {
+                        DOM.audioPreviewTag.textContent = 'Lịch sử xuất';
+                        DOM.audioPreviewTag.classList.remove('generating');
+                    }
                     DOM.audioPreviewLabel.textContent = `Bản audio #${exp.id} (${durationStr}) - ${dateStr}`;
                     DOM.audioPlayer.src = audioUrl;
                     DOM.audioPlayer.play().catch(e => console.log('Autoplay blocked:', e));
@@ -1368,7 +1449,7 @@ async function openExportHistoryModal() {
         });
 
     } catch (err) {
-        DOM.exportHistoryList.innerHTML = `<div style="color: var(--danger); padding: 15px;">Lỗi: ${err.message}</div>`;
+        DOM.exportHistoryList.innerHTML = `<div class="list-error">Lỗi: ${escapeHtml(err.message)}</div>`;
     }
 }
 
@@ -1385,17 +1466,20 @@ async function openAudioFxModal() {
     if (DOM.fxSaveStatus) DOM.fxSaveStatus.classList.add('hidden');
     try {
         const res = await fetch('/api/config/audio-enhancements');
-        if (res.ok) {
-            const data = await res.json();
-            const enh = data.enhancements || {};
-            if (DOM.fxCompression) DOM.fxCompression.checked = enh.compression !== false;
-            if (DOM.fxMaleEq) DOM.fxMaleEq.checked = enh.male_eq !== false;
-            if (DOM.fxDeesser) DOM.fxDeesser.checked = enh.deesser !== false;
-            if (DOM.fxReverb) DOM.fxReverb.checked = enh.reverb !== false;
-            if (DOM.fxLoudnorm) DOM.fxLoudnorm.checked = enh.loudnorm !== false;
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || 'Không thể tải cấu hình Audio FX');
         }
+        const data = await res.json();
+        const enh = data.enhancements || {};
+        if (DOM.fxCompression) DOM.fxCompression.checked = enh.compression !== false;
+        if (DOM.fxMaleEq) DOM.fxMaleEq.checked = enh.male_eq !== false;
+        if (DOM.fxDeesser) DOM.fxDeesser.checked = enh.deesser !== false;
+        if (DOM.fxReverb) DOM.fxReverb.checked = enh.reverb !== false;
+        if (DOM.fxLoudnorm) DOM.fxLoudnorm.checked = enh.loudnorm !== false;
     } catch (err) {
         console.error('Lỗi tải cấu hình FX:', err);
+        alert('Lỗi tải cấu hình Audio FX: ' + err.message);
     }
 }
 
@@ -1499,7 +1583,7 @@ function closeParagraphTakesModal() {
 }
 
 async function loadParagraphTakes(paraIndex) {
-    DOM.paragraphTakesList.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 16px;">Đang tải danh sách bản thu...</div>';
+    DOM.paragraphTakesList.innerHTML = '<div class="list-loading">Đang tải danh sách bản thu...</div>';
 
     try {
         const res = await fetch(`/api/projects/${state.currentProject.id}/paragraph-takes/${paraIndex}`);
@@ -1509,7 +1593,7 @@ async function loadParagraphTakes(paraIndex) {
 
         renderParagraphTakes(takes, paraIndex);
     } catch (err) {
-        DOM.paragraphTakesList.innerHTML = `<div style="color: var(--danger); padding: 12px;">Lỗi: ${err.message}</div>`;
+        DOM.paragraphTakesList.innerHTML = `<div class="list-error">Lỗi: ${escapeHtml(err.message)}</div>`;
     }
 }
 
@@ -1517,9 +1601,9 @@ function renderParagraphTakes(takes, paraIndex) {
     DOM.paragraphTakesList.innerHTML = '';
     if (takes.length === 0) {
         DOM.paragraphTakesList.innerHTML = `
-            <div style="text-align: center; color: var(--text-muted); padding: 24px; background: var(--bg-surface); border: 1px dashed var(--border-color); border-radius: 6px;">
+            <div class="empty-dashed-box">
                 Chưa có bản thu nào cho đoạn này.<br>
-                Bấm <strong>"🎙️ Tạo Take mới cho đoạn này"</strong> để thu âm giọng đọc và lưu take (tối đa 4 bản).
+                Bấm <strong>"Tạo Take mới cho đoạn này"</strong> để thu âm giọng đọc và lưu take (tối đa 4 bản).
             </div>
         `;
         return;
@@ -1535,16 +1619,16 @@ function renderParagraphTakes(takes, paraIndex) {
             <div class="take-header">
                 <span class="take-title">
                     Take #${t.take_number}
-                    ${t.is_selected ? '<span class="take-badge-selected">★ Bản chính đang chọn</span>' : ''}
+                    ${t.is_selected ? `<span class="take-badge-selected">${iconSvg('star', 'icon-sm')} Bản chính đang chọn</span>` : ''}
                 </span>
-                <span class="take-meta">⏱️ ${t.duration ? t.duration.toFixed(1) : 0}s &bull; ${timeStr}</span>
+                <span class="take-meta">${iconSvg('clock', 'icon-sm')} ${t.duration ? t.duration.toFixed(1) : 0}s &bull; ${timeStr}</span>
             </div>
             <div class="take-audio-wrapper">
-                <audio controls preload="none" src="${t.audio_url}" style="width: 100%;"></audio>
+                <audio class="take-audio-player" controls preload="none" src="${t.audio_url}"></audio>
             </div>
             <div class="take-actions">
                 <button class="take-select-btn ${t.is_selected ? 'active' : ''}">
-                    ${t.is_selected ? '✓ Đang chọn làm bản phát' : '⭐ Chọn Take này'}
+                    ${t.is_selected ? `${iconSvg('check', 'icon-sm')} Đang chọn làm bản phát` : `${iconSvg('star', 'icon-sm')} Chọn Take này`}
                 </button>
             </div>
         `;
@@ -1629,7 +1713,7 @@ async function handleSuggestNext() {
     const notes = DOM.aiNotes ? DOM.aiNotes.value.trim() : '';
     const origText = DOM.btnSuggestNext.innerHTML;
     DOM.btnSuggestNext.disabled = true;
-    DOM.btnSuggestNext.innerHTML = '<strong>⏳ Đang suy nghĩ...</strong><small>Gemini đang tạo 3 ý tưởng nối tiếp</small>';
+    DOM.btnSuggestNext.innerHTML = `<strong>${iconSvg('loader', 'icon-sm')} Đang suy nghĩ...</strong><small>Gemini đang tạo 3 ý tưởng nối tiếp</small>`;
 
     try {
         const res = await fetch('/api/gemini/suggest-next', {
@@ -1649,14 +1733,11 @@ async function handleSuggestNext() {
         DOM.suggestionsList.innerHTML = '';
         suggestions.forEach((text, idx) => {
             const card = document.createElement('div');
-            card.className = 'btn-card';
-            card.style.textAlign = 'left';
-            card.style.cursor = 'pointer';
-            card.style.border = '1px solid var(--border-color)';
+            card.className = 'btn-card suggestion-card';
             card.innerHTML = `
-                <div style="font-weight: 600; color: var(--accent); margin-bottom: 6px;">Lựa chọn ${idx + 1}:</div>
-                <div style="font-size: 0.9rem; line-height: 1.5; color: var(--text-primary); margin-bottom: 8px;">${escapeHtml(text)}</div>
-                <button class="btn-primary" style="font-size: 0.8rem; padding: 4px 10px;">➕ Chèn đoạn này</button>
+                <div class="suggestion-card-title">Lựa chọn ${idx + 1}:</div>
+                <div class="suggestion-card-text">${escapeHtml(text)}</div>
+                <button class="btn-primary btn-compact">${iconSvg('plus', 'icon-sm')} Chèn đoạn này</button>
             `;
 
             card.addEventListener('click', () => {
@@ -1690,7 +1771,7 @@ async function handleRewriteScript() {
     const targetDuration = state.currentProject ? state.currentProject.target_duration : 90;
     const origText = DOM.btnRewriteScript.innerHTML;
     DOM.btnRewriteScript.disabled = true;
-    DOM.btnRewriteScript.innerHTML = '<strong>⏳ Đang viết lại...</strong><small>Đang tối ưu cấu trúc và nhịp kể</small>';
+    DOM.btnRewriteScript.innerHTML = `<strong>${iconSvg('loader', 'icon-sm')} Đang viết lại...</strong><small>Đang tối ưu cấu trúc và nhịp kể</small>`;
 
     try {
         const res = await fetch('/api/gemini/rewrite', {
@@ -1797,7 +1878,7 @@ async function handleAutoPace() {
 
     const origText = DOM.btnAutoPace.innerHTML;
     DOM.btnAutoPace.disabled = true;
-    DOM.btnAutoPace.innerHTML = '⚡ Đang phân tích nhịp...';
+    DOM.btnAutoPace.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang phân tích nhịp...`;
 
     try {
         const res = await fetch('/api/gemini/auto-pace', {
@@ -1856,8 +1937,8 @@ function renderClaimsList(claims) {
         card.className = `claim-card ${isProven ? 'status-proven' : 'status-unclear'}`;
 
         const urlsHtml = (claim.urls && claim.urls.length > 0)
-            ? claim.urls.map(u => `<a class="claim-url-link" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">🔗 ${escapeHtml(u)}</a>`).join('')
-            : '<span style="color:var(--text-muted); font-style:italic;">Chưa có link nguồn tài liệu</span>';
+            ? claim.urls.map(u => `<a class="claim-url-link" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(u)}</a>`).join('')
+            : '<span class="claim-empty-url">Chưa có link nguồn tài liệu</span>';
 
         card.innerHTML = `
             <div class="claim-header">
@@ -1869,22 +1950,22 @@ function renderClaimsList(claims) {
             </div>
             <div class="claim-text">${escapeHtml(claim.text || '')}</div>
             <div class="claim-sentence-ref" title="Bấm để tô sáng câu này trong kịch bản">
-                🔍 Trích: "${escapeHtml(claim.sentence || '')}"
+                ${iconSvg('search', 'icon-sm')} <span>Trích: "${escapeHtml(claim.sentence || '')}"</span>
             </div>
             <div class="claim-evidence">
-                💡 ${escapeHtml(claim.evidence || '')}
-                ${claim.quote ? `<div style="margin-top: 4px; font-style: italic; color: var(--accent-light, #38bdf8); font-size: 0.8rem;">“${escapeHtml(claim.quote)}”</div>` : ''}
-                ${claim.read_this_part ? `<div style="margin-top: 2px; color: var(--text-muted); font-size: 0.75rem;">📖 Phần cần đọc: ${escapeHtml(claim.read_this_part)}</div>` : ''}
+                ${iconSvg('lightbulb', 'icon-sm')} ${escapeHtml(claim.evidence || '')}
+                ${claim.quote ? `<div class="claim-quote">“${escapeHtml(claim.quote)}”</div>` : ''}
+                ${claim.read_this_part ? `<div class="claim-read-part">${iconSvg('book', 'icon-sm')} Phần cần đọc: ${escapeHtml(claim.read_this_part)}</div>` : ''}
             </div>
             <div class="claim-urls-section">
-                <div style="font-weight: 500; color: var(--text-muted); margin-bottom: 2px;">Nguồn kiểm chứng:</div>
+                <div class="claim-urls-label">Nguồn kiểm chứng:</div>
                 <div class="claim-urls-list">${urlsHtml}</div>
-                <div style="margin-top: 6px; display: flex; gap: 4px;">
-                    <input type="text" class="input-new-url" placeholder="Thêm link nguồn (https://...)" style="flex: 1; font-size: 0.75rem; padding: 3px 6px; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px;">
-                    <button class="btn-secondary btn-add-url" style="font-size: 0.75rem; padding: 2px 8px;">+ Thêm</button>
+                <div class="claim-url-input-row">
+                    <input type="text" class="input-new-url" placeholder="Thêm link nguồn (https://...)">
+                    <button class="btn-secondary btn-add-url">+ Thêm</button>
                 </div>
             </div>
-            ${!isProven ? `<button class="btn-rewrite-safe" data-id="${claim.id}">🛡️ Sửa câu này cho an toàn</button>` : ''}
+            ${!isProven ? `<button class="btn-rewrite-safe" data-id="${claim.id}">${iconSvg('shield', 'icon-sm')} Sửa câu này cho an toàn</button>` : ''}
         `;
 
         // Click to highlight sentence in scriptEditor (R4.5)
@@ -1951,7 +2032,12 @@ function highlightSentenceInEditor(sentence) {
         DOM.scriptEditor.focus();
         DOM.scriptEditor.setSelectionRange(idx, idx + cleanSentence.length);
         const linesBefore = text.substring(0, idx).split('\n').length;
-        const lineHeight = 20;
+        const computed = window.getComputedStyle(DOM.scriptEditor);
+        let lineHeight = parseFloat(computed.lineHeight);
+        if (isNaN(lineHeight)) {
+            const fontSize = parseFloat(computed.fontSize) || 16;
+            lineHeight = fontSize * 1.65;
+        }
         DOM.scriptEditor.scrollTop = Math.max(0, (linesBefore - 2) * lineHeight);
     }
 }
@@ -1959,13 +2045,18 @@ function highlightSentenceInEditor(sentence) {
 async function saveProjectClaims() {
     if (!state.currentProject) return;
     try {
-        await fetch(`/api/projects/${state.currentProject.id}/claims`, {
+        const res = await fetch(`/api/projects/${state.currentProject.id}/claims`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ claims: state.currentProject.claims || [] })
         });
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || 'Không thể lưu thay đổi kiểm chứng');
+        }
     } catch (err) {
         console.error('Error saving claims:', err);
+        alert('Lỗi lưu danh sách kiểm chứng: ' + err.message);
     }
 }
 
@@ -1986,43 +2077,40 @@ function renderHypothesisView(data) {
     if (DOM.factcheckDisclaimer) DOM.factcheckDisclaimer.classList.remove('hidden');
 
     const consensusMap = {
-        'SOLVED': { text: 'ĐÃ CÓ LỜI GIẢI', color: '#10b981' },
-        'LEADING_THEORY_EXISTS': { text: 'CÓ GIẢ THUYẾT CHỦ ĐẠO', color: '#38bdf8' },
-        'OPEN_DEBATE': { text: 'ĐANG TRANH LUẬN MỞ', color: '#f59e0b' },
-        'UNKNOWN': { text: 'HOÀN TOÀN BÍ ẨN', color: '#a855f7' }
+        'SOLVED': { text: 'ĐÃ CÓ LỜI GIẢI', cls: 'consensus-solved' },
+        'LEADING_THEORY_EXISTS': { text: 'CÓ GIẢ THUYẾT CHỦ ĐẠO', cls: 'consensus-leading' },
+        'OPEN_DEBATE': { text: 'ĐANG TRANH LUẬN MỞ', cls: 'consensus-debate' },
+        'UNKNOWN': { text: 'HOÀN TOÀN BÍ ẨN', cls: 'consensus-unknown' }
     };
-    const cons = consensusMap[data.scientific_consensus] || { text: data.scientific_consensus || 'CHƯA RÕ', color: '#f59e0b' };
+    const cons = consensusMap[data.scientific_consensus] || { text: data.scientific_consensus || 'CHƯA RÕ', cls: 'consensus-debate' };
 
     const container = document.createElement('div');
     container.className = 'hypothesis-view';
-    container.style.display = 'flex';
-    container.style.flexDirection = 'column';
-    container.style.gap = '12px';
 
     const headerHtml = `
-        <div style="background: var(--bg-surface-elevated, #1e293b); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-size: 0.75rem; font-weight: 700; color: ${cons.color}; background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 4px;">
-                    ⚖️ Đồng thuận: ${escapeHtml(cons.text)}
+        <div class="hypo-summary-card">
+            <div class="hypo-summary-head">
+                <span class="hypo-consensus-badge ${cons.cls}">
+                    ${iconSvg('scale', 'icon-sm')} Đồng thuận: ${escapeHtml(cons.text)}
                 </span>
-                <span style="font-size: 0.7rem; color: var(--text-muted);">
+                <span class="hypo-verdict">
                     Đánh giá: <strong>${escapeHtml(data.overall_verdict || 'SAFE_TO_USE')}</strong>
                 </span>
             </div>
-            ${data.summary ? `<div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">${escapeHtml(data.summary)}</div>` : ''}
+            ${data.summary ? `<div class="hypo-summary-text">${escapeHtml(data.summary)}</div>` : ''}
         </div>
     `;
 
     let safeWordingHtml = '';
     if (data.safe_wording_for_video && data.safe_wording_for_video.length > 0) {
         safeWordingHtml = `
-            <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; padding: 10px;">
-                <div style="font-size: 0.75rem; font-weight: 600; color: var(--accent, #38bdf8); margin-bottom: 6px;">
-                    🛡️ Gợi ý cách dùng từ an toàn cho video (Bấm để chèn):
+            <div class="safe-wording-box">
+                <div class="safe-wording-title">
+                    ${iconSvg('shield', 'icon-sm')} Gợi ý cách dùng từ an toàn cho video (Bấm để chèn):
                 </div>
-                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <div class="safe-wording-list">
                     ${data.safe_wording_for_video.map(w => `
-                        <button type="button" class="btn-insert-wording" data-wording="${escapeHtml(w)}" style="font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.4); background: var(--bg-surface); color: var(--text-primary); cursor: pointer; text-align: left;">
+                        <button type="button" class="btn-insert-wording" data-wording="${escapeHtml(w)}">
                             + "${escapeHtml(w)}"
                         </button>
                     `).join('')}
@@ -2036,18 +2124,18 @@ function renderHypothesisView(data) {
     if (facts.length > 0) {
         factsHtml = `
             <div>
-                <div style="font-size: 0.8rem; font-weight: 600; color: #10b981; margin-bottom: 6px;">
-                    📌 Sự thật đã quan sát & chứng minh (${facts.length}):
+                <div class="hypo-section-title is-success">
+                    ${iconSvg('pin', 'icon-sm')} Sự thật đã quan sát &amp; chứng minh (${facts.length}):
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 6px;">
+                <div class="hypo-list">
                     ${facts.map(f => {
                         const s = (f.sources && f.sources[0]) || {};
                         return `
-                            <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-left: 3px solid #10b981; border-radius: 4px; padding: 8px;">
-                                <div style="font-size: 0.8rem; font-weight: 500; color: var(--text-primary);">${escapeHtml(f.fact || '')}</div>
-                                ${s.url ? `<div style="margin-top: 4px;"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem;">🔗 ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
-                                ${s.quote ? `<div style="font-size: 0.72rem; color: var(--accent-light, #38bdf8); font-style: italic; margin-top: 2px;">“${escapeHtml(s.quote)}”</div>` : ''}
-                                ${s.read_this_part ? `<div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">📖 Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
+                            <div class="hypo-card is-established">
+                                <div class="hypo-card-title">${escapeHtml(f.fact || '')}</div>
+                                ${s.url ? `<div class="hypo-source-row"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
+                                ${s.quote ? `<div class="claim-quote">“${escapeHtml(s.quote)}”</div>` : ''}
+                                ${s.read_this_part ? `<div class="claim-read-part">${iconSvg('book', 'icon-sm')} Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
                             </div>
                         `;
                     }).join('')}
@@ -2061,33 +2149,33 @@ function renderHypothesisView(data) {
     if (hypos.length > 0) {
         hyposHtml = `
             <div>
-                <div style="font-size: 0.8rem; font-weight: 600; color: #f59e0b; margin-bottom: 6px;">
-                    💡 Các giả thuyết khoa học đang cạnh tranh (${hypos.length}):
+                <div class="hypo-section-title is-warning">
+                    ${iconSvg('lightbulb', 'icon-sm')} Các giả thuyết khoa học đang cạnh tranh (${hypos.length}):
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="hypo-list">
                     ${hypos.map(h => {
                         const supMap = {
-                            'LEADING': { text: 'CHỦ ĐẠO', bg: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' },
-                            'COMPETING': { text: 'CẠNH TRANH', bg: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' },
-                            'MINORITY': { text: 'THIỂU SỐ', bg: 'rgba(168, 85, 247, 0.15)', color: '#a855f7' },
-                            'FRINGE': { text: 'NGOẠI VI / BỊ BÁC', bg: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }
+                            'LEADING': { text: 'CHỦ ĐẠO', cls: 'support-leading' },
+                            'COMPETING': { text: 'CẠNH TRANH', cls: 'support-competing' },
+                            'MINORITY': { text: 'THIỂU SỐ', cls: 'support-minority' },
+                            'FRINGE': { text: 'NGOẠI VI / BỊ BÁC', cls: 'support-fringe' }
                         };
-                        const badge = supMap[h.support_level] || { text: h.support_level || 'GIẢ THUYẾT', bg: 'rgba(255,255,255,0.06)', color: '#e2e8f0' };
+                        const badge = supMap[h.support_level] || { text: h.support_level || 'GIẢ THUYẾT', cls: 'support-minority' };
                         const s = (h.sources && h.sources[0]) || {};
                         return `
-                            <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-left: 3px solid ${badge.color}; border-radius: 4px; padding: 8px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                    <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary);">${escapeHtml(h.name || '')}</span>
-                                    <span style="font-size: 0.68rem; font-weight: 700; background: ${badge.bg}; color: ${badge.color}; padding: 1px 6px; border-radius: 3px;">${escapeHtml(badge.text)}</span>
+                            <div class="hypo-card ${badge.cls}">
+                                <div class="hypo-card-head">
+                                    <span class="hypo-card-title">${escapeHtml(h.name || '')}</span>
+                                    <span class="hypo-support-badge ${badge.cls}">${escapeHtml(badge.text)}</span>
                                 </div>
-                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px;">
+                                <div class="hypo-meta">
                                     Đề xuất: <strong>${escapeHtml(h.proposed_by || 'Nhà nghiên cứu')}</strong> ${h.year ? `(${escapeHtml(h.year)})` : ''}
                                 </div>
-                                ${h.evidence_for ? `<div style="font-size: 0.75rem; color: #34d399; margin-top: 3px;">✅ <strong>Ủng hộ:</strong> ${escapeHtml(h.evidence_for)}</div>` : ''}
-                                ${h.evidence_against ? `<div style="font-size: 0.75rem; color: #f87171; margin-top: 2px;">❌ <strong>Chống lại:</strong> ${escapeHtml(h.evidence_against)}</div>` : ''}
-                                ${s.url ? `<div style="margin-top: 4px;"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem;">🔗 ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
-                                ${s.quote ? `<div style="font-size: 0.72rem; color: var(--accent-light, #38bdf8); font-style: italic; margin-top: 2px;">“${escapeHtml(s.quote)}”</div>` : ''}
-                                ${s.read_this_part ? `<div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">📖 Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
+                                ${h.evidence_for ? `<div class="hypo-evidence-for">${iconSvg('check', 'icon-sm')} <strong>Ủng hộ:</strong> ${escapeHtml(h.evidence_for)}</div>` : ''}
+                                ${h.evidence_against ? `<div class="hypo-evidence-against">${iconSvg('x', 'icon-sm')} <strong>Chống lại:</strong> ${escapeHtml(h.evidence_against)}</div>` : ''}
+                                ${s.url ? `<div class="hypo-source-row"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
+                                ${s.quote ? `<div class="claim-quote">“${escapeHtml(s.quote)}”</div>` : ''}
+                                ${s.read_this_part ? `<div class="claim-read-part">${iconSvg('book', 'icon-sm')} Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
                             </div>
                         `;
                     }).join('')}
@@ -2125,7 +2213,7 @@ async function handleCheckFacts() {
     await executeAutosave();
 
     DOM.btnCheckFacts.disabled = true;
-    DOM.btnCheckFacts.innerHTML = '⏳ Đang kiểm chứng...';
+    DOM.btnCheckFacts.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang kiểm chứng...`;
     if (DOM.factcheckLoading) DOM.factcheckLoading.classList.remove('hidden');
 
     try {
@@ -2152,7 +2240,7 @@ async function handleCheckFacts() {
         alert('Lỗi kiểm chứng: ' + err.message);
     } finally {
         DOM.btnCheckFacts.disabled = false;
-        DOM.btnCheckFacts.innerHTML = '🔍 Bóc tách & Kiểm chứng';
+        DOM.btnCheckFacts.innerHTML = `${iconSvg('search', 'icon-sm')} Bóc tách &amp; Kiểm chứng`;
         if (DOM.factcheckLoading) DOM.factcheckLoading.classList.add('hidden');
     }
 }
@@ -2257,7 +2345,9 @@ function setupWorkflowUI() {
     if (moreBtn && extra) {
         moreBtn.addEventListener('click', () => {
             const hidden = extra.classList.toggle('hidden');
-            moreBtn.textContent = hidden ? '＋ Thêm nhịp ▾' : '－ Thu gọn ▴';
+            moreBtn.innerHTML = hidden
+                ? `${iconSvg('plus', 'icon-sm')} Thêm nhịp ${iconSvg('chevron-down', 'icon-sm')}`
+                : `${iconSvg('minus', 'icon-sm')} Thu gọn ${iconSvg('chevron-up', 'icon-sm')}`;
         });
     }
 
@@ -2504,28 +2594,12 @@ async function init() {
         DOM.btnModeFact.addEventListener('click', () => {
             state.factcheckMode = 'fact';
             DOM.btnModeFact.classList.add('active');
-            DOM.btnModeFact.style.borderColor = 'var(--accent, #38bdf8)';
-            DOM.btnModeFact.style.background = 'rgba(56, 189, 248, 0.15)';
-            DOM.btnModeFact.style.color = 'var(--text-primary)';
-            DOM.btnModeFact.style.fontWeight = '600';
             DOM.btnModeHypo.classList.remove('active');
-            DOM.btnModeHypo.style.borderColor = 'var(--border-color)';
-            DOM.btnModeHypo.style.background = 'var(--bg-surface)';
-            DOM.btnModeHypo.style.color = 'var(--text-muted)';
-            DOM.btnModeHypo.style.fontWeight = '500';
         });
         DOM.btnModeHypo.addEventListener('click', () => {
             state.factcheckMode = 'hypothesis';
             DOM.btnModeHypo.classList.add('active');
-            DOM.btnModeHypo.style.borderColor = 'var(--accent, #38bdf8)';
-            DOM.btnModeHypo.style.background = 'rgba(56, 189, 248, 0.15)';
-            DOM.btnModeHypo.style.color = 'var(--text-primary)';
-            DOM.btnModeHypo.style.fontWeight = '600';
             DOM.btnModeFact.classList.remove('active');
-            DOM.btnModeFact.style.borderColor = 'var(--border-color)';
-            DOM.btnModeFact.style.background = 'var(--bg-surface)';
-            DOM.btnModeFact.style.color = 'var(--text-muted)';
-            DOM.btnModeFact.style.fontWeight = '500';
         });
     }
 
@@ -2586,9 +2660,9 @@ async function init() {
 
     // Initial project load
     const projects = await fetchProjects();
-    if (projects.length > 0) {
+    if (projects && projects.length > 0) {
         await loadProject(projects[0].id);
-    } else {
+    } else if (projects) {
         await createNewProject();
     }
 }

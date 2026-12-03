@@ -84,3 +84,7 @@
 ## D21. Faster-Whisper Extraction for Audio-Aligned Karaoke Timings (Phase 22)
 - **Choice**: Use `get_word_timings()` powered by the in-memory Faster-Whisper base model to extract exact millisecond timestamps directly from the synthesized preview MP3 file in `POST /api/tts/preview`, with graceful fallback to heuristic length estimation. Pair this with pause-gap paragraph detection (`gap >= 0.5s`) and stray bracket sanitization.
 - **Reason**: Linear character-length estimation fundamentally fails when speech tempo varies across tags (`[fast]` vs `[slow]`) and natural sentence pauses, causing alternating audio/text drift. Whisper derives ground-truth word boundaries from the actual waveform within ~1s, producing 100% synchronized, glitch-free read-along highlighting.
+
+## D-001. UI Redesign Architecture: Vanilla HTML/CSS/JS, Dark-Only, Textarea Preserved
+- **Choice**: UI redesign stays vanilla HTML/CSS/JS, dark-only, textarea editor kept, one amber accent (`#e0a458`), no build step (per `DESIGN.md`).
+- **Reason**: Zero build step keeps single-click Windows startup (`start.bat`), preserves ~90 existing JS-bound DOM IDs across `static/app.js` and `static/topics.js`, and preserves 7 textarea selection/caret flows (quick pacing insertion, cheatsheet click-to-insert, highlight-to-preview, claim sentence highlighting, etc.).
