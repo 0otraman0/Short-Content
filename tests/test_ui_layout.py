@@ -322,5 +322,52 @@ class TestUILayout(unittest.TestCase):
             self.assertIsNotNone(m, f"Missing button #{btn_id}")
             self.assertIn("aria-label=", m.group(0), f"Button #{btn_id} missing aria-label")
 
+    def test_p_ui_2_modals_toasts_dialogs(self):
+        """Regression checks for P-UI-2 native <dialog> modals, toasts, confirm/prompt, banner, and list states."""
+        html_text = HTML_FILE.read_text(encoding="utf-8")
+        css_text = CSS_FILE.read_text(encoding="utf-8")
+        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
+
+        # 1. All 11 modals + shared #app-dialog use native <dialog class="app-dialog ...">
+        for modal_id in [
+            "voice-modal",
+            "topics-modal",
+            "export-modal",
+            "export-history-modal",
+            "suggestions-modal",
+            "rewrite-modal",
+            "outline-modal",
+            "auto-pace-modal",
+            "safe-rewrite-modal",
+            "audio-fx-modal",
+            "paragraph-takes-modal",
+            "app-dialog",
+        ]:
+            self.assertRegex(html_text, rf'<dialog[^>]*id="{modal_id}"[^>]*class="app-dialog\b')
+
+        # 2. No window.alert / window.confirm / window.prompt calls left in app.js or topics.js
+        for js in (app_js, topics_js):
+            self.assertNotRegex(js, r'\b(?:alert|confirm|prompt)\(')
+
+        # 3. Toast, confirmDialog, promptDialog, and persistent dismissible system banner exist
+        self.assertIn('id="toast-container"', html_text)
+        self.assertIn('id="system-banner"', html_text)
+        self.assertIn('id="btn-dismiss-banner"', html_text)
+        self.assertIn("function showToast(", app_js)
+        self.assertIn("function confirmDialog(", app_js)
+        self.assertIn("function promptDialog(", app_js)
+        self.assertIn("await confirmDialog(", app_js)
+        self.assertIn("await promptDialog(", app_js)
+        self.assertIn("dialog.app-dialog::backdrop", css_text)
+
+        # 4. List states (loading, empty, error with retry) exist across lists
+        self.assertIn("list-loading", app_js)
+        self.assertIn("list-error", app_js)
+        self.assertIn("btn-retry-list", app_js)
+        self.assertIn("list-loading", topics_js)
+        self.assertIn("list-error", topics_js)
+        self.assertIn("btn-retry-list", topics_js)
+
 if __name__ == "__main__":
     unittest.main()

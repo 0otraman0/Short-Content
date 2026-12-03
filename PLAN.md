@@ -673,11 +673,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ### P-UI-2: Modals, Toasts, and Dialogs
 - **Goal**: Standardize modals on one shared native `<dialog>` shell (Esc + backdrop close, 1px bordered header/body/footer), replace `alert()` with bottom-right toast notifications, and replace `window.confirm`/`window.prompt` with small `<dialog>` prompts.
-- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`, `tests/test_ui_layout.py`
 - **Requirements**: DESIGN.md, D-001, R4.8, R6.1
 - **Owner**: Builder
-- **Status**: not started
-- **How to test**: Trigger confirm/prompt/alert/modal flows in browser (delete, rename, voice, topics, export, errors) and run `tests/test_ui_layout.py`.
+- **Status**: done
+- **How to test**: Run `node --check static/app.js; node --check static/topics.js` and `.\venv\Scripts\python.exe -m unittest discover tests` (105/105 OK).
 
 ### P-UI-3: Main Workspace Layout
 - **Goal**: Rebuild top bar (always-visible voice, pacing preset, audio status), project sidebar, script editor + karaoke active-word style (`--accent` at 20% + underline), assistant/fact-check panels, and divider-separated lists with empty/loading/error+retry states while preserving ~90 JS-bound IDs and 7 textarea selection flows.

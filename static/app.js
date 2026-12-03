@@ -16,6 +16,171 @@ function iconSvg(name, extraClass = '') {
     return `<svg class="${cls}" aria-hidden="true"><use href="/static/icons.svg#${name}"></use></svg>`;
 }
 
+const modalReturnFocus = new WeakMap();
+
+function openModal(dialogEl) {
+    if (!dialogEl) return;
+    modalReturnFocus.set(dialogEl, document.activeElement);
+    if (typeof dialogEl.showModal === 'function') {
+        if (!dialogEl.open) dialogEl.showModal();
+    } else {
+        dialogEl.setAttribute('open', '');
+    }
+}
+
+function closeModal(dialogEl) {
+    if (!dialogEl) return;
+    if (typeof dialogEl.close === 'function') {
+        if (dialogEl.open) dialogEl.close();
+    } else {
+        dialogEl.removeAttribute('open');
+    }
+}
+
+window.openAppModal = openModal;
+window.closeAppModal = closeModal;
+
+function setupDialogBehaviors() {
+    document.querySelectorAll('dialog.app-dialog').forEach((dialogEl) => {
+        dialogEl.addEventListener('click', (e) => {
+            if (e.target === dialogEl) {
+                closeModal(dialogEl);
+            }
+        });
+        dialogEl.addEventListener('close', () => {
+            const prev = modalReturnFocus.get(dialogEl);
+            if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+                prev.focus();
+            }
+        });
+    });
+}
+
+function showToast(message, type = 'info', durationMs = 4500) {
+    const container = DOM.toastContainer || document.getElementById('toast-container');
+    if (!container) return;
+
+    const iconMap = {
+        success: 'check',
+        warning: 'alert-triangle',
+        error: 'alert-triangle',
+        info: 'lightbulb'
+    };
+    const toast = document.createElement('div');
+    toast.className = `toast-item toast-${type}`;
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    toast.innerHTML = `
+        <span class="toast-icon">${iconSvg(iconMap[type] || 'lightbulb', 'icon-sm')}</span>
+        <span class="toast-message">${escapeHtml(String(message || ''))}</span>
+        <button type="button" class="btn-icon toast-close" aria-label="Đóng thông báo">${iconSvg('x', 'icon-sm')}</button>
+    `;
+
+    const dismiss = () => {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+    };
+    toast.querySelector('.toast-close').addEventListener('click', dismiss);
+    container.appendChild(toast);
+
+    if (durationMs > 0) {
+        setTimeout(dismiss, durationMs);
+    }
+}
+
+function confirmDialog(message, options = {}) {
+    return new Promise((resolve) => {
+        const dlg = DOM.appDialog;
+        if (!dlg) {
+            resolve(false);
+            return;
+        }
+        DOM.appDialogTitle.textContent = options.title || 'Xác nhận';
+        DOM.appDialogMessage.textContent = message || '';
+        DOM.appDialogInputWrap.classList.add('hidden');
+        DOM.appDialogConfirm.textContent = options.confirmText || 'Xác nhận';
+        DOM.appDialogCancel.textContent = options.cancelText || 'Hủy';
+
+        let settled = false;
+        const finish = (val) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            closeModal(dlg);
+            resolve(val);
+        };
+        const onConfirm = () => finish(true);
+        const onCancel = () => finish(false);
+        const onClose = () => finish(false);
+
+        function cleanup() {
+            DOM.appDialogConfirm.removeEventListener('click', onConfirm);
+            DOM.appDialogCancel.removeEventListener('click', onCancel);
+            DOM.appDialogClose.removeEventListener('click', onCancel);
+            dlg.removeEventListener('close', onClose);
+        }
+
+        DOM.appDialogConfirm.addEventListener('click', onConfirm);
+        DOM.appDialogCancel.addEventListener('click', onCancel);
+        DOM.appDialogClose.addEventListener('click', onCancel);
+        dlg.addEventListener('close', onClose);
+
+        openModal(dlg);
+        DOM.appDialogConfirm.focus();
+    });
+}
+
+function promptDialog(message, defaultValue = '', options = {}) {
+    return new Promise((resolve) => {
+        const dlg = DOM.appDialog;
+        if (!dlg) {
+            resolve(null);
+            return;
+        }
+        DOM.appDialogTitle.textContent = options.title || 'Nhập thông tin';
+        DOM.appDialogMessage.textContent = message || '';
+        DOM.appDialogInputWrap.classList.remove('hidden');
+        DOM.appDialogInput.value = defaultValue || '';
+        DOM.appDialogInput.placeholder = options.placeholder || '';
+        DOM.appDialogConfirm.textContent = options.confirmText || 'Lưu';
+        DOM.appDialogCancel.textContent = options.cancelText || 'Hủy';
+
+        let settled = false;
+        const finish = (val) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            closeModal(dlg);
+            resolve(val);
+        };
+        const onConfirm = () => finish(DOM.appDialogInput.value);
+        const onCancel = () => finish(null);
+        const onClose = () => finish(null);
+        const onKeyDown = (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                onConfirm();
+            }
+        };
+
+        function cleanup() {
+            DOM.appDialogConfirm.removeEventListener('click', onConfirm);
+            DOM.appDialogCancel.removeEventListener('click', onCancel);
+            DOM.appDialogClose.removeEventListener('click', onCancel);
+            DOM.appDialogInput.removeEventListener('keydown', onKeyDown);
+            dlg.removeEventListener('close', onClose);
+        }
+
+        DOM.appDialogConfirm.addEventListener('click', onConfirm);
+        DOM.appDialogCancel.addEventListener('click', onCancel);
+        DOM.appDialogClose.addEventListener('click', onCancel);
+        DOM.appDialogInput.addEventListener('keydown', onKeyDown);
+        dlg.addEventListener('close', onClose);
+
+        openModal(dlg);
+        DOM.appDialogInput.focus();
+        DOM.appDialogInput.select();
+    });
+}
+
 // DOM Elements
 const DOM = {
     // Project & Sidebar
@@ -25,6 +190,18 @@ const DOM = {
     btnEditTitle: document.getElementById('btn-edit-title'),
     saveStatus: document.getElementById('save-status'),
     systemStatus: document.getElementById('system-status'),
+    systemBanner: document.getElementById('system-banner'),
+    systemBannerText: document.getElementById('system-banner-text'),
+    btnDismissBanner: document.getElementById('btn-dismiss-banner'),
+    appDialog: document.getElementById('app-dialog'),
+    appDialogTitle: document.getElementById('app-dialog-title'),
+    appDialogMessage: document.getElementById('app-dialog-message'),
+    appDialogInputWrap: document.getElementById('app-dialog-input-wrap'),
+    appDialogInput: document.getElementById('app-dialog-input'),
+    appDialogClose: document.getElementById('app-dialog-close'),
+    appDialogCancel: document.getElementById('app-dialog-cancel'),
+    appDialogConfirm: document.getElementById('app-dialog-confirm'),
+    toastContainer: document.getElementById('toast-container'),
 
     // Editor & Toolbar
     scriptEditor: document.getElementById('script-editor'),
@@ -257,22 +434,31 @@ async function fetchProjects() {
         return await res.json();
     } catch (err) {
         console.error(err);
-        alert('Lỗi tải danh sách dự án: ' + err.message);
+        showToast('Lỗi tải danh sách dự án: ' + err.message, 'error');
         return null;
     }
 }
 
 async function renderProjectsList() {
+    DOM.projectsList.innerHTML = `<div class="list-state list-loading">${iconSvg('loader', 'icon-sm')} <span>Đang tải danh sách dự án...</span></div>`;
     const projects = await fetchProjects();
     DOM.projectsList.innerHTML = '';
 
     if (!projects) {
-        DOM.projectsList.innerHTML = '<div class="empty-state">Không thể tải danh sách dự án. Vui lòng thử lại.</div>';
+        DOM.projectsList.innerHTML = `
+            <div class="list-state list-error">
+                ${iconSvg('alert-triangle', 'icon-sm')}
+                <span>Không thể tải danh sách dự án.</span>
+                <button type="button" class="btn-secondary btn-compact btn-retry-list">Thử lại</button>
+            </div>
+        `;
+        const retryBtn = DOM.projectsList.querySelector('.btn-retry-list');
+        if (retryBtn) retryBtn.addEventListener('click', renderProjectsList);
         return;
     }
 
     if (projects.length === 0) {
-        DOM.projectsList.innerHTML = '<div class="empty-state">Chưa có dự án nào.<br>Bấm "+ Mới" để bắt đầu!</div>';
+        DOM.projectsList.innerHTML = '<div class="list-state list-empty">Chưa có dự án nào.<br>Bấm "+ Mới" để bắt đầu!</div>';
         return;
     }
 
@@ -358,7 +544,7 @@ async function loadProject(id) {
         // Re-render project list to highlight active item
         renderProjectsList();
     } catch (err) {
-        alert('Lỗi tải dự án: ' + err.message);
+        showToast('Lỗi tải dự án: ' + err.message, 'error');
     }
 }
 
@@ -376,7 +562,7 @@ async function createNewProject() {
         const newProj = await res.json();
         await loadProject(newProj.id);
     } catch (err) {
-        alert('Lỗi tạo dự án: ' + err.message);
+        showToast('Lỗi tạo dự án: ' + err.message, 'error');
     }
 }
 
@@ -387,12 +573,16 @@ async function duplicateProject(id) {
         const duplicated = await res.json();
         await loadProject(duplicated.id);
     } catch (err) {
-        alert('Lỗi nhân bản: ' + err.message);
+        showToast('Lỗi nhân bản: ' + err.message, 'error');
     }
 }
 
 async function deleteProject(id, title) {
-    if (!confirm(`Bạn có chắc muốn xóa dự án "${title || id}"?`)) return;
+    const ok = await confirmDialog(`Bạn có chắc muốn xóa dự án "${title || id}"?`, {
+        title: 'Xóa dự án',
+        confirmText: 'Xóa dự án'
+    });
+    if (!ok) return;
 
     try {
         const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' });
@@ -412,16 +602,19 @@ async function deleteProject(id, title) {
             await createNewProject();
         }
     } catch (err) {
-        alert('Lỗi xóa dự án: ' + err.message);
+        showToast('Lỗi xóa dự án: ' + err.message, 'error');
     }
 }
 
 async function renameProject(id, currentTitle) {
-    const newTitle = prompt('Nhập tên mới cho dự án:', currentTitle || '');
+    const newTitle = await promptDialog('Nhập tên mới cho dự án:', currentTitle || '', {
+        title: 'Đổi tên dự án',
+        confirmText: 'Lưu tên'
+    });
     if (newTitle === null) return; // Người dùng bấm Hủy
     const cleanTitle = newTitle.trim();
     if (!cleanTitle) {
-        alert('Tên dự án không được để trống.');
+        showToast('Tên dự án không được để trống.', 'warning');
         return;
     }
 
@@ -442,7 +635,7 @@ async function renameProject(id, currentTitle) {
 
         await renderProjectsList();
     } catch (err) {
-        alert('Lỗi đổi tên dự án: ' + err.message);
+        showToast('Lỗi đổi tên dự án: ' + err.message, 'error');
     }
 }
 
@@ -657,6 +850,25 @@ function insertTagAtCursor(tagText) {
 // 5. System Status & Diagnostics (R5.7)
 // ==========================================
 
+function updateSystemBanner(kind, htmlContent) {
+    if (!DOM.systemBanner || !DOM.systemBannerText) return;
+    if (!kind) {
+        DOM.systemBanner.classList.add('hidden');
+        DOM.systemBanner.classList.remove('is-error', 'is-warn');
+        DOM.systemBannerText.innerHTML = '';
+        return;
+    }
+    const dismissedKey = `dismissed_banner_${kind}`;
+    if (sessionStorage.getItem(dismissedKey) === '1') {
+        DOM.systemBanner.classList.add('hidden');
+        return;
+    }
+    DOM.systemBanner.dataset.bannerKind = kind;
+    DOM.systemBanner.classList.remove('hidden', 'is-error', 'is-warn');
+    DOM.systemBanner.classList.add(kind === 'ffmpeg' ? 'is-error' : 'is-warn');
+    DOM.systemBannerText.innerHTML = htmlContent;
+}
+
 async function checkSystemStatus() {
     try {
         const res = await fetch('/api/status');
@@ -668,39 +880,27 @@ async function checkSystemStatus() {
 
         if (!data.ffmpeg) {
             dotClass = 'status-dot-error';
-            statusText = `${iconSvg('alert-triangle', 'icon-sm')} Thiếu FFmpeg (Bấm xem cách cài)`;
-            DOM.systemStatus.onclick = () => {
-                alert(
-                    "CHƯA TÌM THẤY FFMPEG TRÊN HỆ THỐNG!\n\n" +
-                    "FFmpeg là công cụ bắt buộc để ghép audio và chuẩn hóa âm lượng theo chuẩn EBU R128.\n\n" +
-                    "Cách cài đặt tự động trên Windows:\n" +
-                    "1. Mở PowerShell (hoặc Terminal)\n" +
-                    "2. Chạy lệnh: winget install Gyan.FFmpeg\n" +
-                    "3. Khởi động lại ứng dụng (chạy lại start.bat)"
-                );
-            };
-            DOM.systemStatus.classList.add('is-clickable');
+            statusText = `${iconSvg('alert-triangle', 'icon-sm')} Thiếu FFmpeg`;
+            updateSystemBanner(
+                'ffmpeg',
+                `<span class="system-banner-icon">${iconSvg('alert-triangle', 'icon-sm')}</span>` +
+                `<span><strong>Thiếu FFmpeg:</strong> Bắt buộc để ghép audio &amp; chuẩn hóa EBU R128. Mở PowerShell chạy <code>winget install Gyan.FFmpeg</code> rồi khởi động lại <code>start.bat</code>.</span>`
+            );
         } else if (!data.has_gemini_key) {
             dotClass = 'status-dot-warn';
             statusText = `${iconSvg('alert-triangle', 'icon-sm')} Thiếu GEMINI_API_KEY`;
-            DOM.systemStatus.onclick = () => {
-                alert(
-                    "CHƯA CẤU HÌNH KHÓA GEMINI_API_KEY!\n\n" +
-                    "Các tính năng trợ lý viết kịch bản, thêm nhịp đọc và kiểm chứng nguồn cần khóa Gemini API miễn phí.\n\n" +
-                    "Cách cấu hình:\n" +
-                    "1. Truy cập https://aistudio.google.com và tạo khóa API miễn phí\n" +
-                    "2. Mở file .env trong thư mục phần mềm\n" +
-                    "3. Điền: GEMINI_API_KEY=khóa_vừa_tạo\n" +
-                    "4. Khởi động lại ứng dụng (start.bat)"
-                );
-            };
-            DOM.systemStatus.classList.add('is-clickable');
+            updateSystemBanner(
+                'gemini',
+                `<span class="system-banner-icon">${iconSvg('alert-triangle', 'icon-sm')}</span>` +
+                `<span><strong>Thiếu GEMINI_API_KEY:</strong> Trợ lý viết, tự thêm nhịp &amp; kiểm chứng cần khóa miễn phí tại aistudio.google.com. Thêm <code>GEMINI_API_KEY=...</code> vào file <code>.env</code> và khởi động lại.</span>`
+            );
         } else {
             statusText = `Hệ thống sẵn sàng (${data.gpu && data.gpu.has_gpu ? 'GPU' : 'CPU'})`;
-            DOM.systemStatus.onclick = null;
-            DOM.systemStatus.classList.remove('is-clickable');
+            updateSystemBanner(null, '');
         }
 
+        DOM.systemStatus.onclick = null;
+        DOM.systemStatus.classList.remove('is-clickable');
         DOM.systemStatus.innerHTML = `<span class="status-dot ${dotClass}"></span> ${statusText}`;
         DOM.systemStatus.title = `Model AI: ${data.config.model} | Giọng: ${data.config.voice}`;
     } catch (err) {
@@ -834,7 +1034,7 @@ async function handleAudioPreview(scope = 'auto') {
     const textarea = DOM.scriptEditor;
     const fullText = textarea.value.trim();
     if (!fullText) {
-        alert('Vui lòng nhập nội dung kịch bản để nghe đọc thử nhịp điệu.');
+        showToast('Vui lòng nhập nội dung kịch bản để nghe đọc thử nhịp điệu.', 'warning');
         return;
     }
 
@@ -880,7 +1080,7 @@ async function handleAudioPreview(scope = 'auto') {
     }
 
     if (!targetText) {
-        alert('Đoạn văn bản đang trống.');
+        showToast('Đoạn văn bản đang trống.', 'warning');
         return;
     }
 
@@ -959,7 +1159,7 @@ async function handleAudioPreview(scope = 'auto') {
         if (err.name === 'AbortError') {
             if (DOM.audioPreviewLabel) DOM.audioPreviewLabel.innerHTML = `${iconSvg('square', 'icon-sm')} Đã hủy tạo âm thanh.`;
         } else {
-            alert('Lỗi nghe đọc thử: ' + err.message);
+            showToast('Lỗi nghe đọc thử: ' + err.message, 'error');
             if (DOM.audioPreviewLabel) DOM.audioPreviewLabel.innerHTML = `${iconSvg('x', 'icon-sm')} Lỗi tạo âm thanh.`;
         }
     } finally {
@@ -982,7 +1182,7 @@ function renderFilteredVoices() {
     });
 
     if (!filtered.length) {
-        DOM.voiceOptionsList.innerHTML = '<div class="empty-state">Không có giọng đọc nào trong danh mục này.</div>';
+        DOM.voiceOptionsList.innerHTML = '<div class="list-state list-empty">Không có giọng đọc nào trong danh mục này.</div>';
         return;
     }
 
@@ -1052,7 +1252,7 @@ function renderFilteredVoices() {
                 previewBtn.disabled = false;
                 previewBtn.innerHTML = `${iconSvg('play', 'icon-sm')} Đang phát`;
             } catch (err) {
-                alert('Lỗi nghe thử: ' + err.message);
+                showToast('Lỗi nghe thử: ' + err.message, 'error');
                 previewBtn.disabled = false;
                 previewBtn.innerHTML = `${iconSvg('volume', 'icon-sm')} Thử giọng`;
             }
@@ -1075,8 +1275,8 @@ function setupVoiceModalTabs() {
 }
 
 async function openVoiceModal() {
-    DOM.voiceModal.classList.remove('hidden');
-    DOM.voiceOptionsList.innerHTML = '<div class="empty-state">Đang tải danh sách giọng đọc nam tiếng Anh...</div>';
+    openModal(DOM.voiceModal);
+    DOM.voiceOptionsList.innerHTML = `<div class="list-state list-loading">${iconSvg('loader', 'icon-sm')} <span>Đang tải danh sách giọng đọc nam tiếng Anh...</span></div>`;
     setupVoiceModalTabs();
 
     try {
@@ -1092,16 +1292,28 @@ async function openVoiceModal() {
 
         renderFilteredVoices();
     } catch (err) {
-        DOM.voiceOptionsList.innerHTML = `<div class="empty-state is-error">Lỗi: ${escapeHtml(err.message)}</div>`;
+        DOM.voiceOptionsList.innerHTML = `
+            <div class="list-state list-error">
+                ${iconSvg('alert-triangle', 'icon-sm')}
+                <span>Lỗi: ${escapeHtml(err.message)}</span>
+                <button type="button" class="btn-secondary btn-compact btn-retry-list">Thử lại</button>
+            </div>
+        `;
+        const retryBtn = DOM.voiceOptionsList.querySelector('.btn-retry-list');
+        if (retryBtn) retryBtn.addEventListener('click', openVoiceModal);
     }
 }
 
-function closeVoiceModal() {
+function cleanupVoicePreviewAudio() {
     if (voicePreviewAudio) {
         voicePreviewAudio.pause();
         voicePreviewAudio = null;
     }
-    DOM.voiceModal.classList.add('hidden');
+}
+
+function closeVoiceModal() {
+    cleanupVoicePreviewAudio();
+    closeModal(DOM.voiceModal);
 }
 
 async function saveSelectedVoice() {
@@ -1129,9 +1341,9 @@ async function saveSelectedVoice() {
 
         closeVoiceModal();
         checkSystemStatus();
-        alert(`Đã khóa thành công giọng đọc: ${selectedVoiceId} (${data.provider || 'edge-tts'})`);
+        showToast(`Đã khóa thành công giọng đọc: ${selectedVoiceId} (${data.provider || 'edge-tts'})`, 'success');
     } catch (err) {
-        alert('Lỗi khóa giọng đọc: ' + err.message);
+        showToast('Lỗi khóa giọng đọc: ' + err.message, 'error');
     } finally {
         DOM.btnSaveVoice.disabled = false;
         DOM.btnSaveVoice.textContent = 'Khóa giọng đọc này';
@@ -1146,13 +1358,13 @@ let exportPollTimer = null;
 
 async function handleStartExport() {
     if (!state.currentProject) {
-        alert('Vui lòng chọn hoặc tạo một dự án trước.');
+        showToast('Vui lòng chọn hoặc tạo một dự án trước.', 'warning');
         return;
     }
 
     const script = DOM.scriptEditor.value.trim();
     if (!script) {
-        alert('Kịch bản đang trống. Vui lòng nhập nội dung kịch bản trước khi xuất.');
+        showToast('Kịch bản đang trống. Vui lòng nhập nội dung kịch bản trước khi xuất.', 'warning');
         return;
     }
 
@@ -1173,7 +1385,7 @@ async function handleStartExport() {
     }
 
     // Open export modal into Pre-Export Audition Review state (R5.10)
-    DOM.exportModal.classList.remove('hidden');
+    openModal(DOM.exportModal);
     if (DOM.exportPrecheckSection) DOM.exportPrecheckSection.classList.remove('hidden');
     DOM.exportProgressSection.classList.add('hidden');
     DOM.exportResultSection.classList.add('hidden');
@@ -1201,7 +1413,7 @@ async function handleStartExport() {
 async function handleModalAudition() {
     const script = DOM.scriptEditor.value.trim();
     if (!script) {
-        alert('Kịch bản đang trống.');
+        showToast('Kịch bản đang trống.', 'warning');
         return;
     }
 
@@ -1235,7 +1447,7 @@ async function handleModalAudition() {
             if (DOM.exportAuditionStatus) DOM.exportAuditionStatus.innerHTML = `<span class="status-text-success">${iconSvg('check', 'icon-sm')} Đã sẵn sàng phát</span>`;
         }
     } catch (err) {
-        alert('Lỗi đọc thử: ' + err.message);
+        showToast('Lỗi đọc thử: ' + err.message, 'error');
         if (DOM.exportAuditionStatus) DOM.exportAuditionStatus.textContent = 'Lỗi đọc thử';
     } finally {
         DOM.btnModalPreviewAudio.disabled = false;
@@ -1260,7 +1472,7 @@ function showExportFailure(message) {
     if (retryBtn) {
         retryBtn.classList.remove('hidden');
     }
-    alert('Lỗi xuất Audio & Phụ đề: ' + message);
+    showToast('Lỗi xuất Audio & Phụ đề: ' + message, 'error');
 }
 
 async function executeActualExport() {
@@ -1355,12 +1567,17 @@ function pollExportProgress(projectId, jobId) {
     }, 1000);
 }
 
-function closeExportModal() {
+function cleanupExportModalState() {
     clearInterval(exportPollTimer);
+    exportPollTimer = null;
     if (DOM.exportAuditionPlayer) {
         DOM.exportAuditionPlayer.pause();
     }
-    DOM.exportModal.classList.add('hidden');
+}
+
+function closeExportModal() {
+    cleanupExportModalState();
+    closeModal(DOM.exportModal);
 }
 
 // ==========================================
@@ -1369,12 +1586,12 @@ function closeExportModal() {
 
 async function openExportHistoryModal() {
     if (!state.currentProject) {
-        alert('Vui lòng chọn hoặc tạo một dự án trước.');
+        showToast('Vui lòng chọn hoặc tạo một dự án trước.', 'warning');
         return;
     }
 
-    DOM.exportHistoryModal.classList.remove('hidden');
-    DOM.exportHistoryList.innerHTML = '<div class="list-loading">Đang tải lịch sử các bản audio...</div>';
+    openModal(DOM.exportHistoryModal);
+    DOM.exportHistoryList.innerHTML = `<div class="list-state list-loading">${iconSvg('loader', 'icon-sm')} <span>Đang tải lịch sử các bản audio...</span></div>`;
 
     try {
         const res = await fetch(`/api/projects/${state.currentProject.id}/exports`);
@@ -1451,12 +1668,20 @@ async function openExportHistoryModal() {
         });
 
     } catch (err) {
-        DOM.exportHistoryList.innerHTML = `<div class="list-error">Lỗi: ${escapeHtml(err.message)}</div>`;
+        DOM.exportHistoryList.innerHTML = `
+            <div class="list-state list-error">
+                ${iconSvg('alert-triangle', 'icon-sm')}
+                <span>Lỗi: ${escapeHtml(err.message)}</span>
+                <button type="button" class="btn-secondary btn-compact btn-retry-list">Thử lại</button>
+            </div>
+        `;
+        const retryBtn = DOM.exportHistoryList.querySelector('.btn-retry-list');
+        if (retryBtn) retryBtn.addEventListener('click', openExportHistoryModal);
     }
 }
 
 function closeExportHistoryModal() {
-    DOM.exportHistoryModal.classList.add('hidden');
+    closeModal(DOM.exportHistoryModal);
 }
 
 // ==========================================
@@ -1464,7 +1689,7 @@ function closeExportHistoryModal() {
 // ==========================================
 
 async function openAudioFxModal() {
-    DOM.audioFxModal.classList.remove('hidden');
+    openModal(DOM.audioFxModal);
     if (DOM.fxSaveStatus) DOM.fxSaveStatus.classList.add('hidden');
     try {
         const res = await fetch('/api/config/audio-enhancements');
@@ -1481,12 +1706,12 @@ async function openAudioFxModal() {
         if (DOM.fxLoudnorm) DOM.fxLoudnorm.checked = enh.loudnorm !== false;
     } catch (err) {
         console.error('Lỗi tải cấu hình FX:', err);
-        alert('Lỗi tải cấu hình Audio FX: ' + err.message);
+        showToast('Lỗi tải cấu hình Audio FX: ' + err.message, 'error');
     }
 }
 
 function closeAudioFxModal() {
-    DOM.audioFxModal.classList.add('hidden');
+    closeModal(DOM.audioFxModal);
 }
 
 async function saveAudioFxSettings() {
@@ -1516,7 +1741,7 @@ async function saveAudioFxSettings() {
             if (DOM.fxSaveStatus) DOM.fxSaveStatus.classList.add('hidden');
         }, 2500);
     } catch (err) {
-        alert('Lỗi khi lưu cấu hình âm thanh: ' + err.message);
+        showToast('Lỗi khi lưu cấu hình âm thanh: ' + err.message, 'error');
     } finally {
         DOM.btnSaveAudioFx.disabled = false;
         DOM.btnSaveAudioFx.textContent = 'Lưu cấu hình';
@@ -1542,13 +1767,13 @@ function getScriptParagraphs() {
 
 async function openParagraphTakesModal() {
     if (!state.currentProject) {
-        alert('Vui lòng chọn hoặc tạo một dự án trước.');
+        showToast('Vui lòng chọn hoặc tạo một dự án trước.', 'warning');
         return;
     }
 
     takesParagraphs = getScriptParagraphs();
     if (takesParagraphs.length === 0) {
-        alert('Kịch bản đang trống. Vui lòng nhập nội dung kịch bản trước khi tạo bản thu.');
+        showToast('Kịch bản đang trống. Vui lòng nhập nội dung kịch bản trước khi tạo bản thu.', 'warning');
         return;
     }
 
@@ -1571,7 +1796,7 @@ async function openParagraphTakesModal() {
     });
 
     updateTakesParaPreview();
-    DOM.paragraphTakesModal.classList.remove('hidden');
+    openModal(DOM.paragraphTakesModal);
     await loadParagraphTakes(currentTakeParaIndex);
 }
 
@@ -1581,11 +1806,11 @@ function updateTakesParaPreview() {
 }
 
 function closeParagraphTakesModal() {
-    DOM.paragraphTakesModal.classList.add('hidden');
+    closeModal(DOM.paragraphTakesModal);
 }
 
 async function loadParagraphTakes(paraIndex) {
-    DOM.paragraphTakesList.innerHTML = '<div class="list-loading">Đang tải danh sách bản thu...</div>';
+    DOM.paragraphTakesList.innerHTML = `<div class="list-state list-loading">${iconSvg('loader', 'icon-sm')} <span>Đang tải danh sách bản thu...</span></div>`;
 
     try {
         const res = await fetch(`/api/projects/${state.currentProject.id}/paragraph-takes/${paraIndex}`);
@@ -1595,7 +1820,15 @@ async function loadParagraphTakes(paraIndex) {
 
         renderParagraphTakes(takes, paraIndex);
     } catch (err) {
-        DOM.paragraphTakesList.innerHTML = `<div class="list-error">Lỗi: ${escapeHtml(err.message)}</div>`;
+        DOM.paragraphTakesList.innerHTML = `
+            <div class="list-state list-error">
+                ${iconSvg('alert-triangle', 'icon-sm')}
+                <span>Lỗi: ${escapeHtml(err.message)}</span>
+                <button type="button" class="btn-secondary btn-compact btn-retry-list">Thử lại</button>
+            </div>
+        `;
+        const retryBtn = DOM.paragraphTakesList.querySelector('.btn-retry-list');
+        if (retryBtn) retryBtn.addEventListener('click', () => loadParagraphTakes(paraIndex));
     }
 }
 
@@ -1650,7 +1883,7 @@ async function generateNewTake() {
     if (!state.currentProject) return;
     const text = takesParagraphs[currentTakeParaIndex];
     if (!text) {
-        alert('Đoạn văn bản đang trống.');
+        showToast('Đoạn văn bản đang trống.', 'warning');
         return;
     }
 
@@ -1678,7 +1911,7 @@ async function generateNewTake() {
         const data = await res.json();
         renderParagraphTakes(data.takes, currentTakeParaIndex);
     } catch (err) {
-        alert('Lỗi tạo take mới: ' + err.message);
+        showToast('Lỗi tạo take mới: ' + err.message, 'error');
     } finally {
         DOM.btnGenerateNewTake.disabled = false;
         DOM.takesLoading.classList.add('hidden');
@@ -1697,7 +1930,7 @@ async function selectParagraphTake(paraIndex, takeId) {
         const data = await res.json();
         renderParagraphTakes(data.takes, paraIndex);
     } catch (err) {
-        alert('Lỗi chọn take: ' + err.message);
+        showToast('Lỗi chọn take: ' + err.message, 'error');
     }
 }
 
@@ -1708,7 +1941,7 @@ async function selectParagraphTake(paraIndex, takeId) {
 async function handleSuggestNext() {
     const script = DOM.scriptEditor.value.trim();
     if (!script) {
-        alert('Kịch bản đang trống. Vui lòng nhập nội dung hiện tại để Gemini gợi ý đoạn tiếp theo.');
+        showToast('Kịch bản đang trống. Vui lòng nhập nội dung hiện tại để Gemini gợi ý đoạn tiếp theo.', 'warning');
         return;
     }
 
@@ -1747,15 +1980,15 @@ async function handleSuggestNext() {
                 DOM.scriptEditor.value = current ? `${current}\n\n${text}` : text;
                 updateStatsDisplay();
                 scheduleAutosave();
-                DOM.suggestionsModal.classList.add('hidden');
+                closeModal(DOM.suggestionsModal);
             });
 
             DOM.suggestionsList.appendChild(card);
         });
 
-        DOM.suggestionsModal.classList.remove('hidden');
+        openModal(DOM.suggestionsModal);
     } catch (err) {
-        alert('Lỗi gợi ý: ' + err.message);
+        showToast('Lỗi gợi ý: ' + err.message, 'error');
     } finally {
         DOM.btnSuggestNext.disabled = false;
         DOM.btnSuggestNext.innerHTML = origText;
@@ -1765,7 +1998,7 @@ async function handleSuggestNext() {
 async function handleRewriteScript() {
     const script = DOM.scriptEditor.value.trim();
     if (!script) {
-        alert('Kịch bản đang trống. Vui lòng nhập nội dung trước khi yêu cầu viết lại.');
+        showToast('Kịch bản đang trống. Vui lòng nhập nội dung trước khi yêu cầu viết lại.', 'warning');
         return;
     }
 
@@ -1791,9 +2024,9 @@ async function handleRewriteScript() {
         DOM.rewriteOriginal.value = data.original || script;
         DOM.rewriteResult.value = data.rewritten || '';
 
-        DOM.rewriteModal.classList.remove('hidden');
+        openModal(DOM.rewriteModal);
     } catch (err) {
-        alert('Lỗi viết lại: ' + err.message);
+        showToast('Lỗi viết lại: ' + err.message, 'error');
     } finally {
         DOM.btnRewriteScript.disabled = false;
         DOM.btnRewriteScript.innerHTML = origText;
@@ -1807,7 +2040,7 @@ function handleApplyRewrite() {
         updateStatsDisplay();
         scheduleAutosave();
     }
-    DOM.rewriteModal.classList.add('hidden');
+    closeModal(DOM.rewriteModal);
 }
 
 function handleOpenOutlineModal() {
@@ -1816,13 +2049,13 @@ function handleOpenOutlineModal() {
     DOM.outlineLoading.classList.add('hidden');
     DOM.outlineResultSection.classList.add('hidden');
     DOM.btnApplyOutline.classList.add('hidden');
-    DOM.outlineModal.classList.remove('hidden');
+    openModal(DOM.outlineModal);
 }
 
 async function handleGenerateOutline() {
     const topic = DOM.outlineTopic.value.trim();
     if (!topic) {
-        alert('Vui lòng nhập chủ đề hoặc sự thật cần tạo kịch bản.');
+        showToast('Vui lòng nhập chủ đề hoặc sự thật cần tạo kịch bản.', 'warning');
         return;
     }
 
@@ -1851,30 +2084,33 @@ async function handleGenerateOutline() {
         DOM.outlineResultSection.classList.remove('hidden');
         DOM.btnApplyOutline.classList.remove('hidden');
     } catch (err) {
-        alert('Lỗi tạo khung: ' + err.message);
+        showToast('Lỗi tạo khung: ' + err.message, 'error');
     } finally {
         DOM.outlineLoading.classList.add('hidden');
         DOM.btnGenerateOutline.disabled = false;
     }
 }
 
-function handleApplyOutline() {
+async function handleApplyOutline() {
     const draft = DOM.outlineResult.value.trim();
     if (draft) {
-        const proceed = DOM.scriptEditor.value.trim() === '' || confirm('Thay thế nội dung kịch bản hiện tại bằng kịch bản vừa dựng?');
+        const proceed = DOM.scriptEditor.value.trim() === '' || await confirmDialog('Thay thế nội dung kịch bản hiện tại bằng kịch bản vừa dựng?', {
+            title: 'Áp dụng kịch bản phác thảo',
+            confirmText: 'Thay thế'
+        });
         if (proceed) {
             DOM.scriptEditor.value = draft;
             updateStatsDisplay();
             scheduleAutosave();
         }
     }
-    DOM.outlineModal.classList.add('hidden');
+    closeModal(DOM.outlineModal);
 }
 
 async function handleAutoPace() {
     const script = DOM.scriptEditor.value.trim();
     if (!script) {
-        alert('Kịch bản đang trống. Vui lòng nhập nội dung kịch bản trước khi thêm nhịp.');
+        showToast('Kịch bản đang trống. Vui lòng nhập nội dung kịch bản trước khi thêm nhịp.', 'warning');
         return;
     }
 
@@ -1898,9 +2134,9 @@ async function handleAutoPace() {
         DOM.autoPaceOriginal.value = data.original || script;
         DOM.autoPaceResult.value = data.paced || '';
 
-        DOM.autoPaceModal.classList.remove('hidden');
+        openModal(DOM.autoPaceModal);
     } catch (err) {
-        alert('Lỗi thêm nhịp điệu: ' + err.message);
+        showToast('Lỗi thêm nhịp điệu: ' + err.message, 'error');
     } finally {
         DOM.btnAutoPace.disabled = false;
         DOM.btnAutoPace.innerHTML = origText;
@@ -1914,7 +2150,7 @@ function handleApplyAutoPace() {
         updateStatsDisplay();
         scheduleAutosave();
     }
-    DOM.autoPaceModal.classList.add('hidden');
+    closeModal(DOM.autoPaceModal);
 }
 
 // ==========================================
@@ -2058,7 +2294,7 @@ async function saveProjectClaims() {
         }
     } catch (err) {
         console.error('Error saving claims:', err);
-        alert('Lỗi lưu danh sách kiểm chứng: ' + err.message);
+        showToast('Lỗi lưu danh sách kiểm chứng: ' + err.message, 'error');
     }
 }
 
@@ -2201,13 +2437,13 @@ function renderHypothesisView(data) {
 
 async function handleCheckFacts() {
     if (!state.currentProject) {
-        alert('Vui lòng chọn hoặc tạo dự án trước khi kiểm chứng.');
+        showToast('Vui lòng chọn hoặc tạo dự án trước khi kiểm chứng.', 'warning');
         return;
     }
 
     const script = DOM.scriptEditor.value.trim();
     if (!script) {
-        alert('Kịch bản đang trống. Vui lòng nhập nội dung trước khi kiểm chứng.');
+        showToast('Kịch bản đang trống. Vui lòng nhập nội dung trước khi kiểm chứng.', 'warning');
         return;
     }
 
@@ -2239,7 +2475,18 @@ async function handleCheckFacts() {
             renderClaimsList(state.currentProject.claims);
         }
     } catch (err) {
-        alert('Lỗi kiểm chứng: ' + err.message);
+        showToast('Lỗi kiểm chứng: ' + err.message, 'error');
+        if (DOM.claimsList) {
+            DOM.claimsList.innerHTML = `
+                <div class="list-state list-error">
+                    ${iconSvg('alert-triangle', 'icon-sm')}
+                    <span>Lỗi kiểm chứng: ${escapeHtml(err.message)}</span>
+                    <button type="button" class="btn-secondary btn-compact btn-retry-list">Thử lại</button>
+                </div>
+            `;
+            const retryBtn = DOM.claimsList.querySelector('.btn-retry-list');
+            if (retryBtn) retryBtn.addEventListener('click', handleCheckFacts);
+        }
     } finally {
         DOM.btnCheckFacts.disabled = false;
         DOM.btnCheckFacts.innerHTML = `${iconSvg('search', 'icon-sm')} Bóc tách &amp; Kiểm chứng`;
@@ -2254,7 +2501,7 @@ async function handleSafeRewrite(claim) {
     DOM.safeOrigSentence.value = claim.sentence || claim.text;
     DOM.safeNewSentence.value = 'Đang phân tích câu an toàn...';
     DOM.btnApplySafeRewrite.disabled = true;
-    DOM.safeRewriteModal.classList.remove('hidden');
+    openModal(DOM.safeRewriteModal);
 
     try {
         const res = await fetch('/api/factcheck/rewrite-sentence', {
@@ -2298,7 +2545,7 @@ function handleApplySafeRewrite() {
         scheduleAutosave();
         renderClaimsList(state.currentProject.claims);
     }
-    DOM.safeRewriteModal.classList.add('hidden');
+    closeModal(DOM.safeRewriteModal);
 }
 
 // ==========================================
@@ -2543,20 +2790,20 @@ async function init() {
         DOM.btnSuggestNext.addEventListener('click', handleSuggestNext);
     }
     if (DOM.btnCloseSuggestionsModal) {
-        DOM.btnCloseSuggestionsModal.addEventListener('click', () => DOM.suggestionsModal.classList.add('hidden'));
+        DOM.btnCloseSuggestionsModal.addEventListener('click', () => closeModal(DOM.suggestionsModal));
     }
     if (DOM.btnCancelSuggestions) {
-        DOM.btnCancelSuggestions.addEventListener('click', () => DOM.suggestionsModal.classList.add('hidden'));
+        DOM.btnCancelSuggestions.addEventListener('click', () => closeModal(DOM.suggestionsModal));
     }
 
     if (DOM.btnRewriteScript) {
         DOM.btnRewriteScript.addEventListener('click', handleRewriteScript);
     }
     if (DOM.btnCloseRewriteModal) {
-        DOM.btnCloseRewriteModal.addEventListener('click', () => DOM.rewriteModal.classList.add('hidden'));
+        DOM.btnCloseRewriteModal.addEventListener('click', () => closeModal(DOM.rewriteModal));
     }
     if (DOM.btnCancelRewrite) {
-        DOM.btnCancelRewrite.addEventListener('click', () => DOM.rewriteModal.classList.add('hidden'));
+        DOM.btnCancelRewrite.addEventListener('click', () => closeModal(DOM.rewriteModal));
     }
     if (DOM.btnApplyRewrite) {
         DOM.btnApplyRewrite.addEventListener('click', handleApplyRewrite);
@@ -2572,20 +2819,20 @@ async function init() {
         DOM.btnApplyOutline.addEventListener('click', handleApplyOutline);
     }
     if (DOM.btnCloseOutlineModal) {
-        DOM.btnCloseOutlineModal.addEventListener('click', () => DOM.outlineModal.classList.add('hidden'));
+        DOM.btnCloseOutlineModal.addEventListener('click', () => closeModal(DOM.outlineModal));
     }
     if (DOM.btnCancelOutline) {
-        DOM.btnCancelOutline.addEventListener('click', () => DOM.outlineModal.classList.add('hidden'));
+        DOM.btnCancelOutline.addEventListener('click', () => closeModal(DOM.outlineModal));
     }
 
     if (DOM.btnAutoPace) {
         DOM.btnAutoPace.addEventListener('click', handleAutoPace);
     }
     if (DOM.btnCloseAutoPaceModal) {
-        DOM.btnCloseAutoPaceModal.addEventListener('click', () => DOM.autoPaceModal.classList.add('hidden'));
+        DOM.btnCloseAutoPaceModal.addEventListener('click', () => closeModal(DOM.autoPaceModal));
     }
     if (DOM.btnCancelAutoPace) {
-        DOM.btnCancelAutoPace.addEventListener('click', () => DOM.autoPaceModal.classList.add('hidden'));
+        DOM.btnCancelAutoPace.addEventListener('click', () => closeModal(DOM.autoPaceModal));
     }
     if (DOM.btnApplyAutoPace) {
         DOM.btnApplyAutoPace.addEventListener('click', handleApplyAutoPace);
@@ -2609,13 +2856,28 @@ async function init() {
         DOM.btnCheckFacts.addEventListener('click', handleCheckFacts);
     }
     if (DOM.btnCloseSafeRewrite) {
-        DOM.btnCloseSafeRewrite.addEventListener('click', () => DOM.safeRewriteModal.classList.add('hidden'));
+        DOM.btnCloseSafeRewrite.addEventListener('click', () => closeModal(DOM.safeRewriteModal));
     }
     if (DOM.btnCancelSafeRewrite) {
-        DOM.btnCancelSafeRewrite.addEventListener('click', () => DOM.safeRewriteModal.classList.add('hidden'));
+        DOM.btnCancelSafeRewrite.addEventListener('click', () => closeModal(DOM.safeRewriteModal));
     }
     if (DOM.btnApplySafeRewrite) {
         DOM.btnApplySafeRewrite.addEventListener('click', handleApplySafeRewrite);
+    }
+
+    setupDialogBehaviors();
+    if (DOM.voiceModal) {
+        DOM.voiceModal.addEventListener('close', cleanupVoicePreviewAudio);
+    }
+    if (DOM.exportModal) {
+        DOM.exportModal.addEventListener('close', cleanupExportModalState);
+    }
+    if (DOM.btnDismissBanner && DOM.systemBanner) {
+        DOM.btnDismissBanner.addEventListener('click', () => {
+            const kind = DOM.systemBanner.dataset.bannerKind;
+            if (kind) sessionStorage.setItem(`dismissed_banner_${kind}`, '1');
+            DOM.systemBanner.classList.add('hidden');
+        });
     }
 
     if (DOM.presetSelector) {

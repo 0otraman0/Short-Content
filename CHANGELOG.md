@@ -2,6 +2,17 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - P-UI-2: Modals, Toasts, Dialogs, Banner & List States
+- **Links**: Plan item `P-UI-2` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
+- **Changes**:
+  1. `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`: Converted all 11 modals (`#voice-modal`, `#topics-modal`, `#export-modal`, `#export-history-modal`, `#suggestions-modal`, `#rewrite-modal`, `#outline-modal`, `#auto-pace-modal`, `#safe-rewrite-modal`, `#audio-fx-modal`, `#paragraph-takes-modal`) onto a unified native `<dialog class="app-dialog">` shell preserving all inner IDs, with Esc + backdrop click close, native focus trapping, and focus restoration on close (`openModal`/`closeModal`/`setupDialogBehaviors`).
+  2. `static/index.html`, `static/style.css`, `static/app.js`: Added bottom-right toast component (`#toast-container`, `showToast()`) replacing all `alert()` calls; added shared `#app-dialog` (`confirmDialog()`, `promptDialog()`) replacing `confirm()`/`prompt()` in `deleteProject()`, `renameProject()`, and `handleApplyOutline()`; added persistent dismissible top `#system-banner` (`updateSystemBanner()`) for FFmpeg and `GEMINI_API_KEY` warnings.
+  3. `static/style.css`: Removed nested-card stacks in `#topics-modal` (`.topic-card`, `.ai-topics-box`, `.ai-topic-card`), `#export-modal` (`.audition-box`, `.export-downloads .btn-card`), and hypothesis view (`.hypo-summary-card`, `.safe-wording-box`, `.hypo-card`), replacing them with `1px solid var(--border)` dividers and spacing.
+  4. `static/style.css`: Normalized chip/badge styling (`.topic-type-badge`, `.hypo-consensus-badge`, `.claim-badge`, `.history-badge`, `.audio-preview-tag`) to flat neutral `DESIGN.md` chips (`--bg-raised`, `1px solid var(--border)`, `6px` radius).
+  5. `static/app.js`, `static/topics.js`, `static/style.css`: Added consistent loading, empty, and error+retry (`.btn-retry-list`) states across projects, voices, claims, export history, takes, and topics lists (ensuring `fetchProjects` failure shows an error+retry state rather than empty). Bumped cache-busters to `style.css?v=25`, `app.js?v=27`, `topics.js?v=26`.
+  6. `tests/test_ui_layout.py`: Added `test_p_ui_2_modals_toasts_dialogs`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0), `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics -v` (29/29 pass), and full suite `.\venv\Scripts\python.exe -m unittest discover tests` (105/105 pass in 95.70s).
+
 ## [2026-12-03] - P-UI-1b: Post-Foundation Visual Polish
 - **Links**: Plan item `P-UI-1b` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
 - **Changes**:

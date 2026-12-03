@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=24">
+    <link rel="stylesheet" href="/static/style.css?v=25">
 </head>
 <body>
     <div class="app-layout">
@@ -100,6 +100,11 @@
                     <button id="btn-toggle-panel" class="btn-icon" title="Ẩn/hiện trợ lý AI" aria-label="Ẩn/hiện trợ lý AI"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#bot"></use></svg></button>
                 </div>
             </header>
+
+            <div id="system-banner" class="system-banner hidden" role="status">
+                <div id="system-banner-text" class="system-banner-text"></div>
+                <button id="btn-dismiss-banner" type="button" class="btn-icon btn-compact" title="Ẩn thông báo" aria-label="Ẩn thông báo"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
+            </div>
 
             <div class="editor-container">
                 <div class="editor-toolbar">
@@ -242,9 +247,8 @@
     </div>
 
     <!-- Voice Selection Modal -->
-    <div id="voice-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-md">
-            <div class="modal-header">
+    <dialog id="voice-modal" class="app-dialog modal-card modal-card-md">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> Chọn và khóa giọng đọc nam</h3>
                 <button id="btn-close-voice-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -263,13 +267,11 @@
                 <button id="btn-cancel-voice" class="btn-secondary">Hủy</button>
                 <button id="btn-save-voice" class="btn-primary">Khóa giọng đọc này</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Topic Selection Modal (Phase 15.4) -->
-    <div id="topics-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-lg">
-            <div class="modal-header">
+    <dialog id="topics-modal" class="app-dialog modal-card modal-card-lg">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Chọn chủ đề</h3>
                 <button id="btn-close-topics-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -304,13 +306,11 @@
             <div class="modal-footer">
                 <button id="btn-cancel-topics" class="btn-secondary">Đóng</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Export Progress & Download Modal -->
-    <div id="export-modal" class="modal-overlay hidden">
-        <div class="modal-card render-card">
-            <div class="modal-header">
+    <dialog id="export-modal" class="app-dialog modal-card render-card">
+        <div class="modal-header">
                 <h3 id="export-modal-title"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#package"></use></svg> Xuất Audio &amp; Phụ đề</h3>
                 <button id="btn-close-export-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -383,13 +383,11 @@
             <div class="modal-footer">
                 <button id="btn-close-export" class="btn-secondary">Đóng</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Export History Modal (R5.8, R5.9) -->
-    <div id="export-history-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-wide">
-            <div class="modal-header">
+    <dialog id="export-history-modal" class="app-dialog modal-card modal-card-wide">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#history"></use></svg> Lịch sử các lần xuất Audio</h3>
                 <button id="btn-close-history-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -400,13 +398,11 @@
             <div class="modal-footer">
                 <button id="btn-close-history" class="btn-secondary">Đóng</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Suggest Next Paragraphs Modal (R3.1) -->
-    <div id="suggestions-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-sm">
-            <div class="modal-header">
+    <dialog id="suggestions-modal" class="app-dialog modal-card modal-card-sm">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#lightbulb"></use></svg> Gợi ý đoạn tiếp theo (3 lựa chọn)</h3>
                 <button id="btn-close-suggestions-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -417,13 +413,11 @@
             <div class="modal-footer">
                 <button id="btn-cancel-suggestions" class="btn-secondary">Đóng</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Rewrite Review Modal Before/After (R3.2) -->
-    <div id="rewrite-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-xl">
-            <div class="modal-header">
+    <dialog id="rewrite-modal" class="app-dialog modal-card modal-card-xl">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#pencil"></use></svg> So sánh &amp; Viết lại bài đang dở</h3>
                 <button id="btn-close-rewrite-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -443,13 +437,11 @@
                 <button id="btn-cancel-rewrite" class="btn-secondary">Hủy</button>
                 <button id="btn-apply-rewrite" class="btn-primary">Áp dụng bản viết lại này</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Outline Draft Modal (R3.3) -->
-    <div id="outline-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-lg">
-            <div class="modal-header">
+    <dialog id="outline-modal" class="app-dialog modal-card modal-card-lg">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#layers"></use></svg> Dựng khung kịch bản từ đầu</h3>
                 <button id="btn-close-outline-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -481,13 +473,11 @@
                 <button id="btn-generate-outline" class="btn-secondary">Tạo kịch bản</button>
                 <button id="btn-apply-outline" class="btn-primary hidden">Đưa vào trình soạn thảo</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Auto-Pace Review Modal (R2.8) -->
-    <div id="auto-pace-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-xl">
-            <div class="modal-header">
+    <dialog id="auto-pace-modal" class="app-dialog modal-card modal-card-xl">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> So sánh nhịp đọc (Auto-Pace)</h3>
                 <button id="btn-close-auto-pace-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -508,13 +498,11 @@
                 <button id="btn-cancel-auto-pace" class="btn-secondary">Hủy</button>
                 <button id="btn-apply-auto-pace" class="btn-primary">Áp dụng nhịp điệu này</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Safe Sentence Rewrite Modal (R4.6) -->
-    <div id="safe-rewrite-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-sm">
-            <div class="modal-header">
+    <dialog id="safe-rewrite-modal" class="app-dialog modal-card modal-card-sm">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#shield"></use></svg> Sửa câu cho an toàn &amp; chuẩn xác</h3>
                 <button id="btn-close-safe-rewrite" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -533,13 +521,11 @@
                 <button id="btn-cancel-safe-rewrite" class="btn-secondary">Hủy</button>
                 <button id="btn-apply-safe-rewrite" class="btn-primary">Thay thế câu này vào kịch bản</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Audio FX Enhancements Modal (R2.12) -->
-    <div id="audio-fx-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-sm">
-            <div class="modal-header">
+    <dialog id="audio-fx-modal" class="app-dialog modal-card modal-card-sm">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sliders"></use></svg> Bộ lọc Audio &amp; Hậu kỳ Giọng đọc</h3>
                 <button id="btn-close-audio-fx-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -597,13 +583,11 @@
                 <button id="btn-close-audio-fx" class="btn-secondary">Đóng</button>
                 <button id="btn-save-audio-fx" class="btn-primary">Lưu cấu hình</button>
             </div>
-        </div>
-    </div>
+    </dialog>
 
     <!-- Paragraph Multi-Take Selector Modal (R2.11) -->
-    <div id="paragraph-takes-modal" class="modal-overlay hidden">
-        <div class="modal-card modal-card-lg">
-            <div class="modal-header">
+    <dialog id="paragraph-takes-modal" class="app-dialog modal-card modal-card-lg">
+        <div class="modal-header">
                 <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#refresh"></use></svg> Tạo lại đoạn &amp; Chọn Take (Tối đa 4 Takes)</h3>
                 <button id="btn-close-takes-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
             </div>
@@ -634,11 +618,31 @@
             <div class="modal-footer">
                 <button id="btn-close-takes" class="btn-secondary">Đóng</button>
             </div>
+    </dialog>
+
+    <!-- Shared Confirm / Prompt Dialog -->
+    <dialog id="app-dialog" class="app-dialog modal-card modal-card-xs">
+        <div class="modal-header">
+            <h3 id="app-dialog-title">Xác nhận</h3>
+            <button id="app-dialog-close" type="button" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
         </div>
-    </div>
+        <div class="modal-body">
+            <p id="app-dialog-message" class="modal-desc"></p>
+            <div id="app-dialog-input-wrap" class="form-group hidden">
+                <input type="text" id="app-dialog-input" class="form-input">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button id="app-dialog-cancel" type="button" class="btn-secondary">Hủy</button>
+            <button id="app-dialog-confirm" type="button" class="btn-primary">Xác nhận</button>
+        </div>
+    </dialog>
+
+    <!-- Bottom-Right Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=26"></script>
-    <script src="/static/topics.js?v=25"></script>
+    <script src="/static/app.js?v=27"></script>
+    <script src="/static/topics.js?v=26"></script>
 </body>
 </html>

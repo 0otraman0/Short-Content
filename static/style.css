@@ -416,11 +416,26 @@ code {
     padding: var(--s3);
 }
 
-.list-loading {
+.list-state,
+.list-loading,
+.list-error,
+.list-empty {
     text-align: center;
     color: var(--text-muted);
     font-size: var(--fs-sm);
-    padding: var(--s5);
+    padding: var(--s5) var(--s4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s2);
+}
+
+.list-error {
+    color: var(--danger);
+}
+
+.btn-retry-list {
+    margin-top: var(--s1);
 }
 
 .list-empty-box {
@@ -1432,29 +1447,70 @@ button {
 }
 
 /* Modal Overlay */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: var(--overlay-bg);
+/* Persistent Dismissible System Banner */
+.system-banner {
     display: flex;
-    justify-content: center;
     align-items: center;
-    z-index: 100;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s2) var(--s5);
+    background-color: var(--bg-surface);
+    border-bottom: 1px solid var(--border-strong);
+    font-size: var(--fs-sm);
+    color: var(--text);
 }
 
-.modal-card {
+.system-banner.is-error .system-banner-icon {
+    color: var(--danger);
+}
+
+.system-banner.is-warn .system-banner-icon {
+    color: var(--warning);
+}
+
+.system-banner-text {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    flex-wrap: wrap;
+    line-height: 1.4;
+}
+
+.system-banner-text code {
+    font-size: var(--fs-xs);
     background: var(--bg-raised);
     border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    padding: 1px 6px;
+}
+
+/* Native <dialog> Modal Shell */
+dialog.app-dialog {
+    margin: auto;
+    padding: 0;
+    background: var(--bg-raised);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-modal);
     width: 520px;
     max-width: 90vw;
     max-height: 85vh;
+    overflow: hidden;
+    box-shadow: var(--shadow-modal);
+}
+
+dialog.app-dialog[open] {
     display: flex;
     flex-direction: column;
-    box-shadow: var(--shadow-modal);
+}
+
+dialog.app-dialog::backdrop {
+    background: var(--overlay-bg);
+}
+
+.modal-card-xs {
+    max-width: 440px;
+    width: 440px;
 }
 
 .modal-card-sm {
@@ -1480,6 +1536,67 @@ button {
 .modal-card-xl {
     max-width: 800px;
     width: 800px;
+}
+
+/* Bottom-Right Toast Notifications */
+.toast-container {
+    position: fixed;
+    right: var(--s5);
+    bottom: var(--s5);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    max-width: 380px;
+    pointer-events: none;
+}
+
+.toast-item {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s2);
+    padding: var(--s3) var(--s3);
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-modal);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+}
+
+.toast-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--text-muted);
+}
+
+.toast-item.toast-success .toast-icon {
+    color: var(--success);
+}
+
+.toast-item.toast-warning .toast-icon {
+    color: var(--warning);
+}
+
+.toast-item.toast-error .toast-icon {
+    color: var(--danger);
+}
+
+.toast-message {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.toast-close {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px;
+    flex-shrink: 0;
 }
 
 .modal-header {
@@ -1820,9 +1937,15 @@ button {
 }
 
 .topic-card {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    padding: var(--s3);
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: var(--s3) var(--s2);
+    background: transparent;
+    transition: background-color 0.15s ease;
+}
+
+.topic-card:hover {
     background: var(--bg-surface);
 }
 
@@ -1845,10 +1968,12 @@ button {
 }
 
 .ai-topics-box {
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-control);
-    padding: var(--s3);
-    background: var(--bg-surface);
+    border: none;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: var(--s3) 0;
+    background: transparent;
 }
 
 .ai-topics-header {
@@ -1857,7 +1982,7 @@ button {
     align-items: center;
     flex-wrap: wrap;
     gap: var(--s2);
-    margin-bottom: var(--s3);
+    margin-bottom: var(--s2);
 }
 
 .ai-topics-warning {
@@ -1873,17 +1998,23 @@ button {
 .ai-topics-list {
     display: flex;
     flex-direction: column;
-    gap: var(--s2);
+    gap: 0;
     max-height: 420px;
     overflow-y: auto;
     padding-right: var(--s1);
 }
 
 .ai-topic-card {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    padding: var(--s3);
-    background: var(--bg-raised);
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    padding: var(--s3) var(--s2);
+    background: transparent;
+    transition: background-color 0.15s ease;
+}
+
+.ai-topic-card:hover {
+    background: var(--bg-surface);
 }
 
 .ai-topic-card-head {
@@ -1905,7 +2036,7 @@ button {
     font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--text-muted);
-    background: var(--bg-base);
+    background: var(--bg-raised);
     border: 1px solid var(--border);
     padding: 1px 6px;
     border-radius: var(--radius-control);
@@ -2189,10 +2320,11 @@ button {
 }
 
 .hypo-summary-card {
-    background: var(--bg-raised);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    padding: 10px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: 0 0 var(--s3) 0;
 }
 
 .hypo-summary-head {
@@ -2207,7 +2339,7 @@ button {
 .hypo-consensus-badge {
     font-size: var(--fs-xs);
     font-weight: 600;
-    background: var(--bg-base);
+    background: var(--bg-raised);
     border: 1px solid var(--border);
     padding: 2px var(--s2);
     border-radius: var(--radius-control);
@@ -2238,10 +2370,11 @@ button {
 }
 
 .safe-wording-box {
-    background: var(--bg-raised);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    padding: 10px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: 0 0 var(--s3) 0;
 }
 
 .safe-wording-title {
@@ -2267,7 +2400,7 @@ button {
     min-height: 28px;
     border-radius: var(--radius-control);
     border: 1px solid var(--border-strong);
-    background: var(--bg-surface);
+    background: var(--bg-raised);
     color: var(--text);
     cursor: pointer;
     text-align: left;
@@ -2298,14 +2431,15 @@ button {
 .hypo-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 0;
 }
 
 .hypo-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    padding: var(--s2);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: var(--s3) 0;
 }
 
 .hypo-card.is-established {
@@ -2386,10 +2520,12 @@ button {
 /* Pre-Export Audition & Progress */
 .audition-box {
     margin-bottom: var(--s4);
-    padding: var(--s3);
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
+    padding: var(--s3) 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
 }
 
 .audition-header {
@@ -2461,7 +2597,43 @@ button {
 .export-downloads {
     display: flex;
     flex-direction: column;
-    gap: var(--s2);
+    gap: 0;
+    border-top: 1px solid var(--border);
+}
+
+.export-downloads .btn-card {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: var(--s3) var(--s2);
+    text-align: left;
+    color: var(--text);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: background-color 0.15s ease;
+}
+
+.export-downloads .btn-card:hover {
+    background: var(--bg-surface);
+}
+
+.export-downloads .btn-card strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-base);
+    font-weight: 500;
+}
+
+.export-downloads .btn-card small {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
 }
 
 .step-label {

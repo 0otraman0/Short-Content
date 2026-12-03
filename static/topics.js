@@ -31,19 +31,33 @@
     return '<svg class="' + cls + '" aria-hidden="true"><use href="/static/icons.svg#' + name + '"></use></svg>';
   }
 
+  function resetTopicFormState() {
+    if (formEl) formEl.classList.add("hidden");
+    if (newBtn) newBtn.innerHTML = iconSvg("plus", "icon-sm") + " Tạo chủ đề mới";
+    if (statusEl) statusEl.textContent = "";
+  }
+
   function openModal() {
-    modalEl.classList.remove("hidden");
+    if (typeof window.openAppModal === "function") {
+      window.openAppModal(modalEl);
+    } else if (typeof modalEl.showModal === "function" && !modalEl.open) {
+      modalEl.showModal();
+    }
     if (aiSlot) aiSlot.innerHTML = "";
     if (topicsStatus) topicsStatus.textContent = "";
     loadTopics();
   }
 
   function closeModal() {
-    modalEl.classList.add("hidden");
-    if (formEl) formEl.classList.add("hidden");
-    if (newBtn) newBtn.innerHTML = iconSvg("plus", "icon-sm") + " Tạo chủ đề mới";
-    if (statusEl) statusEl.textContent = "";
+    if (typeof window.closeAppModal === "function") {
+      window.closeAppModal(modalEl);
+    } else if (typeof modalEl.close === "function" && modalEl.open) {
+      modalEl.close();
+    }
+    resetTopicFormState();
   }
+
+  modalEl.addEventListener("close", resetTopicFormState);
 
   function applyTopicToEditor(t) {
     const editor = document.getElementById("script-editor");
@@ -64,21 +78,28 @@
   }
 
   async function loadTopics() {
-    listEl.innerHTML = "<p class='empty-hint'>Đang tải chủ đề...</p>";
+    listEl.innerHTML = "<div class='list-state list-loading'>" + iconSvg("loader", "icon-sm") + " <span>Đang tải chủ đề...</span></div>";
     try {
       const res = await fetch("/api/topics?only_unused=true");
       const data = await res.json();
       if (!data.success) throw new Error(data.detail || "Không tải được chủ đề.");
       renderTopics(data.topics || [], data);
     } catch (e) {
-      listEl.innerHTML = "<p class='empty-hint'>Lỗi: " + escapeHtml(e.message) + "</p>";
+      listEl.innerHTML =
+        "<div class='list-state list-error'>" +
+        iconSvg("alert-triangle", "icon-sm") +
+        " <span>Lỗi: " + escapeHtml(e.message) + "</span>" +
+        "<button type='button' class='btn-secondary btn-compact btn-retry-list'>Thử lại</button>" +
+        "</div>";
+      const retryBtn = listEl.querySelector(".btn-retry-list");
+      if (retryBtn) retryBtn.onclick = loadTopics;
     }
   }
 
   function renderTopics(topics, meta) {
     if (countEl) countEl.textContent = "Còn " + meta.unused + "/" + meta.total + " chủ đề chưa dùng.";
     if (!topics.length) {
-      listEl.innerHTML = "<p class='empty-hint'>Đã dùng hết chủ đề. Bấm '+ Tạo chủ đề mới' để thêm chủ đề của bạn.</p>";
+      listEl.innerHTML = "<div class='list-state list-empty'>Đã dùng hết chủ đề. Bấm '+ Tạo chủ đề mới' để thêm chủ đề của bạn.</div>";
       return;
     }
     listEl.innerHTML = "";
