@@ -1,5 +1,5 @@
 0. Trạng thái hiện tại & Thứ tự đọc phiên mới
-Current phase: UI redesign in progress — P-UI-1 done, P-UI-2 next (PLAN.md: P-UI-2..P-UI-4, DECISIONS.md: D-001).
+Current phase: UI redesign in progress — P-UI-1b done, P-UI-2 next (PLAN.md: P-UI-2..P-UI-4, DECISIONS.md: D-001).
 Next session MUST read first: AGENTS.md -> RESUME.txt -> STATE.md -> PLAN.md; sau đó đọc SPEC.md (hành vi/nghiệp vụ) và DESIGN.md (trước MỌI việc UI/CSS/HTML).
 
 1. Làm tiếp sau khi hết token hoặc mở chat mới

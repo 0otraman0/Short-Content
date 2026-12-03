@@ -663,6 +663,14 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: Run `node --check static/app.js; node --check static/topics.js` and `.\venv\Scripts\python.exe -m unittest discover tests` (104/104 OK).
 
+### P-UI-1b: Post-Foundation Visual Polish
+- **Goal**: Fix AI action button height/overlap in right panel, style dark scrollbars globally, give sidebar project rows full-width titles + single-line `--text-faint` meta + hover/focus-only actions + 2px left accent bar on active row, and make `#btn-auto-pace` secondary so only `#btn-export-project` is accent-filled.
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`
+- **Requirements**: DESIGN.md, D-001
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `node --check static/app.js; node --check static/topics.js`, `.\venv\Scripts\python.exe -m unittest discover tests` (104/104 OK), and inspect screenshots at 1920px and 1280px.
+
 ### P-UI-2: Modals, Toasts, and Dialogs
 - **Goal**: Standardize modals on one shared native `<dialog>` shell (Esc + backdrop close, 1px bordered header/body/footer), replace `alert()` with bottom-right toast notifications, and replace `window.confirm`/`window.prompt` with small `<dialog>` prompts.
 - **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`

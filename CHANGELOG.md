@@ -2,6 +2,16 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - P-UI-1b: Post-Foundation Visual Polish
+- **Links**: Plan item `P-UI-1b` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
+- **Changes**:
+  1. `static/index.html`, `static/style.css`: Fixed `.ai-actions .btn-card` height/alignment override from global `button { height: 32px; justify-content: center; }` so the 3 AI action buttons (`#btn-suggest-next`, `#btn-rewrite-script`, `#btn-outline-draft`) render as full-width, left-aligned rows with left icon, stacked title (`14px`/`500`) + description (`12px`, `--text-muted`), auto height, and `8px` gap.
+  2. `static/style.css`: Added global dark scrollbar styling (`scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent`, `::-webkit-scrollbar` thin thumb `--border-strong` / transparent track, plus `color-scheme: dark` on `:root`).
+  3. `static/app.js`, `static/style.css`: Updated `renderProjectsList()` and `.project-item` so project title sits on its own full-width line with `title` attribute tooltip, `.project-meta` renders on one second line in `--text-faint`, and `.project-item-actions` (rename/duplicate/delete) appear on `:hover`/`:focus-within` only, right-aligned and vertically centered.
+  4. `static/index.html`: Changed `#btn-auto-pace` from `.btn-accent` to `.btn-secondary` so only `#btn-export-project` ("Xuất Audio") is accent-filled in the top bar (same `32px` height and `6px` radius).
+  5. `static/style.css`: Replaced `.project-item.active` card border with a `2px` left `--accent` bar + `--bg-raised` background. Bumped cache-busters to `style.css?v=24`, `app.js?v=26`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0), `.\venv\Scripts\python.exe -m unittest discover tests` (104/104 pass in 78.74s), and inspected headless Chrome BEFORE/AFTER screenshots at `1920x1080` and `1280x800`.
+
 ## [2026-12-03] - P-UI-1: Design Foundation (Tokens, Self-Hosted Fonts, SVG Icons, Ban Cleanup)
 - **Links**: Plan item `P-UI-1` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
 - **Changes**:

@@ -2,9 +2,9 @@
 
 - Scope: YouTube Shorts Narration Tool + In-Editor Karaoke + Video Subtitle OCR Filter.
 - Git: Branch `main`.
-- Current Phase: UI redesign in progress — P-UI-1 done, P-UI-2 next (PLAN.md: P-UI-2..P-UI-4; DECISIONS.md: D-001; DESIGN.md).
+- Current Phase: UI redesign in progress — P-UI-1b done, P-UI-2 next (PLAN.md: P-UI-2..P-UI-4; DECISIONS.md: D-001; DESIGN.md).
 - Next Session Read First: AGENTS.md -> RESUME.txt -> STATE.md -> PLAN.md; then SPEC.md (behavior) & DESIGN.md (before ANY UI/CSS/HTML).
-- Completed: Phases 0-23 (T23.4), Bugfix [suspense] tag, DESIGN.md + docs protocol, P-UI-0 bug fixes, P-UI-1 design foundation (2026-12-03).
+- Completed: Phases 0-23 (T23.4), Bugfix [suspense] tag, DESIGN.md + docs protocol, P-UI-0, P-UI-1, P-UI-1b (2026-12-03).
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists as Python entry point at root.
 - Verification: 104/104 unittest tests pass (`.\venv\Scripts\python.exe -m unittest discover tests`) + `node --check` on JS.

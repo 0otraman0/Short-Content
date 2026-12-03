@@ -290,18 +290,20 @@ async function renderProjectsList() {
             minute: '2-digit'
         }) : '';
 
+        const titleText = proj.title || 'Dự án chưa đặt tên';
         item.innerHTML = `
             <div class="project-info" data-id="${proj.id}">
-                <div class="project-title">${escapeHtml(proj.title || 'Dự án chưa đặt tên')}</div>
+                <div class="project-title" title="${escapeHtml(titleText)}">${escapeHtml(titleText)}</div>
                 <div class="project-meta">
                     <span>${dateStr}</span>
+                    <span>•</span>
                     <span>${proj.word_count || 0} từ</span>
                 </div>
             </div>
             <div class="project-item-actions">
-                <button class="btn-icon btn-rename" data-id="${proj.id}" title="Đổi tên dự án" aria-label="Đổi tên dự án">${iconSvg('pencil', 'icon-sm')}</button>
-                <button class="btn-icon btn-dup" data-id="${proj.id}" title="Nhân bản" aria-label="Nhân bản">${iconSvg('copy', 'icon-sm')}</button>
-                <button class="btn-icon btn-del" data-id="${proj.id}" title="Xóa" aria-label="Xóa">${iconSvg('trash', 'icon-sm')}</button>
+                <button class="btn-icon btn-compact btn-rename" data-id="${proj.id}" title="Đổi tên dự án" aria-label="Đổi tên dự án">${iconSvg('pencil', 'icon-sm')}</button>
+                <button class="btn-icon btn-compact btn-dup" data-id="${proj.id}" title="Nhân bản" aria-label="Nhân bản">${iconSvg('copy', 'icon-sm')}</button>
+                <button class="btn-icon btn-compact btn-del" data-id="${proj.id}" title="Xóa" aria-label="Xóa">${iconSvg('trash', 'icon-sm')}</button>
             </div>
         `;
 

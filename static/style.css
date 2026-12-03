@@ -276,6 +276,32 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: var(--radius-control);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-faint);
+}
+
+:root {
+    color-scheme: dark;
 }
 
 body {
@@ -1112,7 +1138,10 @@ code {
     gap: var(--s2);
 }
 
-.btn-card {
+.ai-actions .btn-card {
+    width: 100%;
+    height: auto;
+    min-height: 0;
     background-color: var(--bg-raised);
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
@@ -1121,26 +1150,45 @@ code {
     color: var(--text);
     cursor: pointer;
     display: flex;
-    flex-direction: column;
-    gap: var(--s1);
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: var(--s2);
     text-decoration: none;
+    line-height: 1.4;
     transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.btn-card strong {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+.ai-actions .btn-card .ai-action-icon {
+    margin-top: 2px;
+    color: var(--text-muted);
+    flex-shrink: 0;
 }
 
-.btn-card:hover {
+.ai-actions .btn-card .ai-action-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.ai-actions .btn-card strong {
+    font-size: var(--fs-base);
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.35;
+}
+
+.ai-actions .btn-card:hover {
     border-color: var(--border-strong);
     background-color: var(--bg-base);
 }
 
-.btn-card small {
+.ai-actions .btn-card small {
     color: var(--text-muted);
     font-size: var(--fs-xs);
+    font-weight: 400;
+    line-height: 1.4;
 }
 
 /* Buttons */
@@ -1207,8 +1255,10 @@ button {
 
 /* Project Item in Sidebar */
 .project-item {
+    position: relative;
     background-color: transparent;
-    border: 1px solid transparent;
+    border: none;
+    border-left: 2px solid transparent;
     border-bottom: 1px solid var(--border);
     border-radius: var(--radius-control);
     padding: 10px var(--s3);
@@ -1226,11 +1276,13 @@ button {
 
 .project-item.active {
     background-color: var(--bg-raised);
-    border-color: var(--border-strong);
+    border-left-color: var(--accent);
 }
 
 .project-info {
     flex: 1;
+    width: 100%;
+    min-width: 0;
     overflow: hidden;
 }
 
@@ -1246,20 +1298,41 @@ button {
 
 .project-meta {
     font-size: var(--fs-xs);
-    color: var(--text-muted);
+    color: var(--text-faint);
     display: flex;
+    align-items: center;
     gap: var(--s2);
+    white-space: nowrap;
 }
 
 .project-item-actions {
+    position: absolute;
+    right: var(--s2);
+    top: 50%;
+    transform: translateY(-50%);
     display: flex;
-    gap: var(--s1);
-    opacity: 0.7;
+    align-items: center;
+    gap: 2px;
+    padding-left: var(--s2);
+    background-color: var(--bg-raised);
+    border-radius: var(--radius-control);
+    opacity: 0;
+    pointer-events: none;
     transition: opacity 0.15s ease;
 }
 
-.project-item:hover .project-item-actions {
+.project-item:hover .project-item-actions,
+.project-item:focus-within .project-item-actions {
     opacity: 1;
+    pointer-events: auto;
+}
+
+.project-item-actions .btn-icon.btn-compact {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 4px;
 }
 
 .btn-icon {
