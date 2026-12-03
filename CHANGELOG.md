@@ -2,6 +2,18 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - P-UI-3: Main Workspace Layout
+- **Links**: Plan item `P-UI-3` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
+- **Changes**:
+  1. `static/index.html`, `static/style.css`, `static/app.js`: Redesigned `.top-nav` / `.top-actions` with project title + always-visible chips for current voice (`#btn-select-voice` / `#top-voice-name`), pacing preset (`#preset-selector`), and audio status (`#top-audio-status`), primary standalone buttons `Đọc thử` (`#btn-preview-audio`) and `Xuất Audio` (`#btn-export-project`), and secondary tools (`#btn-auto-pace`, `#btn-audio-fx`, `#btn-paragraph-takes`, `#btn-export-history`) inside `#audio-menu-dropdown`; updated dropdown so it stays open until clicked outside or `Escape`.
+  2. `static/index.html`, `static/style.css`, `static/app.js`: Styled `.cheatsheet-dropdown summary` as a visible secondary button and `.cheatsheet-content` as an absolute popover with click-outside and `Escape` close.
+  3. `static/index.html`, `static/style.css`: Applied `~72ch` centered reading measure (`max(var(--s6), calc((100% - 72ch) / 2))` horizontal padding) in `Source Serif 4` to `#script-editor` and `.karaoke-words-container.in-editor`, plus a sticky `.editor-footer` with `#word-count` and `#est-duration`.
+  4. `static/index.html`, `static/style.css`: Docked `#audio-preview-bar` flat at the bottom of `.main-content` (no card border/glow) and unified `#audio-player` and `#export-audition-player` under `.studio-audio-player`.
+  5. `static/app.js`: Added `setFactcheckMode()` so toggling `Sự thật & Số liệu` / `Giả thuyết & Bí ẩn` switches `#claims-list` content and persists mode (and cached hypothesis result) per project in `localStorage`.
+  6. `static/style.css`, `static/app.js`: Made sidebar `.project-item` pure divider rows (`border-radius: 0`, `margin-bottom: 0`) and displayed active voice + model visibly in `.status-meta` inside `#system-status`. Bumped cache-busters to `style.css?v=26`, `app.js?v=28`.
+  7. `tests/test_ui_layout.py`: Updated `test_grouped_audio_menu_and_standalone_export_and_autopace` for `P-UI-3` and added `test_p_ui_3_main_workspace_layout`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0), `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics -v` (30/30 pass), `.\venv\Scripts\python.exe -m unittest discover tests` (105/106 pass; 1 live Gemini JSON flake in `test_extract_and_verify_hypotheses` passed 4/4 on `tests/test_factcheck.py` rerun), and inspected headless Chrome screenshots at `1200x800` and `1024x768`.
+
 ## [2026-12-03] - P-UI-2: Modals, Toasts, Dialogs, Banner & List States
 - **Links**: Plan item `P-UI-2` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
 - **Changes**:

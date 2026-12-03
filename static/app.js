@@ -212,6 +212,8 @@ const DOM = {
     cheatsheetContent: document.querySelector('.cheatsheet-content'),
     presetSelector: document.getElementById('preset-selector'),
     btnSelectVoice: document.getElementById('btn-select-voice'),
+    topVoiceName: document.getElementById('top-voice-name'),
+    topAudioStatus: document.getElementById('top-audio-status'),
     btnPreviewAudio: document.getElementById('btn-preview-audio'),
 
     // Audio Preview & In-Editor Karaoke (R1.6)
@@ -520,6 +522,31 @@ async function renderProjectsList() {
     });
 }
 
+function setFactcheckMode(mode, { persist = true } = {}) {
+    const nextMode = mode === 'hypothesis' ? 'hypothesis' : 'fact';
+    state.factcheckMode = nextMode;
+    if (DOM.btnModeFact && DOM.btnModeHypo) {
+        DOM.btnModeFact.classList.toggle('active', nextMode === 'fact');
+        DOM.btnModeHypo.classList.toggle('active', nextMode === 'hypothesis');
+    }
+    if (persist && state.currentProject) {
+        localStorage.setItem(`fc_mode_${state.currentProject.id}`, nextMode);
+    }
+    if (nextMode === 'hypothesis') {
+        const res = state.currentProject && state.currentProject.factcheck_result;
+        if (res && (res.mode === 'hypothesis' || res.type === 'HYPOTHESIS')) {
+            renderHypothesisView(res);
+        } else {
+            if (DOM.claimsList) {
+                DOM.claimsList.innerHTML = '<p class="empty-hint">Chế độ Giả thuyết &amp; Bí ẩn: Bấm "Bóc tách &amp; Kiểm chứng" để phân tích đồng thuận khoa học và các giả thuyết.</p>';
+            }
+            if (DOM.factcheckDisclaimer) DOM.factcheckDisclaimer.classList.add('hidden');
+        }
+    } else {
+        renderClaimsList((state.currentProject && state.currentProject.claims) || []);
+    }
+}
+
 async function loadProject(id) {
     try {
         const res = await fetch(`/api/projects/${id}`);
@@ -538,8 +565,17 @@ async function loadProject(id) {
         DOM.saveStatus.textContent = 'Đã lưu';
         DOM.saveStatus.className = 'save-status';
 
-        // Render fact-checked claims if present
-        renderClaimsList(proj.claims || []);
+        // Render fact-checked claims or hypothesis mode persisted per project
+        const savedMode = localStorage.getItem(`fc_mode_${proj.id}`) || 'fact';
+        if (savedMode === 'hypothesis') {
+            const cachedHypo = localStorage.getItem(`fc_hypo_${proj.id}`);
+            if (cachedHypo) {
+                try {
+                    proj.factcheck_result = JSON.parse(cachedHypo);
+                } catch (_) {}
+            }
+        }
+        setFactcheckMode(savedMode, { persist: false });
 
         // Re-render project list to highlight active item
         renderProjectsList();
@@ -801,6 +837,19 @@ function setupCheatsheet() {
             }
         });
     }
+    if (dropdown) {
+        document.addEventListener('click', (e) => {
+            if (dropdown.open && !dropdown.contains(e.target)) {
+                dropdown.open = false;
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && dropdown.open) {
+                dropdown.open = false;
+                if (summary) summary.focus();
+            }
+        });
+    }
 
     const items = DOM.cheatsheetContent.querySelectorAll('p');
     items.forEach(p => {
@@ -901,10 +950,39 @@ async function checkSystemStatus() {
 
         DOM.systemStatus.onclick = null;
         DOM.systemStatus.classList.remove('is-clickable');
-        DOM.systemStatus.innerHTML = `<span class="status-dot ${dotClass}"></span> ${statusText}`;
-        DOM.systemStatus.title = `Model AI: ${data.config.model} | Giọng: ${data.config.voice}`;
+        const voiceName = (data.config && data.config.voice) ? data.config.voice : 'Chưa chọn';
+        const modelName = (data.config && data.config.model) ? data.config.model : 'N/A';
+        const shortVoice = voiceName.replace(/^en-[A-Z]{2}-/, '').replace(/Neural$/, '');
+
+        if (DOM.topVoiceName) {
+            DOM.topVoiceName.textContent = shortVoice;
+        }
+        if (DOM.btnSelectVoice) {
+            DOM.btnSelectVoice.title = `Giọng đọc hiện tại: ${voiceName} (Bấm để đổi)`;
+        }
+        if (DOM.topAudioStatus) {
+            DOM.topAudioStatus.classList.remove('is-ok', 'is-busy', 'is-error');
+            if (!data.ffmpeg) {
+                DOM.topAudioStatus.textContent = 'Thiếu FFmpeg';
+                DOM.topAudioStatus.classList.add('is-error');
+            } else {
+                DOM.topAudioStatus.textContent = 'Sẵn sàng';
+                DOM.topAudioStatus.classList.add('is-ok');
+            }
+        }
+
+        DOM.systemStatus.innerHTML = `
+            <div class="status-main"><span class="status-dot ${dotClass}"></span> <span>${statusText}</span></div>
+            <div class="status-meta">${escapeHtml(shortVoice)} &middot; ${escapeHtml(modelName)}</div>
+        `;
+        DOM.systemStatus.title = `Model AI: ${modelName} | Giọng: ${voiceName}`;
     } catch (err) {
-        DOM.systemStatus.innerHTML = `<span class="status-dot status-dot-error"></span> Mất kết nối server`;
+        DOM.systemStatus.innerHTML = `<div class="status-main"><span class="status-dot status-dot-error"></span> <span>Mất kết nối server</span></div>`;
+        if (DOM.topAudioStatus) {
+            DOM.topAudioStatus.textContent = 'Mất kết nối';
+            DOM.topAudioStatus.classList.remove('is-ok', 'is-busy');
+            DOM.topAudioStatus.classList.add('is-error');
+        }
         DOM.systemStatus.onclick = null;
         DOM.systemStatus.classList.remove('is-clickable');
     }
@@ -939,7 +1017,12 @@ function resetPreviewState(statusMessage = null) {
     }
     if (DOM.btnPreviewAudio) {
         DOM.btnPreviewAudio.disabled = false;
-        DOM.btnPreviewAudio.innerHTML = `${iconSvg('volume', 'icon-sm')} Đọc thử kịch bản`;
+        DOM.btnPreviewAudio.innerHTML = `${iconSvg('volume', 'icon-sm')} Đọc thử`;
+    }
+    if (DOM.topAudioStatus && !DOM.topAudioStatus.classList.contains('is-error')) {
+        DOM.topAudioStatus.textContent = 'Sẵn sàng';
+        DOM.topAudioStatus.classList.remove('is-busy');
+        DOM.topAudioStatus.classList.add('is-ok');
     }
     if (DOM.btnCancelPreview) {
         DOM.btnCancelPreview.classList.add('hidden');
@@ -1110,6 +1193,11 @@ async function handleAudioPreview(scope = 'auto') {
     if (DOM.btnPreviewAudio) {
         DOM.btnPreviewAudio.disabled = true;
         DOM.btnPreviewAudio.innerHTML = `${iconSvg('loader', 'icon-sm')} Đang đọc...`;
+    }
+    if (DOM.topAudioStatus && !DOM.topAudioStatus.classList.contains('is-error')) {
+        DOM.topAudioStatus.textContent = 'Đang tạo...';
+        DOM.topAudioStatus.classList.remove('is-ok');
+        DOM.topAudioStatus.classList.add('is-busy');
     }
     if (DOM.btnCancelPreview) {
         DOM.btnCancelPreview.classList.remove('hidden');
@@ -2470,6 +2558,9 @@ async function handleCheckFacts() {
         state.currentProject.factcheck_result = data;
 
         if (data.mode === 'hypothesis' || data.type === 'HYPOTHESIS') {
+            try {
+                localStorage.setItem(`fc_hypo_${state.currentProject.id}`, JSON.stringify(data));
+            } catch (_) {}
             renderHypothesisView(data);
         } else {
             renderClaimsList(state.currentProject.claims);
@@ -2619,7 +2710,7 @@ async function init() {
     DOM.btnNewProject.addEventListener('click', createNewProject);
     DOM.btnRandomLength.addEventListener('click', randomTargetDuration);
 
-    // Audio Menu Dropdown Toggle
+    // Audio Menu Dropdown Toggle (stays open until clicked outside or Esc)
     const audioMenuToggle = document.getElementById('btn-audio-menu-toggle');
     const audioMenuDropdown = document.getElementById('audio-menu-dropdown');
     if (audioMenuToggle && audioMenuDropdown) {
@@ -2629,16 +2720,16 @@ async function init() {
             audioMenuDropdown.classList.toggle('hidden');
         });
 
-        audioMenuDropdown.addEventListener('click', (e) => {
-            const btn = e.target.closest('button');
-            if (btn && btn.id !== 'btn-audio-menu-toggle') {
+        document.addEventListener('click', (e) => {
+            if (!audioMenuDropdown.contains(e.target) && !audioMenuToggle.contains(e.target)) {
                 audioMenuDropdown.classList.add('hidden');
             }
         });
 
-        document.addEventListener('click', (e) => {
-            if (!audioMenuDropdown.contains(e.target) && !audioMenuToggle.contains(e.target)) {
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !audioMenuDropdown.classList.contains('hidden')) {
                 audioMenuDropdown.classList.add('hidden');
+                audioMenuToggle.focus();
             }
         });
     }
@@ -2840,16 +2931,8 @@ async function init() {
 
     // Fact Check Event Listeners (R4)
     if (DOM.btnModeFact && DOM.btnModeHypo) {
-        DOM.btnModeFact.addEventListener('click', () => {
-            state.factcheckMode = 'fact';
-            DOM.btnModeFact.classList.add('active');
-            DOM.btnModeHypo.classList.remove('active');
-        });
-        DOM.btnModeHypo.addEventListener('click', () => {
-            state.factcheckMode = 'hypothesis';
-            DOM.btnModeHypo.classList.add('active');
-            DOM.btnModeFact.classList.remove('active');
-        });
+        DOM.btnModeFact.addEventListener('click', () => setFactcheckMode('fact'));
+        DOM.btnModeHypo.addEventListener('click', () => setFactcheckMode('hypothesis'));
     }
 
     if (DOM.btnCheckFacts) {

@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=25">
+    <link rel="stylesheet" href="/static/style.css?v=26">
 </head>
 <body>
     <div class="app-layout">
@@ -37,9 +37,18 @@
                     <span id="save-status" class="save-status">Đã lưu</span>
                 </div>
                 <div class="top-actions">
-                    <!-- Menu Gom Cài đặt & Công cụ Âm thanh -->
+                    <!-- Always-visible state chips (DESIGN.md) -->
+                    <button id="btn-select-voice" class="btn-chip top-chip" title="Chọn giọng đọc nam"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> <span id="top-voice-name">Giọng đọc</span></button>
+                    <select id="preset-selector" class="preset-dropdown top-chip-select" title="Chọn preset nhịp điệu">
+                        <option value="mystery">Nhịp: Huyền bí</option>
+                        <option value="hype">Nhịp: Sôi nổi</option>
+                        <option value="calm">Nhịp: Trầm tĩnh</option>
+                    </select>
+                    <span id="top-audio-status" class="top-chip top-status-chip" title="Trạng thái âm thanh">Sẵn sàng</span>
+
+                    <!-- Audio Settings Menu (secondary tools only) -->
                     <div class="audio-menu-dropdown-wrapper">
-                        <button id="btn-audio-menu-toggle" class="btn-secondary" title="Tùy chỉnh giọng đọc, nhịp điệu, bộ lọc Audio FX, Takes &amp; Lịch sử">
+                        <button id="btn-audio-menu-toggle" class="btn-secondary" title="Công cụ âm thanh phụ trợ (Auto-Pace, Audio FX, Takes, Lịch sử)">
                             <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sliders"></use></svg>
                             Cài đặt Âm thanh
                             <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg>
@@ -47,23 +56,13 @@
                         <div id="audio-menu-dropdown" class="audio-menu-dropdown hidden">
                             <div class="audio-menu-header">
                                 <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#headphones"></use></svg>
-                                <span>Công cụ &amp; Cài đặt Âm thanh</span>
+                                <span>Công cụ Âm thanh</span>
                             </div>
                             <div class="audio-menu-table">
                                 <div class="audio-menu-row">
-                                    <span class="audio-menu-label">Nhịp điệu:</span>
+                                    <span class="audio-menu-label">Thêm nhịp AI:</span>
                                     <div class="audio-menu-cell">
-                                        <select id="preset-selector" class="preset-dropdown" title="Chọn preset nhịp điệu">
-                                            <option value="mystery">Nhịp: Huyền bí</option>
-                                            <option value="hype">Nhịp: Sôi nổi</option>
-                                            <option value="calm">Nhịp: Trầm tĩnh</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="audio-menu-row">
-                                    <span class="audio-menu-label">Giọng đọc:</span>
-                                    <div class="audio-menu-cell">
-                                        <button id="btn-select-voice" class="btn-secondary btn-menu-item" title="Xem hoặc chọn lại giọng đọc nam"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#mic"></use></svg> Chọn giọng đọc nam</button>
+                                        <button id="btn-auto-pace" class="btn-secondary btn-menu-item" title="AI tự thêm nhịp đọc"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> Tự thêm nhịp</button>
                                     </div>
                                 </div>
                                 <div class="audio-menu-row">
@@ -79,12 +78,6 @@
                                     </div>
                                 </div>
                                 <div class="audio-menu-row">
-                                    <span class="audio-menu-label">Đọc thử:</span>
-                                    <div class="audio-menu-cell">
-                                        <button id="btn-preview-audio" class="btn-secondary btn-menu-item" title="Nghe thử đoạn bôi đen hoặc toàn bộ kịch bản"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#volume"></use></svg> Đọc thử kịch bản</button>
-                                    </div>
-                                </div>
-                                <div class="audio-menu-row">
                                     <span class="audio-menu-label">Lịch sử xuất:</span>
                                     <div class="audio-menu-cell">
                                         <button id="btn-export-history" class="btn-secondary btn-menu-item" title="Xem lại các bản audio đã xuất"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#history"></use></svg> Lịch sử các lần xuất</button>
@@ -94,8 +87,8 @@
                         </div>
                     </div>
 
-                    <!-- Giữ độc lập trên thanh công cụ: Tự thêm nhịp & Xuất audio -->
-                    <button id="btn-auto-pace" class="btn-secondary" title="AI tự thêm nhịp đọc"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#zap"></use></svg> Tự thêm nhịp</button>
+                    <!-- Primary Actions: Preview & Export -->
+                    <button id="btn-preview-audio" class="btn-secondary" title="Nghe thử đoạn bôi đen hoặc toàn bộ kịch bản"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#volume"></use></svg> Đọc thử</button>
                     <button id="btn-export-project" class="btn-success" title="Xuất Audio &amp; Phụ đề"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#package"></use></svg> Xuất Audio</button>
                     <button id="btn-toggle-panel" class="btn-icon" title="Ẩn/hiện trợ lý AI" aria-label="Ẩn/hiện trợ lý AI"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#bot"></use></svg></button>
                 </div>
@@ -109,18 +102,14 @@
             <div class="editor-container">
                 <div class="editor-toolbar">
                     <div class="stats-badge">
-                        <span>Số từ: <strong id="word-count">0</strong></span>
-                        <span class="divider">|</span>
-                        <span>Ước tính: <strong id="est-duration">0s</strong></span>
-                        <span class="divider">|</span>
                         <span id="target-duration-display" class="target-chip">Mục tiêu: 60s - 180s</span>
                         <button id="btn-random-length" class="btn-chip" title="Chọn ngẫu nhiên thời lượng mục tiêu 60-180s"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#shuffle"></use></svg> Đổi mục tiêu</button>
                     </div>
-                    <!-- Phase 15.3: Nút Chủ đề ở giữa toolbar, tiện tay khi đang viết -->
-                    <button id="btn-topics-toolbar" class="btn-secondary" title="Mở bảng chọn chủ đề"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Chủ đề <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg></button>
-                    <details class="cheatsheet-dropdown">
-                        <summary><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#book"></use></svg> Hướng dẫn nhịp điệu (11 loại Pacing markup)</summary>
-                        <div class="cheatsheet-content">
+                    <div class="editor-toolbar-right">
+                        <button id="btn-topics-toolbar" class="btn-secondary" title="Mở bảng chọn chủ đề"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Chủ đề <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg></button>
+                        <details class="cheatsheet-dropdown">
+                            <summary><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#book"></use></svg> Hướng dẫn nhịp điệu</summary>
+                            <div class="cheatsheet-content">
                             <p><code>[pause 0.5]</code>: Nghỉ 0.5 giây (dừng trước cú sốc / tiết lộ)</p>
                             <p><code>[fast]văn bản[/fast]</code>: Đọc nhanh (+12% speed) cho hook mở đầu</p>
                             <p><code>[slow]văn bản[/slow]</code>: Đọc chậm (-15% speed) tạo căng thẳng, hồi hộp</p>
@@ -133,7 +122,8 @@
                             <p><code>[loud]cảnh báo[/loud]</code>: To vang đánh thức sự chú ý (+30% volume, +2Hz pitch)</p>
                             <p><code>[suspense]hồi hộp[/suspense]</code>: Giọng chậm, trầm hồi hộp (-12% speed, -2Hz pitch)</p>
                         </div>
-                    </details>
+                        </details>
+                    </div>
                 </div>
 
                 <!-- Quick Pacing Toolbar (Chèn nhanh nhịp điệu R1.4, R2.13) -->
@@ -167,19 +157,25 @@
                     <div id="karaoke-words-container" class="karaoke-words-container in-editor"></div>
                 </div>
 
-                <!-- Audio preview player -->
-                <div id="audio-preview-bar" class="audio-bar hidden">
-                    <div class="audio-bar-info">
-                        <span id="audio-preview-label" class="audio-bar-title"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#volume"></use></svg> Đọc thử:</span>
-                        <span id="audio-preview-tag" class="audio-preview-tag">Nhịp &amp; Nhấn nhá</span>
-                    </div>
-                    <audio id="audio-player" controls preload="auto"></audio>
-                    <div class="audio-bar-actions">
-                        <button id="btn-preview-paragraph" class="btn-subtle" title="Đọc thử đoạn văn bản tại vị trí con trỏ"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg> Đoạn này</button>
-                        <button id="btn-preview-all" class="btn-subtle" title="Đọc thử toàn bộ kịch bản từ đầu đến cuối"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg> Toàn bài</button>
-                        <button id="btn-cancel-preview" class="btn-subtle btn-cancel-preview hidden" title="Hủy quá trình tạo âm thanh"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg> Hủy</button>
-                        <button id="btn-close-audio" class="btn-icon" title="Đóng trình phát" aria-label="Đóng trình phát"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
-                    </div>
+                <div class="editor-footer">
+                    <span>Số từ: <strong id="word-count">0</strong></span>
+                    <span class="divider">|</span>
+                    <span>Ước tính: <strong id="est-duration">0s</strong></span>
+                </div>
+            </div>
+
+            <!-- Docked Audio preview player -->
+            <div id="audio-preview-bar" class="audio-bar hidden">
+                <div class="audio-bar-info">
+                    <span id="audio-preview-label" class="audio-bar-title"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#volume"></use></svg> Đọc thử:</span>
+                    <span id="audio-preview-tag" class="audio-preview-tag">Nhịp &amp; Nhấn nhá</span>
+                </div>
+                <audio id="audio-player" class="studio-audio-player" controls preload="auto"></audio>
+                <div class="audio-bar-actions">
+                    <button id="btn-preview-paragraph" class="btn-subtle" title="Đọc thử đoạn văn bản tại vị trí con trỏ"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg> Đoạn này</button>
+                    <button id="btn-preview-all" class="btn-subtle" title="Đọc thử toàn bộ kịch bản từ đầu đến cuối"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#play"></use></svg> Toàn bài</button>
+                    <button id="btn-cancel-preview" class="btn-subtle btn-cancel-preview hidden" title="Hủy quá trình tạo âm thanh"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#square"></use></svg> Hủy</button>
+                    <button id="btn-close-audio" class="btn-icon" title="Đóng trình phát" aria-label="Đóng trình phát"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
                 </div>
             </div>
         </main>
@@ -332,7 +328,7 @@
                             </button>
                             <span id="export-audition-duration" class="audition-duration"></span>
                         </div>
-                        <audio id="export-audition-player" class="audition-player hidden" controls preload="none"></audio>
+                        <audio id="export-audition-player" class="studio-audio-player audition-player hidden" controls preload="none"></audio>
                         <p class="audition-tip">
                             Mẹo: Nghe kỹ các chỗ ngắt nhịp <code>[pause]</code>, đọc chậm <code>[slow]</code>, đọc nhanh <code>[fast]</code> và nhấn mạnh <code>*từ*</code> để đảm bảo giọng đọc cuốn hút trước khi xuất.
                         </p>
@@ -642,7 +638,7 @@
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=27"></script>
+    <script src="/static/app.js?v=28"></script>
     <script src="/static/topics.js?v=26"></script>
 </body>
 </html>

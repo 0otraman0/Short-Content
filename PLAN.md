@@ -681,11 +681,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ### P-UI-3: Main Workspace Layout
 - **Goal**: Rebuild top bar (always-visible voice, pacing preset, audio status), project sidebar, script editor + karaoke active-word style (`--accent` at 20% + underline), assistant/fact-check panels, and divider-separated lists with empty/loading/error+retry states while preserving ~90 JS-bound IDs and 7 textarea selection flows.
-- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`, `tests/test_ui_layout.py`
+- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `tests/test_ui_layout.py`
 - **Requirements**: DESIGN.md, D-001, R1-R6
 - **Owner**: Builder
-- **Status**: not started
-- **How to test**: Verify all workspace controls, list states, karaoke highlighting, keyboard focus outlines, and responsive behavior in browser plus `tests/test_ui_layout.py`.
+- **Status**: done
+- **How to test**: Run `node --check static/app.js; node --check static/topics.js`, `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics tests.test_factcheck`, and inspect rendered app at `1200px` and `1024px`.
 
 ### P-UI-4: Cleanup and Verification
 - **Goal**: Remove obsolete CSS/HTML rules, audit compliance against every ban and token in `DESIGN.md`, bump cache-busting query versions if needed, and verify full app + automated test suite end-to-end.

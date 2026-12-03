@@ -66,31 +66,30 @@ class TestUILayout(unittest.TestCase):
         self.assertIn('id="btn-confirm-start-export"', html_text)
 
     def test_grouped_audio_menu_and_standalone_export_and_autopace(self):
-        """Test that related audio tools are grouped into an audio menu dropdown table, leaving only Auto-Pace and Export Project on the top bar."""
+        """Test P-UI-3 top bar: always-visible voice/preset/status chips, primary Preview & Export, secondary Audio Settings menu."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
 
-        # Top bar must have the audio menu toggle
-        self.assertIn('id="btn-audio-menu-toggle"', html_text,
-                      "Top bar must have a grouped audio menu toggle button (#btn-audio-menu-toggle)")
+        self.assertIn('id="btn-audio-menu-toggle"', html_text)
+        self.assertIn('id="audio-menu-dropdown"', html_text)
 
-        # The grouped audio menu container must exist
-        self.assertIn('id="audio-menu-dropdown"', html_text,
-                      "Audio menu container (#audio-menu-dropdown) must exist")
+        top_actions_match = re.search(r'<div class="top-actions">(.*?)</div>\s*</header>', html_text, re.DOTALL)
+        self.assertIsNotNone(top_actions_match)
+        top_actions_html = top_actions_match.group(1)
 
-        # Ensure the audio dropdown contains the related tools
-        wrapper_match = re.search(r'<div class="audio-menu-dropdown-wrapper">(.*?)<!-- Giữ độc lập', html_text, re.DOTALL)
+        # Always-visible chips & primary buttons in top-actions
+        for ctl_id in ["btn-select-voice", "preset-selector", "top-audio-status", "btn-preview-audio", "btn-export-project"]:
+            self.assertIn(f'id="{ctl_id}"', top_actions_html)
+
+        wrapper_match = re.search(r'<div class="audio-menu-dropdown-wrapper">(.*?)<!-- Primary Actions', html_text, re.DOTALL)
         self.assertIsNotNone(wrapper_match, "Could not find .audio-menu-dropdown-wrapper container in HTML")
         menu_html = wrapper_match.group(1)
 
-        self.assertIn('id="preset-selector"', menu_html)
-        self.assertIn('id="btn-select-voice"', menu_html)
-        self.assertIn('id="btn-audio-fx"', menu_html)
-        self.assertIn('id="btn-paragraph-takes"', menu_html)
-        self.assertIn('id="btn-preview-audio"', menu_html)
-        self.assertIn('id="btn-export-history"', menu_html)
+        # Secondary items inside dropdown
+        for sec_id in ["btn-auto-pace", "btn-audio-fx", "btn-paragraph-takes", "btn-export-history"]:
+            self.assertIn(f'id="{sec_id}"', menu_html)
 
-        # Ensure Auto-Pace and Export Audio remain standalone in .top-actions outside the dropdown
-        self.assertNotIn('id="btn-auto-pace"', menu_html)
+        # Primary Preview & Export remain standalone outside dropdown
+        self.assertNotIn('id="btn-preview-audio"', menu_html)
         self.assertNotIn('id="btn-export-project"', menu_html)
 
     def test_audio_menu_overflow_and_visibility(self):
@@ -368,6 +367,33 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("list-loading", topics_js)
         self.assertIn("list-error", topics_js)
         self.assertIn("btn-retry-list", topics_js)
+
+    def test_p_ui_3_main_workspace_layout(self):
+        """Regression checks for P-UI-3 workspace layout, sticky footer, docked audio bar, popover, and mode persistence."""
+        html_text = HTML_FILE.read_text(encoding="utf-8")
+        css_text = CSS_FILE.read_text(encoding="utf-8")
+        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+        # 1. Sticky editor footer with word-count & est-duration
+        self.assertIn('class="editor-footer"', html_text)
+        footer_match = re.search(r'<div class="editor-footer">(.*?)</div>', html_text, re.DOTALL)
+        self.assertIsNotNone(footer_match)
+        self.assertIn('id="word-count"', footer_match.group(1))
+        self.assertIn('id="est-duration"', footer_match.group(1))
+        self.assertIn("72ch", css_text)
+
+        # 2. Shared studio-audio-player class & docked audio-preview-bar
+        self.assertIn('id="audio-player" class="studio-audio-player"', html_text)
+        self.assertIn('id="export-audition-player" class="studio-audio-player', html_text)
+        self.assertIn(".studio-audio-player", css_text)
+
+        # 3. Factcheck mode toggle switches claims-list & persists per project
+        self.assertIn("function setFactcheckMode(", app_js)
+        self.assertIn("fc_mode_", app_js)
+
+        # 4. Sidebar status shows visible voice/model metadata
+        self.assertIn("status-meta", app_js)
+        self.assertIn("status-meta", css_text)
 
 if __name__ == "__main__":
     unittest.main()
