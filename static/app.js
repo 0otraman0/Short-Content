@@ -1048,7 +1048,8 @@ function resetPreviewState(statusMessage = null) {
 function buildKaraokeRanges(fullText, words, startOffset = 0) {
     if (!fullText || !words || words.length === 0) return [];
     const ranges = [];
-    // Tokenize fullText from startOffset skipping [pacing tags]
+    // Tokenize fullText from startOffset skipping [pacing tags]; split on hyphens/apostrophes
+    // so compound/contraction words match Whisper's word-level output 1:1.
     const tokens = [];
     let i = Math.max(0, startOffset);
     while (i < fullText.length) {
@@ -1060,53 +1061,82 @@ function buildKaraokeRanges(fullText, words, startOffset = 0) {
             }
         }
         const ch = fullText[i];
-        if (/[a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF']/.test(ch)) {
+        if (/[a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF]/.test(ch)) {
             const tStart = i;
-            while (i < fullText.length && /[a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF'-]/.test(fullText[i])) {
+            while (i < fullText.length && /[a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF]/.test(fullText[i])) {
                 i++;
             }
             const rawTok = fullText.slice(tStart, i);
-            const normTok = rawTok.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]/g, '');
-            if (normTok) {
-                tokens.push({ start: tStart, end: i, norm: normTok });
-            }
+            const normTok = rawTok.toLowerCase();
+            tokens.push({ start: tStart, end: i, norm: normTok, isDigits: /^\d+$/.test(normTok) });
         } else {
             i++;
         }
     }
 
+    const numberWords = new Set([
+        'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+        'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+        'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety',
+        'hundred', 'thousand', 'million', 'billion'
+    ]);
+
     let tokCursor = 0;
+    let lastRange = null;
     words.forEach((w) => {
         const cleanWord = (w.word || '').replace(/[\[\]*]/g, '').trim();
         const normWord = cleanWord.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]/g, '');
         if (!normWord || tokCursor >= tokens.length) return;
 
-        let matchedIdx = -1;
-        const limit = Math.min(tokens.length, tokCursor + 10);
-        for (let j = tokCursor; j < limit; j++) {
-            const tn = tokens[j].norm;
-            if (tn === normWord || tn.includes(normWord) || normWord.includes(tn)) {
-                matchedIdx = j;
-                break;
-            }
-        }
-        if (matchedIdx !== -1) {
-            ranges.push({
-                start: tokens[matchedIdx].start,
-                end: tokens[matchedIdx].end,
-                startTime: w.start,
-                endTime: w.end
-            });
-            tokCursor = matchedIdx + 1;
-        } else {
-            // Fallback to current token so timing still advances cleanly
-            ranges.push({
+        // If current text token is digits (e.g. "400") and Whisper emitted number words ("four", "hundred"),
+        // keep highlighting that digit token until a non-number word arrives.
+        if (tokens[tokCursor].isDigits && numberWords.has(normWord)) {
+            const r = {
                 start: tokens[tokCursor].start,
                 end: tokens[tokCursor].end,
                 startTime: w.start,
                 endTime: w.end
-            });
-            tokCursor++;
+            };
+            ranges.push(r);
+            lastRange = r;
+            return;
+        }
+        if (tokCursor > 0 && tokens[tokCursor].isDigits === false && tokens[tokCursor - 1].isDigits && numberWords.has(normWord)) {
+            // Continuation of a spoken multi-word number ("hundred") after we already started
+            if (lastRange) {
+                lastRange.endTime = Math.max(lastRange.endTime, w.end);
+            }
+            return;
+        }
+
+        let matchedIdx = -1;
+        const limit = Math.min(tokens.length, tokCursor + 5);
+        for (let j = tokCursor; j < limit; j++) {
+            const tn = tokens[j].norm;
+            if (tn === normWord) {
+                matchedIdx = j;
+                break;
+            }
+            if (normWord.length >= 4 && tn.length >= 4 && (tn.startsWith(normWord) || normWord.startsWith(tn))) {
+                matchedIdx = j;
+                break;
+            }
+        }
+
+        if (matchedIdx !== -1) {
+            const r = {
+                start: tokens[matchedIdx].start,
+                end: tokens[matchedIdx].end,
+                startTime: w.start,
+                endTime: w.end
+            };
+            ranges.push(r);
+            lastRange = r;
+            tokCursor = matchedIdx + 1;
+        } else if (lastRange) {
+            // Whisper split/extra token (e.g. "'t", "'s") without a matching token: extend previous word's endTime
+            // instead of advancing tokCursor and racing ahead of the audio.
+            lastRange.endTime = Math.max(lastRange.endTime, w.end);
         }
     });
     return ranges;

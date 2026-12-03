@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - Bugfix: Karaoke word-sync racing ahead of audio
+- **Links**: Plan item `P-UI-5` (`PLAN.md`), Spec `SPEC.md` (`R1.6`).
+- **Root Cause**: `buildKaraokeRanges()` in `static/app.js` used substring matching (`tn.includes(normWord)`), treated hyphenated/apostrophe words as single tokens while Whisper split them, and blindly incremented `tokCursor++` on unmatched Whisper tokens—causing the highlight cursor to skip sentences and reach the end of the script around `0:55` of an `80s` audio.
+- **Fix**: Split tokens on hyphens/apostrophes, removed substring matching for short words (`< 4` chars), added digit-to-number-word grouping, and extended previous `endTime` instead of advancing `tokCursor` on unmatched Whisper tokens. Bumped `app.js?v=30` in `static/index.html`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0), `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics -v` (31/31 passed), and verified `/api/tts/preview` timestamps on the 154-word Jatinga script (`duration=80.04s`, `words=158`, `Imagine` at `0.0s` → `Jattinga.` at `79.02s–79.86s`).
+
 ## [2026-12-03] - Bugfix: Karaoke backdrop 72ch alignment with #script-editor
 - **Links**: Plan item `P-UI-5` (`PLAN.md`), Spec `SPEC.md` (`R1.6`).
 - **Root Cause**: `.script-karaoke-backdrop` computed `72ch` padding using inherited `IBM Plex Sans 14px` instead of `Source Serif 4 1.15rem`, causing narrower text wrapping and vertical highlight drift relative to `#script-editor`.
