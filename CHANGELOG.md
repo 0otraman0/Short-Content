@@ -2,6 +2,19 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-03] - P-UI-4: Cleanup and Verification (Redesign Complete)
+- **Links**: Plan item `P-UI-4` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
+- **Changes**:
+  1. `static/style.css`: Deleted dead video-preview CSS (`.video-preview-wrapper`, `#rendered-video-player`) and 9 unused legacy `:root` aliases (`--bg-surface-elevated`, `--border-color`, `--text-primary`, `--text-secondary`, `--primary`, `--primary-hover`, `--accent-light`, `--radius`, `--font-family`).
+  2. `static/style.css`: Replaced `color: var(--text-faint)` on readable text (which had 3.45–4.06:1 contrast) with `color: var(--text-muted)` (6.54–7.69:1 on all 3 dark surfaces, >= 4.5:1 WCAG AA). Removed `outline: none;` on `#script-editor:focus` and `.ai-box input:focus` so `:focus-visible` (`2px solid var(--accent)`, `outline-offset: 2px`) applies consistently to keyboard navigation.
+  3. `static/index.html`: Bumped cache-buster to `style.css?v=27`.
+  4. `tests/test_ui_layout.py`: Updated `test_p_ui_0_functional_bug_fixes` and `test_p_ui_1_design_foundation` to assert removal of `.video-preview-wrapper`, `#rendered-video-player`, and unused legacy aliases.
+- **Verification**:
+  - `node --check static/app.js; node --check static/topics.js`: exit 0.
+  - `.\venv\Scripts\python.exe -m unittest tests.test_ui_layout tests.test_topics -v`: 30/30 passed.
+  - `.\venv\Scripts\python.exe -m unittest discover tests`: 106/106 passed in 109.46s.
+  - E2E core API flows against `http://127.0.0.1:8000`: `create_project` (200), `edit_script_and_pacing_tag` (200), `preview_with_karaoke` (200, 10.04s, 17 karaoke words), `generate_takes` (200, takes=1), `export` (completed), `history_playback` (200, 242541 bytes), `topics_generate` (OK, 3 generated), `fact_check` (200, 3 claims), temp projects deleted.
+
 ## [2026-12-03] - P-UI-3: Main Workspace Layout
 - **Links**: Plan item `P-UI-3` (`PLAN.md`), Decision `D-001` (`DECISIONS.md`), Spec `DESIGN.md`.
 - **Changes**:

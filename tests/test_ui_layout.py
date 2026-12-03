@@ -224,8 +224,7 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("hideInEditorKaraoke()", hist_fn)
         self.assertIn("audioPreviewTag", hist_fn)
 
-        # 7. --accent-light is defined and no conflicting #38bdf8 fallbacks remain
-        self.assertIn("--accent-light:", css_text)
+        # 7. No conflicting #38bdf8 fallbacks remain
         for txt in (html_text, css_text, app_js):
             self.assertNotIn("var(--accent, #38bdf8)", txt)
             self.assertNotIn("var(--accent-light, #38bdf8)", txt)
@@ -262,16 +261,24 @@ class TestUILayout(unittest.TestCase):
             "--s6: 32px",
             "--radius-control: 6px",
             "--radius-modal: 10px",
-            "--bg-surface-elevated: var(--bg-raised)",
-            "--border-color: var(--border)",
-            "--text-primary: var(--text)",
-            "--text-secondary: var(--text-muted)",
-            "--primary: var(--accent)",
-            "--primary-hover: var(--accent-hover)",
-            "--radius: var(--radius-control)",
-            "--font-family: var(--font-ui)",
         ]:
             self.assertIn(token, css_text)
+
+        # Dead CSS & unused legacy aliases removed (P-UI-4)
+        for dead in [
+            ".video-preview-wrapper",
+            "#rendered-video-player",
+            "--bg-surface-elevated",
+            "--border-color",
+            "--text-primary",
+            "--text-secondary",
+            "--primary:",
+            "--primary-hover:",
+            "--accent-light:",
+            "--radius:",
+            "--font-family:",
+        ]:
+            self.assertNotIn(dead, css_text)
 
         # 2. Self-hosted fonts with Vietnamese subset and Source Serif 4 on editor/karaoke
         self.assertTrue(fonts_dir.is_dir(), "static/fonts directory must exist")

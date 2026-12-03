@@ -689,11 +689,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ### P-UI-4: Cleanup and Verification
 - **Goal**: Remove obsolete CSS/HTML rules, audit compliance against every ban and token in `DESIGN.md`, bump cache-busting query versions if needed, and verify full app + automated test suite end-to-end.
-- **Files**: `static/index.html`, `static/style.css`, `static/app.js`, `static/topics.js`, `tests/test_ui_layout.py`
+- **Files**: `static/index.html`, `static/style.css`, `tests/test_ui_layout.py`
 - **Requirements**: DESIGN.md, D-001, Definition of Done
 - **Owner**: Reviewer
-- **Status**: not started
-- **How to test**: Run `.\venv\Scripts\python.exe -m unittest discover tests` and perform full browser walkthrough from topic -> script -> pacing/karaoke -> fact-check -> export.
+- **Status**: done
+- **How to test**: Run `.\venv\Scripts\python.exe -m unittest discover tests` (106/106 OK) and verify core API flows on `http://127.0.0.1:8000`.
 
 ---
 

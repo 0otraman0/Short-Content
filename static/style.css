@@ -259,17 +259,6 @@
     --radius-modal: 10px;
     --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.5);
     --overlay-bg: rgba(0, 0, 0, 0.6);
-
-    /* Legacy variable aliases (so nothing breaks) */
-    --bg-surface-elevated: var(--bg-raised);
-    --border-color: var(--border);
-    --text-primary: var(--text);
-    --text-secondary: var(--text-muted);
-    --primary: var(--accent);
-    --primary-hover: var(--accent-hover);
-    --accent-light: var(--accent-hover);
-    --radius: var(--radius-control);
-    --font-family: var(--font-ui);
 }
 
 * {
@@ -483,7 +472,7 @@ code {
 .status-meta {
     font-size: var(--fs-xs);
     font-family: var(--font-mono);
-    color: var(--text-faint);
+    color: var(--text-muted);
     word-break: break-all;
     line-height: 1.35;
 }
@@ -572,7 +561,7 @@ code {
 
 .save-status {
     font-size: var(--fs-xs);
-    color: var(--text-faint);
+    color: var(--text-muted);
     white-space: nowrap;
 }
 
@@ -937,7 +926,6 @@ code {
 
 #script-editor:focus {
     border-color: var(--accent);
-    outline: none;
 }
 
 #script-editor.hidden {
@@ -1244,7 +1232,6 @@ code {
 
 .ai-box input:focus {
     border-color: var(--accent);
-    outline: none;
 }
 
 .ai-actions {
@@ -1413,7 +1400,7 @@ button {
 
 .project-meta {
     font-size: var(--fs-xs);
-    color: var(--text-faint);
+    color: var(--text-muted);
     display: flex;
     align-items: center;
     gap: var(--s2);
@@ -1983,7 +1970,7 @@ dialog.app-dialog::backdrop {
 
 .voice-sub {
     font-size: var(--fs-xs);
-    color: var(--text-faint);
+    color: var(--text-muted);
 }
 
 /* Topics Modal */
@@ -2057,7 +2044,7 @@ dialog.app-dialog::backdrop {
 
 .topic-card-source {
     font-size: var(--fs-xs);
-    color: var(--text-faint);
+    color: var(--text-muted);
     margin: 0 0 var(--s2);
 }
 
@@ -2326,7 +2313,7 @@ dialog.app-dialog::backdrop {
 
 .claim-read-part {
     margin-top: 2px;
-    color: var(--text-faint);
+    color: var(--text-muted);
     font-size: var(--fs-xs);
     display: flex;
     align-items: center;
@@ -2352,7 +2339,7 @@ dialog.app-dialog::backdrop {
 }
 
 .claim-empty-url {
-    color: var(--text-faint);
+    color: var(--text-muted);
     font-style: italic;
 }
 
@@ -2460,7 +2447,7 @@ dialog.app-dialog::backdrop {
 
 .hypo-verdict {
     font-size: var(--fs-xs);
-    color: var(--text-faint);
+    color: var(--text-muted);
 }
 
 .hypo-summary-text {
@@ -2597,7 +2584,7 @@ dialog.app-dialog::backdrop {
 
 .hypo-meta {
     font-size: var(--fs-xs);
-    color: var(--text-faint);
+    color: var(--text-muted);
     margin-bottom: var(--s1);
 }
 
@@ -2782,21 +2769,6 @@ dialog.app-dialog::backdrop {
     font-size: var(--fs-sm);
     margin-top: var(--s3);
     margin-bottom: var(--s3);
-}
-
-.video-preview-wrapper {
-    margin-top: var(--s4);
-    display: flex;
-    justify-content: center;
-    background: #000;
-    border-radius: var(--radius-control);
-    padding: 10px;
-}
-
-#rendered-video-player {
-    max-height: 440px;
-    width: auto;
-    border-radius: var(--radius-control);
 }
 
 /* Export History Styles (R5.8, R5.9) */
