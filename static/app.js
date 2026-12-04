@@ -551,6 +551,52 @@ function setFactcheckMode(mode, { persist = true } = {}) {
     }
 }
 
+function restoreProjectPreview(proj) {
+    if (DOM.audioPlayer) {
+        DOM.audioPlayer.pause();
+    }
+    hideInEditorKaraoke();
+
+    const prev = proj && proj.last_preview;
+    if (!prev || !prev.audio_url) {
+        if (DOM.audioPreviewBar) DOM.audioPreviewBar.classList.add('hidden');
+        return;
+    }
+
+    if (DOM.audioPreviewBar) DOM.audioPreviewBar.classList.remove('hidden');
+    if (DOM.audioPlayer) {
+        DOM.audioPlayer.src = prev.audio_url;
+    }
+
+    const durStr = typeof prev.duration === 'number' ? prev.duration.toFixed(1) : '0.0';
+    const scopeMap = { full: 'Toàn bài', paragraph: 'Đoạn này', selection: 'Đoạn chọn' };
+    const scopeLabel = scopeMap[prev.scope] || 'Đã lưu';
+    const editorVal = DOM.scriptEditor ? DOM.scriptEditor.value : '';
+    const snap = (prev.text_snapshot || '').trim();
+
+    const isExactFull = prev.scope === 'full' && snap && snap === editorVal.trim();
+    const partialOffset = (prev.scope !== 'full' && snap) ? editorVal.indexOf(snap) : -1;
+    const isSynced = isExactFull || partialOffset !== -1;
+
+    if (DOM.audioPreviewLabel) {
+        DOM.audioPreviewLabel.innerHTML = `${iconSvg('volume', 'icon-sm')} Đọc thử (${durStr}s):`;
+    }
+    if (DOM.audioPreviewTag) {
+        if (isSynced) {
+            DOM.audioPreviewTag.textContent = scopeLabel;
+            DOM.audioPreviewTag.classList.remove('generating');
+        } else {
+            DOM.audioPreviewTag.textContent = 'Bản cũ (đã sửa chữ)';
+            DOM.audioPreviewTag.classList.add('generating');
+        }
+    }
+
+    if (isSynced && prev.words && prev.words.length > 0) {
+        state.currentPreviewWords = prev.words;
+        showInEditorKaraoke(prev.words, snap, isExactFull ? 0 : partialOffset);
+    }
+}
+
 async function loadProject(id) {
     try {
         const res = await fetch(`/api/projects/${id}`);
@@ -580,6 +626,7 @@ async function loadProject(id) {
             }
         }
         setFactcheckMode(savedMode, { persist: false });
+        restoreProjectPreview(proj);
 
         // Re-render project list to highlight active item
         renderProjectsList();
@@ -1271,6 +1318,7 @@ async function handleAudioPreview(scope = 'auto') {
         if (start !== end) {
             targetText = textarea.value.substring(start, end).trim();
             scopeTag = "Đoạn chọn";
+            scope = 'selection';
             searchOffset = start;
         } else {
             targetText = fullText;
@@ -1331,7 +1379,8 @@ async function handleAudioPreview(scope = 'auto') {
             body: JSON.stringify({
                 text: targetText,
                 preset: preset,
-                scope: scope
+                scope: scope,
+                project_id: state.currentProject ? state.currentProject.id : null
             }),
             signal: previewAbortController.signal
         });
@@ -1343,6 +1392,9 @@ async function handleAudioPreview(scope = 'auto') {
 
         const data = await res.json();
         if (data.audio_url) {
+            if (state.currentProject) {
+                state.currentProject.last_preview = data;
+            }
             DOM.audioPreviewBar.classList.remove('hidden');
             if (DOM.audioPreviewTag) {
                 DOM.audioPreviewTag.textContent = scopeTag;

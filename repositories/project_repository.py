@@ -64,6 +64,19 @@ class ProjectRepository:
         _sanitize_take_id(take_id)
         return self.get_folder(project_id) / "takes" / para_key / f"{take_id}.mp3"
 
+    def get_preview_file(self, project_id: str) -> Path:
+        """Sanitized path to the project's latest audition preview audio."""
+        return self.get_folder(project_id) / "preview_latest.mp3"
+
+    def save_last_preview(self, project_id: str, preview_meta: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Persist latest audition preview metadata into project.json."""
+        project = self.get_project(project_id)
+        if not project:
+            return None
+        project["last_preview"] = preview_meta
+        project["updated_at"] = datetime.now().isoformat()
+        return self.save_project(project)
+
     # ------------------------------------------------------------------
     # Read
     # ------------------------------------------------------------------

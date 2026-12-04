@@ -703,6 +703,14 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: Run `node --check static/app.js` and `.\venv\Scripts\python.exe -m unittest discover tests` (107/107 OK).
 
+### T24.1: Persistent Project Audition Preview (`last_preview`)
+- **Goal**: Persist the latest TTS preview audio (`preview_latest.mp3`) and karaoke metadata (`last_preview` in `project.json`) inside `projects/<id>/` so switching projects/tabs or restarting the server preserves playable preview audio and karaoke word timings.
+- **Files**: `routers/tts_router.py`, `routers/projects_router.py`, `repositories/project_repository.py`, `static/app.js`, `static/index.html`, `tests/test_project_preview.py`, `SPEC.md`
+- **Requirements**: R2.9, R1.6
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Call `POST /api/tts/preview` with `project_id`, reload `GET /api/projects/{id}` and `GET /api/projects/{id}/preview-audio`, and run `.\venv\Scripts\python.exe -m unittest tests.test_project_preview tests.test_ui_layout tests.test_topics -v` (33/33 OK).
+
 ---
 
 ## Where I stopped (Session Hand-off State)

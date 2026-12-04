@@ -50,6 +50,7 @@ class TTSPreviewRequest(BaseModel):
     provider: Optional[str] = None
     scope: Optional[str] = "paragraph"
     enhancements: Optional[Dict[str, bool]] = None
+    project_id: Optional[str] = None
 
 
 class ParagraphTakeRequest(BaseModel):
@@ -163,7 +164,14 @@ async def preview_tts(payload: TTSPreviewRequest):
         raise HTTPException(status_code=400, detail="Vui lòng bôi đen hoặc nhập đoạn văn bản cần nghe thử.")
 
     preview_id = f"preview_{uuid.uuid4().hex[:8]}"
-    output_file = CACHE_DIR / f"{preview_id}.mp3"
+    has_project = bool(payload.project_id and _repo.get_project(payload.project_id))
+    if has_project:
+        output_file = _repo.get_preview_file(payload.project_id)
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        audio_url = f"/api/projects/{payload.project_id}/preview-audio?t={int(datetime.now().timestamp())}"
+    else:
+        output_file = CACHE_DIR / f"{preview_id}.mp3"
+        audio_url = f"/static/cache/{preview_id}.mp3"
 
     try:
         enhancements = payload.enhancements if payload.enhancements is not None else get_audio_enhancements()
@@ -189,13 +197,21 @@ async def preview_tts(payload: TTSPreviewRequest):
         except Exception:
             word_timings = PacingService.calculate_word_timings(text, duration, preset_name=payload.preset or "mystery")
 
-        return {
-            "success": True,
-            "audio_url": f"/static/cache/{preview_id}.mp3",
-            "duration": round(duration, 2),
+        preview_meta = {
             "preview_id": preview_id,
+            "audio_url": audio_url,
+            "duration": round(duration, 2),
             "scope": payload.scope or "paragraph",
             "words": word_timings,
+            "text_snapshot": text,
+            "created_at": datetime.now().isoformat(),
+        }
+        if has_project:
+            _repo.save_last_preview(payload.project_id, preview_meta)
+
+        return {
+            "success": True,
+            **preview_meta,
         }
     except Exception as e:
         err_msg = str(e)

@@ -4,12 +4,15 @@ projects_router.py - Presentation router for Project CRUD and Duplication.
 
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from repositories.project_repository import ProjectRepository
 from services.project_service import ProjectService
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 _svc = ProjectService()
+_repo = ProjectRepository()
 
 
 class ProjectCreate(BaseModel):
@@ -78,3 +81,20 @@ async def duplicate_project(project_id: str):
         raise HTTPException(status_code=404, detail="Không tìm thấy dự án.")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi nhân đôi dự án: {str(e)}")
+
+
+@router.get("/{project_id}/preview-audio")
+async def get_project_preview_audio(project_id: str):
+    """Stream the project's persisted latest audition preview audio (R2.9)."""
+    try:
+        preview_file = _repo.get_preview_file(project_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Project ID không hợp lệ.")
+    if not preview_file.exists():
+        raise HTTPException(status_code=404, detail="Dự án chưa có bản đọc thử đã lưu.")
+    return FileResponse(
+        path=str(preview_file),
+        media_type="audio/mpeg",
+        filename="preview_latest.mp3",
+        headers={"Cache-Control": "no-store"},
+    )

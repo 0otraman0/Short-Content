@@ -2,6 +2,15 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-04] - T24.1: Persistent Project Audition Preview (`last_preview`)
+- **Links**: Plan item `T24.1` (`PLAN.md`), Spec `SPEC.md` (`R2.9`, `R1.6`).
+- **Changes**:
+  1. `repositories/project_repository.py`: Added `get_preview_file()` (`projects/<id>/preview_latest.mp3`) and `save_last_preview()` (persisting `last_preview` metadata into `project.json`).
+  2. `routers/tts_router.py`, `routers/projects_router.py`: Extended `TTSPreviewRequest` with optional `project_id`; when present, `POST /api/tts/preview` writes `preview_latest.mp3`, saves `last_preview` (`preview_id`, `audio_url`, `duration`, `scope`, `words`, `text_snapshot`, `created_at`), and returns `/api/projects/{project_id}/preview-audio`. Added `GET /api/projects/{project_id}/preview-audio` with `Cache-Control: no-store`.
+  3. `static/app.js`, `static/index.html`: Sent `project_id` in `handleAudioPreview()`; added `restoreProjectPreview(proj)` in `loadProject()` to restore `#audio-preview-bar` and synced karaoke words (or mark `'Bản cũ (đã sửa chữ)'` if edited) across project/tab switches and server restarts without autoplaying. Bumped `app.js?v=31`.
+  4. `tests/test_project_preview.py`: Added unit/API tests for `last_preview` persistence and `/api/projects/{id}/preview-audio`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0) and `.\venv\Scripts\python.exe -m unittest tests.test_project_preview tests.test_ui_layout tests.test_topics -v` (33/33 passed).
+
 ## [2026-12-03] - Bugfix: Karaoke word-sync racing ahead of audio
 - **Links**: Plan item `P-UI-5` (`PLAN.md`), Spec `SPEC.md` (`R1.6`).
 - **Root Cause**: `buildKaraokeRanges()` in `static/app.js` used substring matching (`tn.includes(normWord)`), treated hyphenated/apostrophe words as single tokens while Whisper split them, and blindly incremented `tokCursor++` on unmatched Whisper tokens—causing the highlight cursor to skip sentences and reach the end of the script around `0:55` of an `80s` audio.
