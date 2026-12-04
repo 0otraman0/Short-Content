@@ -1,5 +1,5 @@
 0. Trạng thái hiện tại & Thứ tự đọc phiên mới
-Current phase: T24.2 topic finder funnel & persistent search state DONE (all planned tasks complete, DECISIONS.md: D-001). Sẵn sàng cho yêu cầu mới.
+Current phase: T24.3 topic modal 2-tab layout & single scrollbar DONE (all planned tasks complete, DECISIONS.md: D-001). Sẵn sàng cho yêu cầu mới.
 Next session MUST read first: AGENTS.md -> RESUME.txt -> STATE.md -> PLAN.md; sau đó đọc SPEC.md (hành vi/nghiệp vụ) và DESIGN.md (trước MỌI việc UI/CSS/HTML).
 
 1. Làm tiếp sau khi hết token hoặc mở chat mới

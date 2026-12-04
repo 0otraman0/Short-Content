@@ -1950,6 +1950,24 @@ dialog.app-dialog::backdrop {
 }
 
 /* Topics Modal */
+.topics-modal-tabs {
+    margin-bottom: var(--s3);
+}
+
+.topics-tab-badge {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.topics-tab-panel {
+    display: none;
+}
+
+.topics-tab-panel.active {
+    display: block;
+}
+
 .topics-funnel-box {
     display: flex;
     flex-direction: column;
@@ -2095,9 +2113,6 @@ dialog.app-dialog::backdrop {
     display: flex;
     flex-direction: column;
     gap: 0;
-    max-height: 420px;
-    overflow-y: auto;
-    padding-right: var(--s1);
 }
 
 .ai-topic-card {

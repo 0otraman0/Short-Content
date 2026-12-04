@@ -429,5 +429,36 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("Tương tự ý này", topics_js)
         self.assertIn("seed_hook", topics_js)
 
+    def test_t24_3_topics_modal_two_tabs_and_single_scroll(self):
+        """Regression checks for T24.3 2-tab topics modal and removal of nested .ai-topics-list scrollbar."""
+        html_text = HTML_FILE.read_text(encoding="utf-8")
+        css_text = CSS_FILE.read_text(encoding="utf-8")
+        topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
+
+        for el_id in [
+            "topics-tab-btn-ai",
+            "topics-tab-btn-bank",
+            "topics-panel-ai",
+            "topics-panel-bank",
+            "topics-ai-count",
+            "topics-bank-count",
+        ]:
+            self.assertIn(f'id="{el_id}"', html_text)
+
+        panel_ai = html_text.split('id="topics-panel-ai"')[1].split('id="topics-panel-bank"')[0]
+        panel_bank = html_text.split('id="topics-panel-bank"')[1].split('id="btn-cancel-topics"')[0]
+        self.assertIn('id="ai-topic-slot"', panel_ai)
+        self.assertNotIn('id="topics-modal-list"', panel_ai)
+        self.assertIn('id="topics-modal-list"', panel_bank)
+        self.assertNotIn('id="ai-topic-slot"', panel_bank)
+
+        ai_list_css = re.search(r"\.ai-topics-list\s*\{([^}]*)\}", css_text)
+        self.assertIsNotNone(ai_list_css)
+        self.assertNotIn("max-height:", ai_list_css.group(1))
+        self.assertNotIn("overflow-y:", ai_list_css.group(1))
+
+        self.assertIn("function switchTopicsTab(", topics_js)
+        self.assertIn('switchTopicsTab("ai")', topics_js)
+
 if __name__ == "__main__":
     unittest.main()

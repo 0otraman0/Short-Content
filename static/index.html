@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=30">
+    <link rel="stylesheet" href="/static/style.css?v=31">
 </head>
 <body>
     <div class="app-layout">
@@ -270,53 +270,65 @@
             </div>
             <div class="modal-body">
                 <p class="modal-desc">
-                    Ngân hàng chủ đề đã kiểm chứng — bấm "Dùng chủ đề này" để đưa hook + fact vào khung viết, rồi bấm "Dựng khung từ đầu" để Gemini viết kịch bản. Nhớ kiểm chứng lại con số trước khi xuất.
+                    Chọn gợi ý từ AI hoặc mở Ngân hàng đã lưu — bấm "Dùng chủ đề này" để đưa hook + fact vào khung viết, rồi bấm "Dựng khung từ đầu".
                 </p>
-                <div class="topics-funnel-box">
-                    <div class="topics-funnel-row">
-                        <input type="text" id="topic-niche-input" class="form-input" placeholder="Lĩnh vực / từ khóa (VD: đại dương, vũ trụ, lịch sử cổ đại... để trống = ngẫu nhiên)">
-                        <select id="topic-angle-select" class="preset-dropdown" title="Chọn góc độ khai thác">
-                            <option value="any">Góc độ: Ngẫu nhiên</option>
-                            <option value="counterintuitive">Phản trực giác / Nghịch lý</option>
-                            <option value="extreme">Kỷ lục / Cực đoan</option>
-                            <option value="unsolved">Bí ẩn chưa giải</option>
-                            <option value="mechanism">Cơ chế kỳ lạ</option>
-                        </select>
-                    </div>
-                    <div id="topic-quick-chips" class="topic-chips-row">
-                        <span class="topic-chips-label">Gợi ý nhanh:</span>
-                        <button type="button" class="btn-chip topic-chip-btn" data-niche="">Ngẫu nhiên</button>
-                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Space &amp; Cosmos">Vũ trụ</button>
-                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Deep Ocean">Đại dương</button>
-                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Ancient History">Lịch sử cổ đại</button>
-                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Human Body &amp; Brain">Cơ thể &amp; Não bộ</button>
-                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Physics &amp; Quantum">Vật lý</button>
-                    </div>
-                    <div id="topic-recent-chips" class="topic-chips-row hidden"></div>
+                <div class="tabs topics-modal-tabs" role="tablist" aria-label="Phân loại chủ đề">
+                    <button type="button" id="topics-tab-btn-ai" class="tab-btn active" role="tab" aria-selected="true" aria-controls="topics-panel-ai" data-topics-tab="ai"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> AI Gợi ý <span id="topics-ai-count" class="topics-tab-badge"></span></button>
+                    <button type="button" id="topics-tab-btn-bank" class="tab-btn" role="tab" aria-selected="false" aria-controls="topics-panel-bank" data-topics-tab="bank"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#save"></use></svg> Ngân hàng đã lưu <span id="topics-bank-count" class="topics-tab-badge"></span></button>
                 </div>
-                <div class="topics-toolbar-row">
-                    <span id="topics-count" class="topics-count"></span>
-                    <div class="topics-toolbar-actions">
-                        <button id="btn-generate-topic" class="btn-accent btn-compact" title="Nhờ AI gợi ý 10 sự thật khoa học đã chứng minh"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#flask"></use></svg> 10 Sự thật khoa học</button>
-                        <button id="btn-generate-mystery" class="btn-secondary btn-compact" title="Nhờ AI gợi ý 10 giả thuyết &amp; bí ẩn khoa học chưa giải"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> 10 Giả thuyết &amp; Bí ẩn</button>
-                        <button id="btn-new-topic" class="btn-primary btn-compact"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg> Tạo chủ đề mới</button>
+                <div id="topics-panel-ai" class="topics-tab-panel active" role="tabpanel" aria-labelledby="topics-tab-btn-ai">
+                    <div class="topics-funnel-box">
+                        <div class="topics-funnel-row">
+                            <input type="text" id="topic-niche-input" class="form-input" placeholder="Lĩnh vực / từ khóa (VD: đại dương, vũ trụ, lịch sử cổ đại... để trống = ngẫu nhiên)">
+                            <select id="topic-angle-select" class="preset-dropdown" title="Chọn góc độ khai thác">
+                                <option value="any">Góc độ: Ngẫu nhiên</option>
+                                <option value="counterintuitive">Phản trực giác / Nghịch lý</option>
+                                <option value="extreme">Kỷ lục / Cực đoan</option>
+                                <option value="unsolved">Bí ẩn chưa giải</option>
+                                <option value="mechanism">Cơ chế kỳ lạ</option>
+                            </select>
+                        </div>
+                        <div id="topic-quick-chips" class="topic-chips-row">
+                            <span class="topic-chips-label">Gợi ý nhanh:</span>
+                            <button type="button" class="btn-chip topic-chip-btn" data-niche="">Ngẫu nhiên</button>
+                            <button type="button" class="btn-chip topic-chip-btn" data-niche="Space &amp; Cosmos">Vũ trụ</button>
+                            <button type="button" class="btn-chip topic-chip-btn" data-niche="Deep Ocean">Đại dương</button>
+                            <button type="button" class="btn-chip topic-chip-btn" data-niche="Ancient History">Lịch sử cổ đại</button>
+                            <button type="button" class="btn-chip topic-chip-btn" data-niche="Human Body &amp; Brain">Cơ thể &amp; Não bộ</button>
+                            <button type="button" class="btn-chip topic-chip-btn" data-niche="Physics &amp; Quantum">Vật lý</button>
+                        </div>
+                        <div id="topic-recent-chips" class="topic-chips-row hidden"></div>
                     </div>
-                </div>
-                <p id="topics-status" class="empty-hint topics-status"></p>
-                <div id="ai-topic-slot" class="ai-topic-slot"></div>
-                <div id="new-topic-form" class="topic-form hidden">
-                    <label for="new-topic-hook" class="form-label">Hook (câu mở đầu):</label>
-                    <input type="text" id="new-topic-hook" class="form-input" placeholder="VD: Sharks are older than trees.">
-                    <label for="new-topic-fact" class="form-label">Fact (sự thật):</label>
-                    <textarea id="new-topic-fact" class="form-textarea" placeholder="VD: Sharks first appeared about 450 million years ago, long before trees."></textarea>
-                    <label for="new-topic-source" class="form-label">Nguồn (không bắt buộc):</label>
-                    <input type="text" id="new-topic-source" class="form-input" placeholder="VD: Smithsonian Magazine">
-                    <div class="topic-form-actions">
-                        <span id="new-topic-status" class="form-status-text"></span>
-                        <button id="btn-save-new-topic" class="btn-primary">Lưu chủ đề</button>
+                    <div class="topics-toolbar-row">
+                        <div class="topics-toolbar-actions">
+                            <button id="btn-generate-topic" class="btn-accent btn-compact" title="Nhờ AI gợi ý 10 sự thật khoa học đã chứng minh"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#flask"></use></svg> 10 Sự thật khoa học</button>
+                            <button id="btn-generate-mystery" class="btn-secondary btn-compact" title="Nhờ AI gợi ý 10 giả thuyết &amp; bí ẩn khoa học chưa giải"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> 10 Giả thuyết &amp; Bí ẩn</button>
+                        </div>
                     </div>
+                    <p id="topics-status" class="empty-hint topics-status"></p>
+                    <div id="ai-topic-slot" class="ai-topic-slot"></div>
                 </div>
-                <div id="topics-modal-list" class="topics-modal-list"></div>
+                <div id="topics-panel-bank" class="topics-tab-panel" role="tabpanel" aria-labelledby="topics-tab-btn-bank">
+                    <div class="topics-toolbar-row">
+                        <span id="topics-count" class="topics-count"></span>
+                        <div class="topics-toolbar-actions">
+                            <button id="btn-new-topic" class="btn-primary btn-compact"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg> Tạo chủ đề mới</button>
+                        </div>
+                    </div>
+                    <div id="new-topic-form" class="topic-form hidden">
+                        <label for="new-topic-hook" class="form-label">Hook (câu mở đầu):</label>
+                        <input type="text" id="new-topic-hook" class="form-input" placeholder="VD: Sharks are older than trees.">
+                        <label for="new-topic-fact" class="form-label">Fact (sự thật):</label>
+                        <textarea id="new-topic-fact" class="form-textarea" placeholder="VD: Sharks first appeared about 450 million years ago, long before trees."></textarea>
+                        <label for="new-topic-source" class="form-label">Nguồn (không bắt buộc):</label>
+                        <input type="text" id="new-topic-source" class="form-input" placeholder="VD: Smithsonian Magazine">
+                        <div class="topic-form-actions">
+                            <span id="new-topic-status" class="form-status-text"></span>
+                            <button id="btn-save-new-topic" class="btn-primary">Lưu chủ đề</button>
+                        </div>
+                    </div>
+                    <div id="topics-modal-list" class="topics-modal-list"></div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button id="btn-cancel-topics" class="btn-secondary">Đóng</button>
@@ -658,6 +670,6 @@
 
     <!-- Main Client Script -->
     <script src="/static/app.js?v=31"></script>
-    <script src="/static/topics.js?v=27"></script>
+    <script src="/static/topics.js?v=28"></script>
 </body>
 </html>

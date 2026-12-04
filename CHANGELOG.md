@@ -2,6 +2,15 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-04] - T24.3: Topic Modal 2-Tab Layout & Single Scrollbar
+- **Links**: Plan item `T24.3` (`PLAN.md`), Spec `SPEC.md` (`R3.5`), `DESIGN.md`.
+- **Changes**:
+  1. `static/index.html`: Split `#topics-modal` `.modal-body` into two tabs (`#topics-tab-btn-ai` -> `#topics-panel-ai`, `#topics-tab-btn-bank` -> `#topics-panel-bank`) using `.tabs`/`.tab-btn` with live count badges (`#topics-ai-count`, `#topics-bank-count`). Bumped `style.css?v=31`, `topics.js?v=28`.
+  2. `static/style.css`: Added `.topics-modal-tabs`, `.topics-tab-badge`, `.topics-tab-panel`, and removed `max-height: 420px; overflow-y: auto;` from `.ai-topics-list` so `.modal-body` is the single scroll container with zero clipped cards.
+  3. `static/topics.js`: Added `switchTopicsTab()`, tab click handlers, badge count updates, and auto-switch to `"ai"` tab on `generateTopicsByType()`.
+  4. `tests/test_ui_layout.py`: Added `test_t24_3_topics_modal_two_tabs_and_single_scroll`.
+- **Verification**: Ran `node --check static/topics.js` (exit 0) and `.\venv\Scripts\python.exe -m unittest tests.test_topics tests.test_ui_layout tests.test_project_preview -v` (37/37 passed in 0.46s).
+
 ## [2026-12-04] - T24.2: Topic Finder Funnel & Persistent Search State
 - **Links**: Plan item `T24.2` (`PLAN.md`), Spec `SPEC.md` (`R3.5`).
 - **Changes**:

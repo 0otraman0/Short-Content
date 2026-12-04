@@ -27,8 +27,28 @@
   const angleSelect = document.getElementById("topic-angle-select");
   const quickChipsEl = document.getElementById("topic-quick-chips");
   const recentChipsEl = document.getElementById("topic-recent-chips");
+  const tabBtnAi = document.getElementById("topics-tab-btn-ai");
+  const tabBtnBank = document.getElementById("topics-tab-btn-bank");
+  const panelAi = document.getElementById("topics-panel-ai");
+  const panelBank = document.getElementById("topics-panel-bank");
+  const aiCountBadge = document.getElementById("topics-ai-count");
+  const bankCountBadge = document.getElementById("topics-bank-count");
   const sessionGeneratedHooks = [];
   if (!modalEl || !listEl || !openBtn) return; // Modal HTML not added yet: do nothing.
+
+  function switchTopicsTab(tabName) {
+    const isBank = tabName === "bank";
+    if (tabBtnAi) {
+      tabBtnAi.classList.toggle("active", !isBank);
+      tabBtnAi.setAttribute("aria-selected", !isBank ? "true" : "false");
+    }
+    if (tabBtnBank) {
+      tabBtnBank.classList.toggle("active", isBank);
+      tabBtnBank.setAttribute("aria-selected", isBank ? "true" : "false");
+    }
+    if (panelAi) panelAi.classList.toggle("active", !isBank);
+    if (panelBank) panelBank.classList.toggle("active", isBank);
+  }
 
   function iconSvg(name, extraClass) {
     const cls = extraClass ? "icon " + extraClass : "icon";
@@ -146,6 +166,7 @@
 
   function renderTopics(topics, meta) {
     if (countEl) countEl.textContent = "Còn " + meta.unused + "/" + meta.total + " chủ đề chưa dùng.";
+    if (bankCountBadge) bankCountBadge.textContent = "(" + meta.unused + "/" + meta.total + ")";
     if (!topics.length) {
       listEl.innerHTML = "<div class='list-state list-empty'>Đã dùng hết chủ đề. Bấm '+ Tạo chủ đề mới' để thêm chủ đề của bạn.</div>";
       return;
@@ -187,6 +208,7 @@
 
   function renderAiTopics(topics, isRestored) {
     aiSlot.innerHTML = "";
+    if (aiCountBadge) aiCountBadge.textContent = topics && topics.length ? "(" + topics.length + ")" : "";
     if (!topics || !topics.length) return;
 
     const container = document.createElement("div");
@@ -296,6 +318,7 @@
   }
 
   async function generateTopicsByType(type, seedHook) {
+    switchTopicsTab("ai");
     const isHypo = (type === "hypothesis");
     const activeBtn = isHypo ? genMysteryBtn : genBtn;
     const nicheVal = nicheInput ? nicheInput.value.trim() : "";
@@ -390,6 +413,8 @@
   }
 
   openBtn.addEventListener("click", openModal);
+  if (tabBtnAi) tabBtnAi.addEventListener("click", () => switchTopicsTab("ai"));
+  if (tabBtnBank) tabBtnBank.addEventListener("click", () => switchTopicsTab("bank"));
   if (closeBtn) closeBtn.addEventListener("click", closeModal);
   if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
   modalEl.addEventListener("click", function (e) {

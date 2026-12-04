@@ -719,6 +719,14 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: Run `node --check static/topics.js` and `.\venv\Scripts\python.exe -m unittest tests.test_topics tests.test_ui_layout tests.test_project_preview -v` (36/36 OK).
 
+### T24.3: Topic Modal 2-Tab Layout & Single Scrollbar
+- **Goal**: Split `#topics-modal` into two clear tabs ("AI Gợi ý" and "Ngân hàng đã lưu") using `.tabs`/`.tab-btn` and remove the nested scrollbar (`max-height`/`overflow-y: auto`) on `.ai-topics-list` so `.modal-body` is the single scroll container.
+- **Files**: `static/index.html`, `static/style.css`, `static/topics.js`, `tests/test_ui_layout.py`
+- **Requirements**: R3.5, DESIGN.md
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `node --check static/topics.js` and `.\venv\Scripts\python.exe -m unittest tests.test_topics tests.test_ui_layout tests.test_project_preview -v`.
+
 ---
 
 ## Where I stopped (Session Hand-off State)
