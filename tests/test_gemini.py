@@ -56,5 +56,39 @@ class TestGeminiClient(unittest.TestCase):
         self.assertIn("Alternate short, punchy sentences", SYSTEM_INSTRUCTION_WRITING)
         self.assertIn("end of the sentence", SYSTEM_INSTRUCTION_WRITING)
 
+    def test_outline_topic_strips_markdown_headers_and_metadata(self):
+        from unittest.mock import patch
+        from services.gemini_service import outline_topic
+
+        noisy_llm_output = (
+            "**TITLE:** The Terrifying Sound That Fooled Scientists\n\n"
+            "**TARGET LENGTH:** ~300 words (approx. 110 seconds at a steady narration pace)\n\n"
+            "---\n\n"
+            "### [0-05s] Hook\n"
+            "In nineteen ninety-seven, underwater microphones picked up a sound so loud and terrifying.\n\n"
+            "### [05-30s] Core Mystery & Context\n"
+            "Captured by the United States National Oceanic and Atmospheric Administration, the noise was dubbed The Bloop.\n\n"
+            "### [30-60s] The Unexpected Twist\n"
+            "Detailed seismic tracking revealed that the acoustic fingerprint matched ice-quakes.\n\n"
+            "### [60-110s] Climax & Mind-Blowing Conclusion\n"
+            "It wasn’t a biological beast at all, but a continent itself breaking apart."
+        )
+
+        async def fake_generate(prompt, **kwargs):
+            return noisy_llm_output
+
+        with patch("services.gemini_service.generate_text", side_effect=fake_generate):
+            result = asyncio.run(outline_topic("The Bloop", target_duration=110))
+
+        self.assertNotIn("TITLE:", result)
+        self.assertNotIn("TARGET LENGTH:", result)
+        self.assertNotIn("---", result)
+        self.assertNotIn("###", result)
+        self.assertNotIn("[0-05s]", result)
+        self.assertIn("In nineteen ninety-seven", result)
+        self.assertIn("The Bloop", result)
+        self.assertIn("ice-quakes", result)
+        self.assertIn("continent itself breaking apart", result)
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-04] - Bugfix: Outline draft (`Dựng khung từ đầu`) stripping markdown headers & metadata
+- **Links**: Spec `SPEC.md` (`R3.3`).
+- **Root Cause**: `outline_topic()` in `services/gemini_service.py` asked Gemini for an outline and draft without forbidding markdown headings/metadata, so Gemini returned `**TITLE:**`, `**TARGET LENGTH:**`, `---`, and `### [0-05s] Hook` lines directly into the editor, inflating word/character counts.
+- **Fix**: Updated `outline_topic()` prompt to output only ready-to-narrate plain text paragraphs and added `clean_outline_draft()` in `services/gemini_service.py` as a safeguard to strip markdown headings, horizontal rules, and metadata lines. Added `test_outline_topic_strips_markdown_headers_and_metadata` in `tests/test_gemini.py`.
+- **Verification**: Ran `.\venv\Scripts\python.exe -m unittest tests/test_gemini.py -v` (7/7 passed in 16.32s).
+
 ## [2026-12-04] - T24.1: Persistent Project Audition Preview (`last_preview`)
 - **Links**: Plan item `T24.1` (`PLAN.md`), Spec `SPEC.md` (`R2.9`, `R1.6`).
 - **Changes**:

@@ -5,6 +5,7 @@ Contains ALL Gemini logic (moved from gemini_client.py as part of 3-layer cleanu
 
 import asyncio
 import os
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import yaml
@@ -226,13 +227,36 @@ async def rewrite_draft(script: str, notes: str = "", target_duration: Optional[
     return await generate_text(prompt)
 
 
+def clean_outline_draft(raw: str) -> str:
+    """Strip markdown headings, metadata headers, and horizontal rules from an outline draft."""
+    if not raw:
+        return ""
+    cleaned_lines = []
+    meta_line_re = re.compile(
+        r"^\s*(?:"
+        r"[-_*]{3,}"  # horizontal rules like ---
+        r"|#{1,6}\s+.*"  # markdown headings like ### [0-05s] Hook
+        r"|(?:\*{1,2})?(?:TITLE|TARGET\s+LENGTH|WORD\s+COUNT|DURATION|TONE|STYLE)(?:\*{1,2})?\s*:\s*.*"
+        r"|(?:\*{1,2})?(?:\d+\.\s*)?(?:\[\d+\s*[-–]\s*\d+\s*s\]\s*)?(?:Hook|Core\s+Mystery(?:\s*[&/]\s*Context)?|The\s+Unexpected\s+Twist(?:\s*or\s*Mechanism)?|Climax(?:\s*[&/]\s*(?:Mind-Blowing\s+)?Conclusion)?|Outro)(?:\s*\([^)]*\))?(?:\*{1,2})?\s*:?\s*"
+        r")\s*$",
+        re.IGNORECASE,
+    )
+    for line in raw.splitlines():
+        if meta_line_re.match(line):
+            continue
+        cleaned_lines.append(line)
+    text = "\n".join(cleaned_lines)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
 async def outline_topic(topic: str, notes: str = "", target_duration: int = 90) -> str:
     """R3.3: Generate an outline and initial draft for a topic or single fact."""
     min_words = int(target_duration * 2.2)
     max_words = int(target_duration * 2.8)
 
     prompt = (
-        f"Create a YouTube Shorts script outline and first draft for this topic or fact:\n"
+        f"Create a YouTube Shorts narration script for this topic or fact:\n"
         f"TOPIC/FACT: \"{topic.strip()}\"\n"
         f"TARGET LENGTH: {target_duration} seconds (~{min_words}-{max_words} words).\n\n"
     )
@@ -240,14 +264,17 @@ async def outline_topic(topic: str, notes: str = "", target_duration: int = 90) 
         prompt += f"USER NOTES:\n{notes.strip()}\n\n"
 
     prompt += (
-        "Structure required:\n"
+        "Internal 4-beat structure to follow (do NOT print these headings):\n"
         "1. Hook (0-5s): immediate intrigue\n"
         "2. Core mystery/context (5-30s)\n"
         "3. The unexpected twist or mechanism (30-60s)\n"
         "4. Climax / Mind-blowing conclusion\n\n"
-        "Provide the complete, ready-to-narrate English script draft."
+        "Return ONLY the ready-to-narrate English script paragraphs in plain text—"
+        "NO title, NO target length, NO markdown headings (###, **), NO section labels/timestamps, "
+        "NO divider lines (---), and NO preamble or commentary."
     )
-    return await generate_text(prompt)
+    raw = await generate_text(prompt)
+    return clean_outline_draft(raw)
 
 
 async def auto_pace(script: str) -> str:
