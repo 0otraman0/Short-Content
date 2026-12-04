@@ -23,6 +23,10 @@
   const sourceInput = document.getElementById("new-topic-source");
   const saveBtn = document.getElementById("btn-save-new-topic");
   const statusEl = document.getElementById("new-topic-status");
+  const nicheInput = document.getElementById("topic-niche-input");
+  const angleSelect = document.getElementById("topic-angle-select");
+  const quickChipsEl = document.getElementById("topic-quick-chips");
+  const recentChipsEl = document.getElementById("topic-recent-chips");
   const sessionGeneratedHooks = [];
   if (!modalEl || !listEl || !openBtn) return; // Modal HTML not added yet: do nothing.
 
@@ -37,14 +41,58 @@
     if (statusEl) statusEl.textContent = "";
   }
 
+  function renderRecentChips(searches) {
+    if (!recentChipsEl) return;
+    if (!searches || !searches.length) {
+      recentChipsEl.innerHTML = "";
+      recentChipsEl.classList.add("hidden");
+      return;
+    }
+    recentChipsEl.classList.remove("hidden");
+    recentChipsEl.innerHTML = '<span class="topic-chips-label">Tìm gần đây:</span>';
+    searches.forEach(function (term) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-chip topic-chip-btn";
+      btn.textContent = term;
+      btn.onclick = function () {
+        if (nicheInput) {
+          nicheInput.value = term;
+          nicheInput.focus();
+        }
+      };
+      recentChipsEl.appendChild(btn);
+    });
+  }
+
+  async function loadSearchState() {
+    try {
+      const res = await fetch("/api/topics/search-state");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.success) return;
+      const lq = data.last_query || {};
+      if (nicheInput && !nicheInput.value) {
+        nicheInput.value = lq.niche || "";
+      }
+      if (angleSelect && lq.angle) {
+        angleSelect.value = lq.angle;
+      }
+      renderRecentChips(data.recent_searches || []);
+      if (aiSlot && !aiSlot.innerHTML.trim() && data.last_generated_topics && data.last_generated_topics.length) {
+        renderAiTopics(data.last_generated_topics, true);
+      }
+    } catch (_) {}
+  }
+
   function openModal() {
     if (typeof window.openAppModal === "function") {
       window.openAppModal(modalEl);
     } else if (typeof modalEl.showModal === "function" && !modalEl.open) {
       modalEl.showModal();
     }
-    if (aiSlot) aiSlot.innerHTML = "";
     if (topicsStatus) topicsStatus.textContent = "";
+    loadSearchState();
     loadTopics();
   }
 
@@ -137,7 +185,7 @@
     });
   }
 
-  function renderAiTopics(topics) {
+  function renderAiTopics(topics, isRestored) {
     aiSlot.innerHTML = "";
     if (!topics || !topics.length) return;
 
@@ -146,8 +194,11 @@
 
     const header = document.createElement("div");
     header.className = "ai-topics-header";
+    const headerLabel = isRestored
+      ? "ĐỢT GỢI Ý GẦN NHẤT (" + topics.length + " CHỦ ĐỀ ĐÃ LƯU) — HÃY TRA LẠI NGUỒN"
+      : "ĐÃ TẠO " + topics.length + " CHỦ ĐỀ AI — CHƯA KIỂM CHỨNG, HÃY TRA LẠI NGUỒN";
     header.innerHTML =
-      "<p class='ai-topics-warning'>" + iconSvg("sparkles", "icon-sm") + " ĐÃ TẠO " + topics.length + " CHỦ ĐỀ AI — CHƯA KIỂM CHỨNG, HÃY TRA LẠI NGUỒN</p>";
+      "<p class='ai-topics-warning'>" + iconSvg("sparkles", "icon-sm") + " " + headerLabel + "</p>";
 
     const saveAllBtn = document.createElement("button");
     saveAllBtn.className = "btn-secondary btn-compact";
@@ -226,8 +277,16 @@
         }
       };
 
+      const moreLikeBtn = document.createElement("button");
+      moreLikeBtn.className = "btn-secondary btn-compact";
+      moreLikeBtn.innerHTML = iconSvg("sparkles", "icon-sm") + " Tương tự ý này";
+      moreLikeBtn.onclick = function () {
+        generateTopicsByType(t.topic_type || "fact", t.hook);
+      };
+
       actions.appendChild(useBtn);
       actions.appendChild(saveBtn);
+      actions.appendChild(moreLikeBtn);
       card.appendChild(actions);
       cardsWrapper.appendChild(card);
     });
@@ -236,17 +295,22 @@
     aiSlot.appendChild(container);
   }
 
-  async function generateTopicsByType(type) {
+  async function generateTopicsByType(type, seedHook) {
     const isHypo = (type === "hypothesis");
     const activeBtn = isHypo ? genMysteryBtn : genBtn;
+    const nicheVal = nicheInput ? nicheInput.value.trim() : "";
+    const angleVal = angleSelect ? angleSelect.value : "any";
+    const cleanSeed = seedHook ? String(seedHook).trim() : "";
 
     if (activeBtn) {
       activeBtn.disabled = true;
       activeBtn.innerHTML = iconSvg("loader", "icon-sm") + " Đang tạo...";
     }
-    topicsStatus.textContent = isHypo
-      ? "Đang nhờ AI nghĩ 10 bí ẩn & giả thuyết khoa học chưa giải, không trùng lặp..."
-      : "Đang nhờ AI nghĩ 10 sự thật khoa học mới độc đáo, không trùng lặp...";
+    topicsStatus.textContent = cleanSeed
+      ? "Đang tìm thêm 10 ý tương tự..."
+      : (isHypo
+        ? "Đang nhờ AI nghĩ 10 bí ẩn & giả thuyết khoa học" + (nicheVal ? " về \"" + nicheVal + "\"" : "") + "..."
+        : "Đang nhờ AI nghĩ 10 sự thật khoa học" + (nicheVal ? " về \"" + nicheVal + "\"" : "") + "...");
 
     aiSlot.innerHTML = "<p class='empty-hint is-centered'>" + iconSvg("loader", "icon-sm") + " Đang kết nối Gemini để tạo 10 " + (isHypo ? "giả thuyết &amp; bí ẩn khoa học" : "sự thật khoa học") + "...</p>";
 
@@ -254,7 +318,14 @@
       const res = await fetch("/api/topics/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count: 10, exclude_hooks: sessionGeneratedHooks, topic_type: type }),
+        body: JSON.stringify({
+          count: 10,
+          exclude_hooks: sessionGeneratedHooks,
+          topic_type: type,
+          niche: nicheVal,
+          angle: angleVal,
+          seed_hook: cleanSeed,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error((data && data.detail) || "Không tạo được chủ đề.");
@@ -265,7 +336,8 @@
           sessionGeneratedHooks.push(t.hook);
         }
       });
-      renderAiTopics(topics);
+      renderAiTopics(topics, false);
+      loadSearchState();
       topicsStatus.textContent = "Đã tạo thành công " + topics.length + (isHypo ? " bí ẩn & giả thuyết khoa học!" : " sự thật khoa học mới!");
     } catch (e) {
       topicsStatus.textContent = "Lỗi: " + e.message;
@@ -323,8 +395,16 @@
   modalEl.addEventListener("click", function (e) {
     if (e.target === modalEl) closeModal();
   });
-  if (genBtn) genBtn.addEventListener("click", () => generateTopicsByType("fact"));
-  if (genMysteryBtn) genMysteryBtn.addEventListener("click", () => generateTopicsByType("hypothesis"));
+  if (quickChipsEl) {
+    quickChipsEl.addEventListener("click", function (e) {
+      const btn = e.target.closest(".topic-chip-btn");
+      if (!btn || !nicheInput) return;
+      nicheInput.value = btn.getAttribute("data-niche") || "";
+      nicheInput.focus();
+    });
+  }
+  if (genBtn) genBtn.addEventListener("click", () => generateTopicsByType("fact", ""));
+  if (genMysteryBtn) genMysteryBtn.addEventListener("click", () => generateTopicsByType("hypothesis", ""));
   if (newBtn) {
     newBtn.addEventListener("click", function () {
       const hidden = formEl.classList.toggle("hidden");

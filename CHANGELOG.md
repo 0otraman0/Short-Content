@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-04] - T24.2: Topic Finder Funnel & Persistent Search State
+- **Links**: Plan item `T24.2` (`PLAN.md`), Spec `SPEC.md` (`R3.5`).
+- **Changes**:
+  1. `services/topic_service.py`, `routers/topics_router.py`: Added optional `niche`, `angle`, and `seed_hook` ("More like this") parameters to `generate_topics()` and `POST /api/topics/generate`; added atomic `load_search_state()` / `save_search_state()` persisting `last_query`, `recent_searches`, `last_generated_topics`, and `recent_hooks` to `data/topic_search_state.json`, exposed via `GET /api/topics/search-state`.
+  2. `static/index.html`, `static/topics.js`, `static/style.css`: Added `#topic-niche-input`, `#topic-angle-select`, `#topic-quick-chips`, `#topic-recent-chips`, and `"Tương tự ý này"` button on AI topic cards; `openModal()` calls `loadSearchState()` to restore the last query, recent chips, and last AI batch across reloads/restarts. Bumped `style.css?v=30`, `topics.js?v=27`.
+  3. `tests/test_topics.py`, `tests/test_ui_layout.py`: Added `test_niche_angle_seed_and_persistent_search_state`, `test_search_state_endpoint`, and `test_t24_2_topic_finder_funnel`.
+- **Verification**: Ran `node --check static/app.js; node --check static/topics.js` (exit 0) and `.\venv\Scripts\python.exe -m unittest tests.test_topics tests.test_ui_layout tests.test_project_preview -v` (36/36 passed in 0.44s).
+
 ## [2026-12-04] - Bugfix: Outline draft (`Dựng khung từ đầu`) stripping markdown headers & metadata
 - **Links**: Spec `SPEC.md` (`R3.3`).
 - **Root Cause**: `outline_topic()` in `services/gemini_service.py` asked Gemini for an outline and draft without forbidding markdown headings/metadata, so Gemini returned `**TITLE:**`, `**TARGET LENGTH:**`, `---`, and `### [0-05s] Hook` lines directly into the editor, inflating word/character counts.

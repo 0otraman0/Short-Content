@@ -711,6 +711,14 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: Call `POST /api/tts/preview` with `project_id`, reload `GET /api/projects/{id}` and `GET /api/projects/{id}/preview-audio`, and run `.\venv\Scripts\python.exe -m unittest tests.test_project_preview tests.test_ui_layout tests.test_topics -v` (33/33 OK).
 
+### T24.2: Topic Finder Funnel (Niche + Angle + More Like This) & Persistent Search State
+- **Goal**: Add domain-agnostic niche/keyword input, angle selector, quick/recent search chips, and "More like this" (`seed_hook`) to the Topic modal, and persist search state + last AI-generated batch atomically in `topic_search_state.json` across server restarts.
+- **Files**: `services/topic_service.py`, `routers/topics_router.py`, `static/index.html`, `static/topics.js`, `static/style.css`, `tests/test_topics.py`, `tests/test_ui_layout.py`, `SPEC.md`
+- **Requirements**: R3.5, DESIGN.md
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `node --check static/topics.js` and `.\venv\Scripts\python.exe -m unittest tests.test_topics tests.test_ui_layout tests.test_project_preview -v` (36/36 OK).
+
 ---
 
 ## Where I stopped (Session Hand-off State)

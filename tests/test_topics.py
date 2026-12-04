@@ -229,6 +229,85 @@ class TestTopicsIntegrationAndCaching(unittest.TestCase):
         version = int(m.group(1))
         self.assertGreaterEqual(version, 21, f"topics.js version must be >= 21, found {version}")
 
+    def test_niche_angle_seed_and_persistent_search_state(self):
+        import asyncio
+        import tempfile
+        from services.topic_service import generate_topics, load_search_state
+
+        captured_prompts = []
+
+        async def fake_gen(prompt, system_instruction=None):
+            captured_prompts.append(prompt)
+            return json.dumps([
+                {
+                    "hook": "Why is the Mariana Trench still mostly unmapped?",
+                    "fact": "More than eighty percent of the deep ocean floor remains unmapped in high resolution.",
+                    "source": "NOAA",
+                    "topic_type": "hypothesis",
+                }
+            ])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_file = Path(tmpdir) / "topic_search_state.json"
+            topics = asyncio.run(
+                generate_topics(
+                    count=1,
+                    _generate_text=fake_gen,
+                    topic_type="hypothesis",
+                    niche="Deep Ocean",
+                    angle="unsolved",
+                    state_path=state_file,
+                )
+            )
+            self.assertEqual(len(topics), 1)
+            self.assertIn("Deep Ocean", captured_prompts[0])
+            self.assertIn("unsolved mysteries", captured_prompts[0])
+
+            # Reload state from disk (simulates server restart)
+            restored = load_search_state(state_file)
+            self.assertEqual(restored["last_query"]["niche"], "Deep Ocean")
+            self.assertEqual(restored["last_query"]["angle"], "unsolved")
+            self.assertEqual(restored["last_query"]["topic_type"], "hypothesis")
+            self.assertIn("Deep Ocean", restored["recent_searches"])
+            self.assertEqual(len(restored["last_generated_topics"]), 1)
+            self.assertIn("why is the mariana trench still mostly unmapped?", restored["recent_hooks"])
+
+            # Seed hook ("More like this")
+            async def fake_gen_seed(prompt, system_instruction=None):
+                captured_prompts.append(prompt)
+                return json.dumps([
+                    {
+                        "hook": "What lives at Challenger Deep?",
+                        "fact": "Amphipods survive pressures over 1,000 times sea-level atmospheric pressure.",
+                        "source": "NOAA",
+                        "topic_type": "fact",
+                    }
+                ])
+
+            topics2 = asyncio.run(
+                generate_topics(
+                    count=1,
+                    _generate_text=fake_gen_seed,
+                    topic_type="fact",
+                    seed_hook="Why is the Mariana Trench still mostly unmapped?",
+                    state_path=state_file,
+                )
+            )
+            self.assertEqual(len(topics2), 1)
+            self.assertIn("inspired by", captured_prompts[1])
+
+    def test_search_state_endpoint(self):
+        from fastapi.testclient import TestClient
+        from main import app
+        client = TestClient(app)
+        res = client.get("/api/topics/search-state")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertTrue(data["success"])
+        self.assertIn("last_query", data)
+        self.assertIn("recent_searches", data)
+        self.assertIn("last_generated_topics", data)
+
 
 if __name__ == "__main__":
     unittest.main()

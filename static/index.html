@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=29">
+    <link rel="stylesheet" href="/static/style.css?v=30">
 </head>
 <body>
     <div class="app-layout">
@@ -272,6 +272,28 @@
                 <p class="modal-desc">
                     Ngân hàng chủ đề đã kiểm chứng — bấm "Dùng chủ đề này" để đưa hook + fact vào khung viết, rồi bấm "Dựng khung từ đầu" để Gemini viết kịch bản. Nhớ kiểm chứng lại con số trước khi xuất.
                 </p>
+                <div class="topics-funnel-box">
+                    <div class="topics-funnel-row">
+                        <input type="text" id="topic-niche-input" class="form-input" placeholder="Lĩnh vực / từ khóa (VD: đại dương, vũ trụ, lịch sử cổ đại... để trống = ngẫu nhiên)">
+                        <select id="topic-angle-select" class="preset-dropdown" title="Chọn góc độ khai thác">
+                            <option value="any">Góc độ: Ngẫu nhiên</option>
+                            <option value="counterintuitive">Phản trực giác / Nghịch lý</option>
+                            <option value="extreme">Kỷ lục / Cực đoan</option>
+                            <option value="unsolved">Bí ẩn chưa giải</option>
+                            <option value="mechanism">Cơ chế kỳ lạ</option>
+                        </select>
+                    </div>
+                    <div id="topic-quick-chips" class="topic-chips-row">
+                        <span class="topic-chips-label">Gợi ý nhanh:</span>
+                        <button type="button" class="btn-chip topic-chip-btn" data-niche="">Ngẫu nhiên</button>
+                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Space &amp; Cosmos">Vũ trụ</button>
+                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Deep Ocean">Đại dương</button>
+                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Ancient History">Lịch sử cổ đại</button>
+                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Human Body &amp; Brain">Cơ thể &amp; Não bộ</button>
+                        <button type="button" class="btn-chip topic-chip-btn" data-niche="Physics &amp; Quantum">Vật lý</button>
+                    </div>
+                    <div id="topic-recent-chips" class="topic-chips-row hidden"></div>
+                </div>
                 <div class="topics-toolbar-row">
                     <span id="topics-count" class="topics-count"></span>
                     <div class="topics-toolbar-actions">
@@ -636,6 +658,6 @@
 
     <!-- Main Client Script -->
     <script src="/static/app.js?v=31"></script>
-    <script src="/static/topics.js?v=26"></script>
+    <script src="/static/topics.js?v=27"></script>
 </body>
 </html>

@@ -418,5 +418,16 @@ class TestUILayout(unittest.TestCase):
         preview_fn = app_js.split("async function handleAudioPreview")[1].split("if (!targetText)")[0]
         self.assertIn('scopeTag = "Toàn bài"', preview_fn)
 
+    def test_t24_2_topic_finder_funnel(self):
+        """Regression checks for T24.2 topic finder funnel and persistent search state UI."""
+        html_text = HTML_FILE.read_text(encoding="utf-8")
+        topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
+
+        for el_id in ["topic-niche-input", "topic-angle-select", "topic-quick-chips", "topic-recent-chips"]:
+            self.assertIn(f'id="{el_id}"', html_text)
+        self.assertIn("/api/topics/search-state", topics_js)
+        self.assertIn("Tương tự ý này", topics_js)
+        self.assertIn("seed_hook", topics_js)
+
 if __name__ == "__main__":
     unittest.main()

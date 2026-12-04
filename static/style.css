@@ -1950,6 +1950,39 @@ dialog.app-dialog::backdrop {
 }
 
 /* Topics Modal */
+.topics-funnel-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding-bottom: var(--s3);
+    margin-bottom: var(--s3);
+    border-bottom: 1px solid var(--border);
+}
+
+.topics-funnel-row {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.topics-funnel-row .form-input {
+    flex: 1;
+    min-width: 220px;
+}
+
+.topic-chips-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.topic-chips-label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
 .topics-toolbar-row {
     display: flex;
     justify-content: space-between;

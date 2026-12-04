@@ -11,16 +11,28 @@ stateless TopicService facade, stdlib only.
 """
 
 import json
+import os
 import random
 import re
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_TOPICS_PATH = BASE_DIR / "data" / "topics.json"
+DEFAULT_SEARCH_STATE_PATH = BASE_DIR / "data" / "topic_search_state.json"
 
 REQUIRED_FIELDS = ("id", "hook", "fact", "source", "status")
 _RECENT_AI_HOOKS = set()
+_STATE_LOCK = threading.Lock()
+
+ANGLE_DESCRIPTIONS = {
+    "any": "",
+    "counterintuitive": "counter-intuitive paradoxes and surprising reversals that sound unbelievable at first",
+    "extreme": "extreme records, massive scales, and the oldest, deepest, or rarest documented phenomena",
+    "unsolved": "documented unsolved mysteries, anomalous observations, and competing scientific hypotheses",
+    "mechanism": "bizarre biological or physical mechanisms and hidden natural processes",
+}
 
 FACT_DOMAINS = [
     "deep sea mysteries, abyssal creatures, and ocean trench adaptations",
@@ -189,6 +201,49 @@ def parse_generated_topic(text: str) -> Dict:
     return topics[0]
 
 
+def load_search_state(state_path: Optional[Path] = None) -> Dict:
+    """Load persisted topic search state (last query, recent searches, last generated batch, recent hooks)."""
+    target = Path(state_path) if state_path else DEFAULT_SEARCH_STATE_PATH
+    default_state = {
+        "last_query": {"niche": "", "angle": "any", "topic_type": "fact"},
+        "recent_searches": [],
+        "last_generated_topics": [],
+        "recent_hooks": [],
+    }
+    if not target.exists():
+        return default_state
+    try:
+        with open(target, encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return default_state
+        lq = data.get("last_query") if isinstance(data.get("last_query"), dict) else {}
+        return {
+            "last_query": {
+                "niche": str(lq.get("niche") or "").strip(),
+                "angle": str(lq.get("angle") or "any").strip() or "any",
+                "topic_type": str(lq.get("topic_type") or "fact").strip() or "fact",
+            },
+            "recent_searches": [str(x).strip() for x in (data.get("recent_searches") or []) if str(x).strip()][:8],
+            "last_generated_topics": [x for x in (data.get("last_generated_topics") or []) if isinstance(x, dict)],
+            "recent_hooks": [str(x).strip().lower() for x in (data.get("recent_hooks") or []) if str(x).strip()][-120:],
+        }
+    except Exception:
+        return default_state
+
+
+def save_search_state(state_data: Dict, state_path: Optional[Path] = None) -> Dict:
+    """Atomically persist topic search state to disk."""
+    target = Path(state_path) if state_path else DEFAULT_SEARCH_STATE_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(state_data, ensure_ascii=False, indent=2) + "\n"
+    with _STATE_LOCK:
+        tmp_path = target.with_suffix(".tmp")
+        tmp_path.write_text(payload, encoding="utf-8")
+        os.replace(tmp_path, target)
+    return state_data
+
+
 async def generate_topics(
     count: int = 10,
     path: Optional[Path] = None,
@@ -196,36 +251,59 @@ async def generate_topics(
     attempts: int = 3,
     _generate_text=None,
     topic_type: str = "fact",
+    niche: str = "",
+    angle: str = "any",
+    seed_hook: str = "",
+    state_path: Optional[Path] = None,
 ) -> List[Dict]:
     """Ask Gemini for `count` NEW topics (mode: 'fact' or 'hypothesis') not already in the bank.
 
-    Returns a list of {hook, fact, source, ai_generated: True, topic_type}. The topics are NOT
-    automatically saved to the bank — caller decides whether to save them.
-    Raises RuntimeError when Gemini fails or only suggests duplicates after `attempts` tries.
+    Supports optional `niche`, `angle`, and `seed_hook` ('More like this'), and atomically persists
+    search state + last generated batch to `topic_search_state.json`.
     """
     global _RECENT_AI_HOOKS
     if _generate_text is None:
         from services.gemini_service import generate_text as _generate_text
 
+    if state_path is None and path is not None:
+        state_path = Path(path).with_name("topic_search_state.json")
+
+    persisted_state = load_search_state(state_path)
     existing = {t["hook"].strip().lower() for t in load_topics(path)}
     existing.update(_RECENT_AI_HOOKS)
+    existing.update(persisted_state.get("recent_hooks", []))
     if exclude_hooks:
         for h in exclude_hooks:
             if h and str(h).strip():
                 existing.add(str(h).strip().lower())
 
+    clean_niche = (niche or "").strip()
+    clean_angle = (angle or "any").strip().lower()
+    clean_seed = (seed_hook or "").strip()
+    angle_desc = ANGLE_DESCRIPTIONS.get(clean_angle, "")
+
     seed = random.randint(1000, 999999)
     avoid_list = sorted(existing)
     avoid = "; ".join(avoid_list[-40:] if len(avoid_list) > 40 else avoid_list) if avoid_list else "none"
 
+    if clean_seed:
+        focus_line = f'Focus on closely related angles, follow-ups, or deeper sub-topics inspired by: "{clean_seed}".'
+    elif clean_niche:
+        focus_line = f'Focus ALL {count} topics specifically on this subject/niche: "{clean_niche}".'
+    else:
+        pool = MYSTERY_DOMAINS if topic_type == "hypothesis" else FACT_DOMAINS
+        chosen_domains = random.sample(pool, k=min(4, len(pool)))
+        focus_line = f"Focus on diverse angles from these fields: {', '.join(chosen_domains)}."
+
+    angle_line = f"Preferred storytelling angle: {angle_desc}.\n" if angle_desc else ""
+
     if topic_type == "hypothesis":
-        chosen_domains = random.sample(MYSTERY_DOMAINS, k=min(4, len(MYSTERY_DOMAINS)))
-        domains_str = ", ".join(chosen_domains)
         prompt = (
             "You are a topic researcher for a YouTube Shorts channel that explores "
             "scientifically verified mysteries and well-documented unsolved hypotheses.\n"
             f"Suggest {count} SURPRISING, documented unsolved scientific questions or mysteries suitable for 60-second Shorts.\n"
-            f"Focus on diverse angles from these fields: {domains_str}.\n"
+            f"{focus_line}\n"
+            f"{angle_line}"
             "CRITICAL RULES:\n"
             "- Each topic must be a REAL, scientifically documented phenomenon with verified observations (e.g. Wow! signal, Oumuamua trajectory, Ball lightning, Mpemba effect, Tabby's Star dimming).\n"
             "- AVOID pseudoscience, conspiracy theories, urban legends, cryptids, or debunked myths.\n"
@@ -243,12 +321,11 @@ async def generate_topics(
         )
         sys_inst = "Reply with a JSON array only. Each item must represent a real scientific mystery or hypothesis."
     else:
-        chosen_domains = random.sample(FACT_DOMAINS, k=min(4, len(FACT_DOMAINS)))
-        domains_str = ", ".join(chosen_domains)
         prompt = (
             "You are a fact-checker for a YouTube Shorts channel about mind-blowing, verified facts.\n"
             f"Suggest {count} FRESH, distinct, surprising, verified facts suitable for 60-second Shorts.\n"
-            f"Focus on diverse angles from these fields: {domains_str}.\n"
+            f"{focus_line}\n"
+            f"{angle_line}"
             "AVOID overused trivia clichés (e.g. bananas radioactivity, Cleopatra closer to iPhone, honey never spoils, sharks older than trees).\n"
             f"They must NOT duplicate any of these already-covered hooks: {avoid}.\n"
             f"Randomization seed: {seed}.\n"
@@ -279,7 +356,6 @@ async def generate_topics(
             hook_lower = t["hook"].strip().lower()
             if hook_lower not in existing and hook_lower not in seen_in_batch:
                 seen_in_batch.add(hook_lower)
-                # Ensure topic_type is set
                 if "topic_type" not in t:
                     t["topic_type"] = topic_type
                 unique_batch.append(t)
@@ -289,10 +365,36 @@ async def generate_topics(
             for t in chosen:
                 _RECENT_AI_HOOKS.add(t["hook"].strip().lower())
             if len(_RECENT_AI_HOOKS) > 200:
-                # Keep size bounded
                 excess = len(_RECENT_AI_HOOKS) - 100
                 for _ in range(excess):
                     _RECENT_AI_HOOKS.pop()
+
+            recent_searches = list(persisted_state.get("recent_searches", []))
+            if clean_niche:
+                recent_searches = [s for s in recent_searches if s.lower() != clean_niche.lower()]
+                recent_searches.insert(0, clean_niche)
+                recent_searches = recent_searches[:8]
+
+            recent_hooks = list(persisted_state.get("recent_hooks", []))
+            for t in chosen:
+                hl = t["hook"].strip().lower()
+                if hl not in recent_hooks:
+                    recent_hooks.append(hl)
+            recent_hooks = recent_hooks[-120:]
+
+            save_search_state(
+                {
+                    "last_query": {
+                        "niche": clean_niche,
+                        "angle": clean_angle,
+                        "topic_type": topic_type,
+                    },
+                    "recent_searches": recent_searches,
+                    "last_generated_topics": chosen,
+                    "recent_hooks": recent_hooks,
+                },
+                state_path=state_path,
+            )
             return chosen
 
         last_error = ValueError("Gemini chỉ gợi ý các chủ đề đã có trong ngân hàng.")
@@ -367,8 +469,26 @@ class TopicService:
         return await generate_topic()
 
     @staticmethod
-    async def generate_topics(count: int = 10, exclude_hooks: Optional[List[str]] = None, topic_type: str = "fact") -> List[Dict]:
-        return await generate_topics(count=count, exclude_hooks=exclude_hooks, topic_type=topic_type)
+    async def generate_topics(
+        count: int = 10,
+        exclude_hooks: Optional[List[str]] = None,
+        topic_type: str = "fact",
+        niche: str = "",
+        angle: str = "any",
+        seed_hook: str = "",
+    ) -> List[Dict]:
+        return await generate_topics(
+            count=count,
+            exclude_hooks=exclude_hooks,
+            topic_type=topic_type,
+            niche=niche,
+            angle=angle,
+            seed_hook=seed_hook,
+        )
+
+    @staticmethod
+    def get_search_state() -> Dict:
+        return load_search_state()
 
     @staticmethod
     def mark_used(topic_id: str, used: bool = True) -> Dict:

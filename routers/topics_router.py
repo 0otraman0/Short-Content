@@ -23,6 +23,18 @@ class TopicGenerateRequest(BaseModel):
     count: int = 10
     exclude_hooks: List[str] = Field(default_factory=list)
     topic_type: Optional[str] = "fact"
+    niche: str = ""
+    angle: str = "any"
+    seed_hook: str = ""
+
+
+@router.get("/search-state")
+async def api_get_search_state():
+    """Return persisted topic search state (last query, recent searches, last generated topics)."""
+    try:
+        return {"success": True, **TopicService.get_search_state()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi đọc trạng thái tìm kiếm: {str(e)}")
 
 
 @router.post("/generate")
@@ -31,8 +43,18 @@ async def api_generate_topic(payload: Optional[TopicGenerateRequest] = None, cou
     target_count = payload.count if payload else count
     exclude = payload.exclude_hooks if payload else []
     target_type = payload.topic_type if (payload and payload.topic_type) else topic_type
+    niche = payload.niche if payload else ""
+    angle = payload.angle if payload else "any"
+    seed_hook = payload.seed_hook if payload else ""
     try:
-        topics = await TopicService.generate_topics(count=target_count, exclude_hooks=exclude, topic_type=target_type)
+        topics = await TopicService.generate_topics(
+            count=target_count,
+            exclude_hooks=exclude,
+            topic_type=target_type,
+            niche=niche,
+            angle=angle,
+            seed_hook=seed_hook,
+        )
         return {
             "success": True,
             "topic_type": target_type,
