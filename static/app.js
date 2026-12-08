@@ -338,6 +338,22 @@ const DOM = {
     btnCancelAutoPace: document.getElementById('btn-cancel-auto-pace'),
     btnApplyAutoPace: document.getElementById('btn-apply-auto-pace'),
 
+    // Content Impact Score Modal (R3.6 - Read-Only)
+    btnEvaluateImpact: document.getElementById('btn-evaluate-impact'),
+    impactModal: document.getElementById('impact-modal'),
+    impactLoading: document.getElementById('impact-loading'),
+    impactError: document.getElementById('impact-error'),
+    impactResults: document.getElementById('impact-results'),
+    impactOverallScore: document.getElementById('impact-overall-score'),
+    impactVerdict: document.getElementById('impact-verdict'),
+    impactReadability: document.getElementById('impact-readability'),
+    impactCriteriaList: document.getElementById('impact-criteria-list'),
+    impactStrengthsList: document.getElementById('impact-strengths-list'),
+    impactRisksList: document.getElementById('impact-risks-list'),
+    impactFixesList: document.getElementById('impact-fixes-list'),
+    btnCloseImpactModal: document.getElementById('btn-close-impact-modal'),
+    btnCloseImpact: document.getElementById('btn-close-impact'),
+
     // Fact Check (R4)
     btnModeFact: document.getElementById('btn-mode-fact'),
     btnModeHypo: document.getElementById('btn-mode-hypo'),
@@ -2813,6 +2829,109 @@ function handleApplySafeRewrite() {
 // 9. Utility Functions
 // ==========================================
 
+async function handleEvaluateImpact() {
+    const scriptText = DOM.scriptEditor ? DOM.scriptEditor.value : '';
+    if (!scriptText.trim()) {
+        showToast('Kịch bản đang trống. Vui lòng nhập nội dung để đánh giá impact.', 'warning');
+        return;
+    }
+
+    if (DOM.impactLoading) DOM.impactLoading.classList.remove('hidden');
+    if (DOM.impactError) {
+        DOM.impactError.classList.add('hidden');
+        DOM.impactError.textContent = '';
+    }
+    if (DOM.impactResults) DOM.impactResults.classList.add('hidden');
+    openModal(DOM.impactModal);
+
+    if (DOM.btnEvaluateImpact) DOM.btnEvaluateImpact.disabled = true;
+    try {
+        const res = await fetch('/api/scripts/impact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: scriptText })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+            const msg = data.error_message || data.detail || 'Không thể đánh giá kịch bản lúc này.';
+            if (DOM.impactError) {
+                DOM.impactError.textContent = msg;
+                DOM.impactError.classList.remove('hidden');
+            }
+            return;
+        }
+        renderImpactResults(data);
+    } catch (err) {
+        if (DOM.impactError) {
+            DOM.impactError.textContent = `Lỗi kết nối khi đánh giá impact: ${err.message}`;
+            DOM.impactError.classList.remove('hidden');
+        }
+    } finally {
+        if (DOM.impactLoading) DOM.impactLoading.classList.add('hidden');
+        if (DOM.btnEvaluateImpact) DOM.btnEvaluateImpact.disabled = false;
+    }
+}
+
+function renderImpactResults(data) {
+    if (!DOM.impactResults) return;
+    const overall = Number(data.overall ?? 0);
+    if (DOM.impactOverallScore) DOM.impactOverallScore.textContent = overall.toFixed(1);
+
+    if (DOM.impactVerdict) {
+        DOM.impactVerdict.textContent = data.verdict || '';
+        DOM.impactVerdict.className = 'impact-verdict';
+        if (overall >= 8.0) DOM.impactVerdict.classList.add('verdict-strong');
+        else if (overall >= 6.0) DOM.impactVerdict.classList.add('verdict-good');
+        else DOM.impactVerdict.classList.add('verdict-rework');
+    }
+
+    if (DOM.impactReadability) {
+        DOM.impactReadability.textContent = data.readability_grade !== null && data.readability_grade !== undefined
+            ? `Readability (Flesch-Kincaid): Grade ${data.readability_grade}`
+            : 'Readability: N/A';
+    }
+
+    if (DOM.impactCriteriaList) {
+        const criteria = Array.isArray(data.criteria) ? data.criteria : [];
+        DOM.impactCriteriaList.innerHTML = criteria.map((c) => {
+            const score = Math.max(0, Math.min(10, Number(c.score ?? 0)));
+            return `
+                <div class="impact-criterion-row">
+                    <div class="impact-criterion-head">
+                        <span class="impact-criterion-name">${escapeHtml(c.name || '')}</span>
+                        <span class="impact-criterion-score">${score.toFixed(1)} / 10</span>
+                    </div>
+                    <progress class="impact-bar-track" max="10" value="${score}"></progress>
+                    <div class="impact-criterion-note">${escapeHtml(c.note || '')}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    if (DOM.impactStrengthsList) {
+        const strengths = Array.isArray(data.strengths) ? data.strengths : [];
+        DOM.impactStrengthsList.innerHTML = strengths.length
+            ? strengths.map((s) => `<li>${escapeHtml(s)}</li>`).join('')
+            : '<li class="empty-state">Chưa ghi nhận điểm mạnh nổi bật.</li>';
+    }
+
+    if (DOM.impactRisksList) {
+        const risks = Array.isArray(data.risks) ? data.risks : [];
+        DOM.impactRisksList.innerHTML = risks.length
+            ? risks.map((r) => `<li><code class="impact-quote">${escapeHtml(r.line || '')}</code><span>${escapeHtml(r.issue || '')}</span></li>`).join('')
+            : '<li class="empty-state">Không phát hiện rủi ro lớn.</li>';
+    }
+
+    if (DOM.impactFixesList) {
+        const fixes = Array.isArray(data.fixes) ? data.fixes : [];
+        DOM.impactFixesList.innerHTML = fixes.length
+            ? fixes.map((f) => `<li><code class="impact-quote">${escapeHtml(f.line || '')}</code><span>${escapeHtml(f.suggestion || '')}</span></li>`).join('')
+            : '<li class="empty-state">Không có đề xuất chỉnh sửa thêm.</li>';
+    }
+
+    DOM.impactResults.classList.remove('hidden');
+}
+
 function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
@@ -3118,6 +3237,15 @@ async function init() {
 
     if (DOM.btnAutoPace) {
         DOM.btnAutoPace.addEventListener('click', handleAutoPace);
+    }
+    if (DOM.btnEvaluateImpact) {
+        DOM.btnEvaluateImpact.addEventListener('click', handleEvaluateImpact);
+    }
+    if (DOM.btnCloseImpactModal) {
+        DOM.btnCloseImpactModal.addEventListener('click', () => closeModal(DOM.impactModal));
+    }
+    if (DOM.btnCloseImpact) {
+        DOM.btnCloseImpact.addEventListener('click', () => closeModal(DOM.impactModal));
     }
     if (DOM.btnCloseAutoPaceModal) {
         DOM.btnCloseAutoPaceModal.addEventListener('click', () => closeModal(DOM.autoPaceModal));

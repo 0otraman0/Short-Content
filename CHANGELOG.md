@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-08] - Phase 25: Content Impact Score (T25.1–T25.3)
+- **Links**: Plan items `T25.1`, `T25.2`, `T25.3` (`PLAN.md`), Spec `SPEC.md` (`R3.6`), `DESIGN.md`.
+- **Changes**:
+  1. T25.1 (`services/impact_service.py`, `routers/scripts_router.py`, `routers/__init__.py`, `main.py`): Added read-only `evaluate_impact(text)` reusing `services.gemini_service` (`generate_text`, `get_configured_model`, `format_gemini_error`), a local Flesch-Kincaid `readability_grade` helper, 5-criterion scoring rubric with pacing-tag awareness, exact-line validation for risks/fixes, verdict band calculation, step-by-step `logging`, and `POST /api/scripts/impact`.
+  2. T25.2 (`static/index.html`, `static/app.js`, `static/style.css`): Added the "Đánh giá impact" button in `.editor-toolbar-right` and a read-only `#impact-modal` dialog displaying the overall score, verdict band, 5 criterion `<progress>` bars, readability grade, strengths, risks, and fixes without modifying `#script-editor`. Bumped `style.css?v=32` and `app.js?v=32`.
+  3. T25.3 (`tests/test_impact.py`): Added 7 automated tests covering 0–10 score bounds and average calculation, verdict bands, quoted line existence in the input script, Gemini failure/bad JSON error flag with no fake scores, hook-removal score comparison (stubbed Gemini), `POST /api/scripts/impact`, and Flesch-Kincaid tag stripping.
+- **Verification**: Verified with `node --check static/app.js` (exit 0), `python -m pytest tests/test_impact.py tests/test_ui_layout.py -v` (23/23 passed), and `python -m pytest` (122/125 passed; 3 pre-existing failures in `tests/test_topics.py` due to 11 items in `data/topics.json`). Test passed.
+
 ## [2026-12-04] - T24.3: Topic Modal 2-Tab Layout & Single Scrollbar
 - **Links**: Plan item `T24.3` (`PLAN.md`), Spec `SPEC.md` (`R3.5`), `DESIGN.md`.
 - **Changes**:

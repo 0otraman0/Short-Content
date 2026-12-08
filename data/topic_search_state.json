@@ -1,0 +1,114 @@
+{
+  "last_query": {
+    "niche": "Deep Ocean",
+    "angle": "any",
+    "topic_type": "hypothesis"
+  },
+  "recent_searches": [
+    "Deep Ocean"
+  ],
+  "last_generated_topics": [
+    {
+      "hook": "Why do millions of deep-sea creatures flash synchronized lights in the pitch-black abyss?",
+      "fact": "Marine biologists have documented widespread bioluminescent displays in the deep ocean, yet the precise evolutionary triggers and neurological mechanisms coordinating these massive light shows remain largely unexplained.",
+      "source": "Smithsonian Ocean",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "What drives massive underwater sandstorms deeper than the tallest mountains?",
+      "fact": "Oceanographers have measured dense, sediment-laden turbidity currents plunging down continental slopes at high speeds, but the fluid dynamics maintaining these immense underwater avalanches over thousands of miles are still not fully understood.",
+      "source": "Nature Geoscience",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "Why are microscopic plastic fibers detected at the absolute bottom of the Mariana Trench?",
+      "fact": "Sampling expeditions have retrieved synthetic pollutants from the Challenger Deep, yet oceanographers are still investigating the precise transport mechanisms that rapidly deliver surface pollutants to the planet's deepest abyss.",
+      "source": "Royal Society Open Science",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "What is powering the roaring underwater waterfalls that dwarf any on land?",
+      "fact": "Oceanographic satellites and deep-sea current meters have recorded gargantuan internal waves and cascades flowing between water masses of different densities, though the exact energy cascade mechanics remain a puzzle.",
+      "source": "American Geophysical Union",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "How do deep-sea tubeworms survive near hydrothermal vents spewing toxic heavy metals?",
+      "fact": "Riftia pachyptila thrive in extreme temperatures and high concentrations of hydrogen sulfide without a digestive tract, relying on symbiotic bacteria whose complete biochemical pathways are still being mapped.",
+      "source": "National Science Foundation",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "What causes colossal rogue waves to appear in the open ocean without warning?",
+      "fact": "Ocean sensors have repeatedly recorded towering waves over 20 meters high in calm seas, but physicists are still debating whether constructive interference or nonlinear Schrödinger equations are the primary cause.",
+      "source": "Journal of Physical Oceanography",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "Why do blue whales drastically alter their migration routes based on shifting underwater noise?",
+      "fact": "Bioacoustics monitoring shows that blue whales navigate vast ocean basins using low-frequency vocalizations, but researchers are still trying to determine how they map complex bathymetry in complete darkness.",
+      "source": "Journal of Marine Science",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "What creates giant geometric salt lakes resting thousands of meters underwater?",
+      "fact": "Submersibles have discovered dense brine pools on the ocean floor that maintain distinct shoreline boundaries with the surrounding seawater, though researchers are still studying how they remain unmixed.",
+      "source": "Oceanography Magazine",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "How do deep-sea corals grow for thousands of years in freezing, nutrient-poor waters?",
+      "fact": "Radiocarbon dating reveals cold-water coral reefs living up to 4,000 years old, yet scientists are still deciphering how they capture enough suspended organic matter to sustain such longevity in the bathypelagic zone.",
+      "source": "Frontiers in Marine Science",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    },
+    {
+      "hook": "What generates the mysterious blue flashes captured by deep-sea cameras?",
+      "fact": "Oceanographic monitoring equipment has occasionally recorded sudden, unexplained bursts of blue light in the deep pelagic zone, prompting hypotheses regarding undiscovered bioluminescent defense mechanisms or geological phenomena.",
+      "source": "Deep-Sea Research",
+      "ai_generated": true,
+      "topic_type": "hypothesis",
+      "category": "ocean"
+    }
+  ],
+  "recent_hooks": [
+    "why did a massive radio telescope pick up a signal that has never repeated?",
+    "what is the mysterious low-frequency hum vibrating deep inside the pacific ocean?",
+    "can water really freeze faster when it starts out hot?",
+    "why does a 2,000-year-old greek computer use differential gears that shouldn't exist?",
+    "how did complex animal life suddenly explode across earth 541 million years ago?",
+    "what is creating the unexplained periodic dimming of tabby's star?",
+    "why does an unreadable medieval manuscript baffle the world's greatest cryptographers?",
+    "what causes ball lightning to briefly materialize and float through homes?",
+    "how do european eels navigate thousands of miles to spawn in the exact same deep sea?",
+    "what is keeping the universe's galaxies bound together when visible matter isn't enough?",
+    "why do millions of deep-sea creatures flash synchronized lights in the pitch-black abyss?",
+    "what drives massive underwater sandstorms deeper than the tallest mountains?",
+    "why are microscopic plastic fibers detected at the absolute bottom of the mariana trench?",
+    "what is powering the roaring underwater waterfalls that dwarf any on land?",
+    "how do deep-sea tubeworms survive near hydrothermal vents spewing toxic heavy metals?",
+    "what causes colossal rogue waves to appear in the open ocean without warning?",
+    "why do blue whales drastically alter their migration routes based on shifting underwater noise?",
+    "what creates giant geometric salt lakes resting thousands of meters underwater?",
+    "how do deep-sea corals grow for thousands of years in freezing, nutrient-poor waters?",
+    "what generates the mysterious blue flashes captured by deep-sea cameras?"
+  ]
+}

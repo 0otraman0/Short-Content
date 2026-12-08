@@ -3145,3 +3145,189 @@ dialog.app-dialog::backdrop {
         min-height: 40vh;
     }
 }
+
+/* Content Impact Score Modal (R3.6) */
+.impact-error {
+    padding: var(--s3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    color: var(--danger);
+    background: var(--bg-surface);
+    font-size: var(--fs-sm);
+}
+
+.impact-summary-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--s5);
+    padding-bottom: var(--s4);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: var(--s4);
+}
+
+.impact-score-block {
+    display: flex;
+    flex-direction: column;
+    min-width: 110px;
+}
+
+.impact-score-label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.impact-score-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s1);
+}
+
+.impact-score-value {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1.1;
+}
+
+.impact-score-max {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+.impact-meta-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+}
+
+.impact-verdict {
+    font-size: var(--fs-base);
+    font-weight: 600;
+    color: var(--text);
+}
+
+.impact-verdict.verdict-strong {
+    color: var(--success);
+}
+
+.impact-verdict.verdict-good {
+    color: var(--accent);
+}
+
+.impact-verdict.verdict-rework {
+    color: var(--danger);
+}
+
+.impact-readability {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+}
+
+.impact-section {
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.impact-section:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.impact-criteria-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+}
+
+.impact-criterion-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.impact-criterion-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: var(--fs-sm);
+}
+
+.impact-criterion-name {
+    font-weight: 500;
+    color: var(--text);
+}
+
+.impact-criterion-score {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text);
+}
+
+.impact-bar-track {
+    width: 100%;
+    height: 6px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+    display: block;
+}
+
+.impact-bar-track::-webkit-progress-bar {
+    background: var(--bg-surface);
+}
+
+.impact-bar-track::-webkit-progress-value {
+    background: var(--accent);
+}
+
+.impact-bar-track::-moz-progress-bar {
+    background: var(--accent);
+}
+
+.impact-criterion-note {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.impact-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+.impact-list li {
+    font-size: var(--fs-sm);
+    color: var(--text);
+    line-height: 1.5;
+    padding: var(--s2) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.impact-list li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.impact-quote {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border-left: 2px solid var(--border-strong);
+    padding: var(--s1) var(--s2);
+    margin-bottom: 4px;
+    white-space: pre-wrap;
+}

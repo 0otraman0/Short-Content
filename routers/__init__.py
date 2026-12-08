@@ -7,6 +7,7 @@ from .gemini_router import router as gemini_router
 from .factcheck_router import router as factcheck_router
 from .export_router import router as export_router
 from .topics_router import router as topics_router
+from .scripts_router import router as scripts_router
 
 __all__ = [
     "projects_router",
@@ -15,5 +16,6 @@ __all__ = [
     "factcheck_router",
     "export_router",
     "topics_router",
+    "scripts_router",
 ]
 

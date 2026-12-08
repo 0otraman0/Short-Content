@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=31">
+    <link rel="stylesheet" href="/static/style.css?v=32">
 </head>
 <body>
     <div class="app-layout">
@@ -106,6 +106,7 @@
                         <button id="btn-random-length" class="btn-chip" title="Chọn ngẫu nhiên thời lượng mục tiêu 60-180s"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#shuffle"></use></svg> Đổi mục tiêu</button>
                     </div>
                     <div class="editor-toolbar-right">
+                        <button id="btn-evaluate-impact" class="btn-secondary" title="Đánh giá mức độ thu hút và giữ chân người xem Shorts (chỉ đọc, không sửa kịch bản)"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#gauge"></use></svg> Đánh giá impact</button>
                         <button id="btn-topics-toolbar" class="btn-secondary" title="Mở bảng chọn chủ đề"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Chủ đề <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg></button>
                         <details class="cheatsheet-dropdown">
                             <summary><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#book"></use></svg> Hướng dẫn nhịp điệu</summary>
@@ -647,6 +648,59 @@
             </div>
     </dialog>
 
+    <!-- Content Impact Score Modal (R3.6 - Read-Only) -->
+    <dialog id="impact-modal" class="app-dialog modal-card modal-card-lg">
+        <div class="modal-header">
+            <h3><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#gauge"></use></svg> Đánh giá Content Impact</h3>
+            <button id="btn-close-impact-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
+        </div>
+        <div class="modal-body">
+            <div id="impact-loading" class="loading-note hidden">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#loader"></use></svg>
+                <span>Đang chấm điểm kịch bản bằng Gemini...</span>
+            </div>
+            <div id="impact-error" class="impact-error hidden"></div>
+            <div id="impact-results" class="hidden">
+                <div class="impact-summary-bar">
+                    <div class="impact-score-block">
+                        <span class="impact-score-label">Tổng điểm</span>
+                        <div class="impact-score-row">
+                            <strong id="impact-overall-score" class="impact-score-value">0.0</strong>
+                            <span class="impact-score-max">/ 10</span>
+                        </div>
+                    </div>
+                    <div class="impact-meta-block">
+                        <div id="impact-verdict" class="impact-verdict"></div>
+                        <div id="impact-readability" class="impact-readability"></div>
+                    </div>
+                </div>
+
+                <div class="impact-section">
+                    <h4 class="section-subtitle">Chi tiết 5 tiêu chí</h4>
+                    <div id="impact-criteria-list" class="impact-criteria-list"></div>
+                </div>
+
+                <div class="impact-section">
+                    <h4 class="section-subtitle">Điểm mạnh</h4>
+                    <ul id="impact-strengths-list" class="impact-list"></ul>
+                </div>
+
+                <div class="impact-section">
+                    <h4 class="section-subtitle">Rủi ro rớt người xem</h4>
+                    <ul id="impact-risks-list" class="impact-list"></ul>
+                </div>
+
+                <div class="impact-section">
+                    <h4 class="section-subtitle">Gợi ý chỉnh sửa cụ thể (tự sửa tay)</h4>
+                    <ul id="impact-fixes-list" class="impact-list"></ul>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button id="btn-close-impact" class="btn-secondary">Đóng</button>
+        </div>
+    </dialog>
+
     <!-- Shared Confirm / Prompt Dialog -->
     <dialog id="app-dialog" class="app-dialog modal-card modal-card-xs">
         <div class="modal-header">
@@ -669,7 +723,7 @@
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Client Script -->
-    <script src="/static/app.js?v=31"></script>
+    <script src="/static/app.js?v=32"></script>
     <script src="/static/topics.js?v=28"></script>
 </body>
 </html>

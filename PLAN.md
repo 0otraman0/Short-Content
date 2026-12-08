@@ -729,6 +729,34 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 25: Content Impact Score (R3.6)
+
+### T25.1: Backend Impact Evaluation Service & Endpoint
+- **Goal**: Create `services/impact_service.py` (`evaluate_impact(text)`) reusing `services/gemini_service.py` (no second client, no hardcoded key/model), local Flesch-Kincaid `readability_grade`, rubric prompt, strict JSON validation, verdict bands, and `logging` for request/prompt/response/errors. Expose `POST /api/scripts/impact` in `routers/scripts_router.py` and mount in `main.py`.
+- **Files**: `services/impact_service.py`, `routers/scripts_router.py`, `routers/__init__.py`, `main.py`
+- **Requirements**: R3.6, C2, C4
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Call `POST /api/scripts/impact` or `evaluate_impact()` with mocked Gemini JSON and failure cases; verify response schema, verdict bands, error flag, and logs.
+
+### T25.2: Editor Toolbar Button & Read-Only Impact Results Modal
+- **Goal**: Add "Đánh giá impact" button to `.editor-toolbar-right` in `static/index.html` and a read-only `<dialog id="impact-modal" class="app-dialog">` showing overall score, verdict band, 5 criterion bars (name, score, 1-line note), readability grade, strengths, risks (with quoted line), and fixes (with quoted line + suggestion), with zero script mutation.
+- **Files**: `static/index.html`, `static/app.js`, `static/style.css`
+- **Requirements**: R3.6, DESIGN.md
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Run `node --check static/app.js`, open UI, click "Đánh giá impact", verify modal displays all sections and `#script-editor` text is unchanged.
+
+### T25.3: Automated Tests & Docs (`tests/test_impact.py`, `CHANGELOG.md`)
+- **Goal**: Add `tests/test_impact.py` covering score bounds & average, verdict bands, risk/fix line existence in input script, Gemini failure/bad JSON error flag, and hook-removal Hook score comparison (with stubbed Gemini). Run `python -m pytest` and update `CHANGELOG.md` in the repo's existing style.
+- **Files**: `tests/test_impact.py`, `CHANGELOG.md`, `PLAN.md`, `STATE.md`
+- **Requirements**: R3.6, R7.3
+- **Owner**: Builder / Reviewer
+- **Status**: done
+- **How to test**: Run `python -m pytest` and verify all tests pass.
+
+---
+
 ## Where I stopped (Session Hand-off State)
 - **Current Status**: Phase 23 is 100% completed and fully verified (21/21 OCR tests pass, 32/32 API tests pass, 103/103 Content tests pass).
 - **What is done**:
