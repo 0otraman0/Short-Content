@@ -758,6 +758,13 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: `python -m pytest tests/test_chatterbox_provider.py -q` (8/8 passed) + app import without `chatterbox`.
 
+### T17.7: Eliminate Silent `except Exception` Blocks & Configure Logging
+- **Goal**: Audit all silent `except Exception:` blocks, configure `logging.basicConfig` once in `main.py`, add `logger.warning(..., exc_info=True)` or narrower exception types for (b)/(c), and document safe (a) probes.
+- **Files**: `main.py`, `infrastructure/config.py`, `infrastructure/ffmpeg_processor.py`, `infrastructure/tts_providers.py`, `infrastructure/whisper_adapter.py`, `repositories/project_repository.py`, `routers/tts_router.py`, `services/factcheck_service.py`, `services/pacing_service.py`, `services/topic_service.py`, `services/tts_service.py`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Full suite `python -m pytest -q` (136 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`).
+
 ### T18.1: Grounded Generation Helper (`services/gemini_service.py`)
 - **Goal**: Add `generate_grounded_text()` using `types.Tool(google_search=types.GoogleSearch())` and extract `grounding_chunks`, `grounding_supports`, and `web_search_queries` from `grounding_metadata`, reusing `is_retryable` and `format_gemini_error`.
 - **Files**: `services/gemini_service.py`, `tests/test_gemini.py`

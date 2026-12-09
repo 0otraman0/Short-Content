@@ -447,13 +447,15 @@ def calculate_preview_word_timings(
                 try:
                     pct = float(seg.rate.replace("+", "").replace("%", "")) / 100.0
                     rate_factor = max(0.6, 1.0 - pct * 0.8)
-                except Exception:
+                except (ValueError, TypeError):
+                    # Safe fallback to default rate_factor=1.0 on malformed rate string.
                     pass
             elif "-" in seg.rate:
                 try:
                     pct = float(seg.rate.replace("-", "").replace("%", "")) / 100.0
                     rate_factor = min(1.8, 1.0 + pct * 1.2)
-                except Exception:
+                except (ValueError, TypeError):
+                    # Safe fallback to default rate_factor=1.0 on malformed rate string.
                     pass
 
             for w in raw_words:

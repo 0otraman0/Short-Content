@@ -4,6 +4,7 @@ Extracted from main.py as part of 3-Layer Architecture (Phase 12).
 """
 
 import json
+import logging
 import os
 import re
 import shutil
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
 PROJECTS_DIR = BASE_DIR / "projects"
 PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -89,6 +91,7 @@ class ProjectRepository:
         try:
             return json.loads(json_file.read_text(encoding="utf-8"))
         except Exception:
+            logger.warning("Failed to load project %s", json_file, exc_info=True)
             return None
 
     def list_projects(self) -> List[Dict[str, Any]]:
@@ -112,7 +115,7 @@ class ProjectRepository:
                         "created_at": data.get("created_at", ""),
                     })
                 except Exception:
-                    pass
+                    logger.warning("Skipping unreadable project file %s", json_file, exc_info=True)
         projects.sort(key=lambda p: p.get("updated_at", ""), reverse=True)
         return projects
 

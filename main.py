@@ -7,6 +7,7 @@ main.py - Presentation Layer Bootstrap for Shorts Narration Tool.
   Data Access   : repositories/ (project I/O) + infrastructure/ (TTS, FFmpeg, Whisper)
 """
 
+import logging
 import os
 import subprocess
 from pathlib import Path
@@ -38,6 +39,10 @@ CACHE_DIR = BASE_DIR / "static" / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 load_dotenv(BASE_DIR / ".env")
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
 ensure_ffmpeg()
 
 # ---------------------------------------------------------------------------
@@ -72,6 +77,7 @@ def _detect_gpu() -> dict:
         if res.returncode == 0 and res.stdout.strip():
             return {"has_gpu": True, "details": res.stdout.strip().split("\n")[0]}
     except Exception:
+        # Safe probe: nvidia-smi is absent or fails on CPU-only / non-NVIDIA hosts.
         pass
     return {"has_gpu": False, "details": "CPU mode"}
 

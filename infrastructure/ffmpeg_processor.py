@@ -3,6 +3,7 @@ ffmpeg_processor.py - FFmpeg silence generation, audio filter chain, and loudnes
 Extracted from tts.py as part of 3-Layer Architecture (Phase 12).
 """
 
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -13,6 +14,7 @@ from typing import Dict, List, Optional
 from infrastructure.config import get_config as _read_config, get_config_path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
 
 
 def ensure_ffmpeg() -> bool:
@@ -183,5 +185,5 @@ def get_audio_duration(audio_file: Path) -> float:
         if res.returncode == 0 and res.stdout.strip():
             return float(res.stdout.strip())
     except Exception:
-        pass
+        logger.warning("Failed to probe audio duration for %s", audio_path, exc_info=True)
     return 0.0

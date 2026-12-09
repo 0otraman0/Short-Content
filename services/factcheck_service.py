@@ -15,7 +15,7 @@ def _is_valid_url(url: str) -> bool:
     """P0-2: a source URL is only usable if it is http/https with a host."""
     try:
         parsed = urlparse(str(url).strip())
-    except Exception:
+    except ValueError:
         return False
     return parsed.scheme in ("http", "https") and bool(parsed.netloc) and " " not in str(url).strip()
 

@@ -3,6 +3,7 @@ config.py - Comment-preserving, mtime-cached, atomic YAML configuration manager.
 """
 
 import copy
+import logging
 import os
 import tempfile
 from collections.abc import MutableMapping, Sequence
@@ -13,6 +14,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
 
 _CONFIG_CACHE: Dict[Path, Tuple[int, dict]] = {}
 
@@ -41,6 +43,7 @@ def get_config(config_path: Optional[Path] = None) -> dict:
         _CONFIG_CACHE[cfg_file] = (mtime_ns, result)
         return copy.deepcopy(result)
     except Exception:
+        logger.warning("Failed to read config %s", cfg_file, exc_info=True)
         return {}
 
 

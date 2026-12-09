@@ -2,6 +2,7 @@
 tts_router.py - Presentation router for TTS voices, audio preview, paragraph takes, and audio FX config.
 """
 
+import logging
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +28,7 @@ from services.pacing_service import PacingService
 from services.tts_service import synthesize_narration, TTSService
 
 router = APIRouter(tags=["tts"])
+logger = logging.getLogger(__name__)
 _repo = ProjectRepository()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -102,7 +104,7 @@ async def get_voices():
             v_dict["provider"] = "edge-tts"
             all_voices.append(v_dict)
     except Exception:
-        pass
+        logger.warning("Failed to list Edge-TTS voices", exc_info=True)
 
     try:
         kokoro_voices = await kokoro_provider.list_english_male_voices()
@@ -111,7 +113,7 @@ async def get_voices():
             v_dict["provider"] = "kokoro"
             all_voices.append(v_dict)
     except Exception:
-        pass
+        logger.warning("Failed to list Kokoro voices", exc_info=True)
 
     locked_voice = get_locked_voice()
     cfg = get_config()
@@ -191,6 +193,7 @@ async def preview_tts(payload: TTSPreviewRequest):
             else:
                 word_timings = PacingService.calculate_word_timings(text, duration, preset_name=payload.preset or "mystery")
         except Exception:
+            logger.warning("Whisper word alignment failed; falling back to heuristic timings", exc_info=True)
             word_timings = PacingService.calculate_word_timings(text, duration, preset_name=payload.preset or "mystery")
 
         preview_meta = {
@@ -276,8 +279,8 @@ async def create_paragraph_take(payload: ParagraphTakeRequest):
         old_file = takes_dir / f"{oldest['id']}.mp3"
         try:
             old_file.unlink(missing_ok=True)
-        except Exception:
-            pass
+        except OSError:
+            logger.warning("Failed to remove old take %s", old_file, exc_info=True)
 
     for idx, t in enumerate(para_takes, 1):
         t["take_number"] = idx

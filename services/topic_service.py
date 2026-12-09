@@ -11,6 +11,7 @@ stateless TopicService facade, stdlib only.
 """
 
 import json
+import logging
 import os
 import random
 import re
@@ -21,6 +22,7 @@ from typing import Dict, List, Optional
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_TOPICS_PATH = BASE_DIR / "data" / "topics.json"
 DEFAULT_SEARCH_STATE_PATH = BASE_DIR / "data" / "topic_search_state.json"
+logger = logging.getLogger(__name__)
 
 REQUIRED_FIELDS = ("id", "hook", "fact", "source", "status")
 _RECENT_AI_HOOKS = set()
@@ -229,6 +231,7 @@ def load_search_state(state_path: Optional[Path] = None) -> Dict:
             "recent_hooks": [str(x).strip().lower() for x in (data.get("recent_hooks") or []) if str(x).strip()][-120:],
         }
     except Exception:
+        logger.warning("Failed to load topic search state; using defaults", exc_info=True)
         return default_state
 
 

@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T17.7: Eliminate Silent `except Exception` Blocks & Configure Logging
+- **Links**: Plan item `T17.7` (`PLAN.md`).
+- **Changes**:
+  1. `main.py`: Configured `logging.basicConfig(level=INFO, ...)` once at startup and documented safe `_detect_gpu` probe.
+  2. `infrastructure/config.py`, `infrastructure/ffmpeg_processor.py`, `infrastructure/tts_providers.py`, `infrastructure/whisper_adapter.py`, `repositories/project_repository.py`, `routers/tts_router.py`, `services/topic_service.py`: Replaced silent `except Exception:` blocks with `logger.warning(..., exc_info=True)` (and documented safe optional `av`/`torch` probes).
+  3. `services/factcheck_service.py`, `services/pacing_service.py`, `services/tts_service.py`, `routers/tts_router.py`: Narrowed broad `except Exception` to `ValueError`, `(ValueError, TypeError)`, and `OSError`.
+- **Verification**: `python -m pytest -q` (136 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`).
+
 ## [2026-12-09] - T17.6: Optional Chatterbox Requirements & Pinned Core Dependencies
 - **Links**: Plan item `T17.6` (`PLAN.md`), `DECISIONS.md` (`D14`).
 - **Changes**:

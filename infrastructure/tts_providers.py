@@ -4,6 +4,7 @@ Extracted from tts.py as part of 3-Layer Architecture (Phase 12).
 """
 
 import asyncio
+import logging
 import os
 from pathlib import Path
 import re
@@ -16,6 +17,7 @@ from typing import Dict, List, Optional
 from infrastructure.config import get_config as _read_config, update_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
 
 
 def get_config_path() -> Path:
@@ -54,8 +56,8 @@ def lock_voice(
         update_config(["tts", "voice"], voice_id, config_path=cfg_file)
         update_config(["tts", "provider"], target_provider, config_path=cfg_file)
         return True
-    except Exception as e:
-        print(f"Error locking voice in config: {e}")
+    except Exception:
+        logger.warning("Error locking voice in config", exc_info=True)
         return False
 
 
@@ -220,7 +222,7 @@ class KokoroTTSProvider(TTSProvider):
                     try:
                         ensure_kokoro_models(self.model_path, self.voices_path)
                     except Exception:
-                        pass
+                        logger.warning("Failed to auto-download Kokoro models", exc_info=True)
             if not self.model_path.exists() or not self.voices_path.exists():
                 raise FileNotFoundError(
                     f"Kokoro model files not found. Expected model at '{self.model_path}' "

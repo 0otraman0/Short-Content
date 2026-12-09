@@ -3,6 +3,7 @@ tts_service.py - Business Logic for TTS Narration Synthesis.
 Orchestrates pacing parsing, TTS provider calls, silence generation, and audio normalization.
 """
 
+import logging
 import re
 import shutil
 import tempfile
@@ -16,6 +17,7 @@ from infrastructure.ffmpeg_processor import (
     get_audio_enhancements,
     ensure_ffmpeg,
 )
+logger = logging.getLogger(__name__)
 from infrastructure.tts_providers import (
     TTSProvider,
     EdgeTTSProvider,
@@ -134,8 +136,8 @@ async def synthesize_narration_with_info(
                 for f in segment_files:
                     try:
                         f.unlink(missing_ok=True)
-                    except Exception:
-                        pass
+                    except OSError:
+                        logger.warning("Failed to delete temp segment %s", f, exc_info=True)
                 segment_files.clear()
                 kokoro_voice = cfg.get("tts", {}).get("kokoro", {}).get("voice", "am_adam")
                 segment_files = await _synthesize_with_provider(kokoro_fallback, kokoro_voice)

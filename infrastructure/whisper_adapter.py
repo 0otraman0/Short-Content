@@ -4,6 +4,7 @@ Part of 3-Layer Architecture (Infrastructure Layer).
 """
 
 from dataclasses import dataclass
+import logging
 import os
 from pathlib import Path
 import re
@@ -23,7 +24,10 @@ try:
 
     av.open = _safe_av_open
 except Exception:
+    # Safe guard: PyAV patch is optional if av is unavailable in this environment.
     pass
+
+logger = logging.getLogger(__name__)
 
 from faster_whisper import WhisperModel
 
@@ -55,11 +59,13 @@ def get_whisper_model(model_size: str = DEFAULT_WHISPER_MODEL, device: Optional[
                 import torch
                 device = "cuda" if torch.cuda.is_available() else "cpu"
             except Exception:
+                # Safe probe: torch may be absent on CPU-only setups.
                 device = "cpu"
         compute_type = "float16" if device == "cuda" else "int8"
         try:
             _whisper_model = WhisperModel(model_size, device=device, compute_type=compute_type)
         except Exception:
+            logger.warning("Whisper init failed on %s; falling back to CPU int8", device, exc_info=True)
             _whisper_model = WhisperModel(model_size, device="cpu", compute_type="int8")
         _whisper_model_size = model_size
     return _whisper_model
