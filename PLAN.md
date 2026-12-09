@@ -800,8 +800,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Goal**: Move stats, project CRUD, autosave, and preview restore into `static/js/projects.js`.
 - **Files**: `static/js/projects.js`, `static/app.js`, `tests/test_ui_layout.py`
 - **Owner**: Builder
-- **Status**: todo
-- **How to test**: `node --check static/js/projects.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+- **Status**: done
+- **How to test**: `node --check static/js/projects.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
 
 ### T19.3: Extract `static/js/pacing_karaoke.js`
 - **Goal**: Move pacing toolbar, cheatsheet, inline karaoke backdrop, and `handleAudioPreview` into `static/js/pacing_karaoke.js`.

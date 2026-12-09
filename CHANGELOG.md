@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T19.2: Extract `static/js/projects.js`
+- **Links**: Plan item `T19.2` (`PLAN.md`).
+- **Changes**:
+  1. `static/js/projects.js`, `static/app.js`: Extracted script stats, project CRUD (`fetchProjects`, `renderProjectsList`, `loadProject`, `createNewProject`, `duplicateProject`, `deleteProject`, `renameProject`), autosave, `setFactcheckMode`, and `restoreProjectPreview` into `static/js/projects.js` with `registerProjectHooks()` to avoid circular imports.
+- **Verification**: `node --check static/js/projects.js`, `node --check static/app.js`, and `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ## [2026-12-09] - T19.1: ES Module Bootstrap & `static/js/core.js`
 - **Links**: Plan item `T19.1` (`PLAN.md`).
 - **Changes**:
