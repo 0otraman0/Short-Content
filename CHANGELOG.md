@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T19.3: Extract `static/js/pacing_karaoke.js`
+- **Links**: Plan item `T19.3` (`PLAN.md`).
+- **Changes**:
+  1. `static/js/pacing_karaoke.js`, `static/app.js`: Extracted quick pacing toolbar, cheatsheet insertion, in-editor karaoke backdrop (`buildKaraokeRanges`, `renderKaraokeBackdrop`, `showInEditorKaraoke`, `hideInEditorKaraoke`, `shiftPausedMarkerOnEdit`), and `handleAudioPreview` / `cancelAudioPreview` into `static/js/pacing_karaoke.js`.
+- **Verification**: `node --check static/js/pacing_karaoke.js`, `node --check static/app.js`, and `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ## [2026-12-09] - T19.2: Extract `static/js/projects.js`
 - **Links**: Plan item `T19.2` (`PLAN.md`).
 - **Changes**:
