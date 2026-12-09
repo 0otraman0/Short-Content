@@ -765,6 +765,13 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: Full suite `python -m pytest -q` (136 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`).
 
+### T17.8: Safe Dead Code Removal
+- **Goal**: Scan Python (`vulture`), JS (`static/app.js`, `static/js/*.js`, `static/topics.js`), and CSS (`static/style.css`) for unused code, verify dynamic usages, and safely remove confirmed dead code (Group A).
+- **Files**: `services/gemini_service.py`, `services/factcheck_service.py`, `services/pacing_service.py`, `services/tts_service.py`, `infrastructure/whisper_adapter.py`, `PLAN.md`, `CHANGELOG.md`, `STATE.md`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Per-batch tests (`test_gemini.py`, `test_factcheck.py`, `test_pacing.py`, `test_tts.py`, `test_captions.py`) + full `python -m pytest -q` (136 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`).
+
 ### T18.1: Grounded Generation Helper (`services/gemini_service.py`)
 - **Goal**: Add `generate_grounded_text()` using `types.Tool(google_search=types.GoogleSearch())` and extract `grounding_chunks`, `grounding_supports`, and `web_search_queries` from `grounding_metadata`, reusing `is_retryable` and `format_gemini_error`.
 - **Files**: `services/gemini_service.py`, `tests/test_gemini.py`

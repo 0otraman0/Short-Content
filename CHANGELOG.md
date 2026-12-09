@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T17.8: Safe Dead Code Removal
+- **Links**: Plan item `T17.8` (`PLAN.md`).
+- **Changes**:
+  1. `services/gemini_service.py` (`a5d8801`), `services/factcheck_service.py` (`a52b4c5`), `services/pacing_service.py` (`9b43a37`), `services/tts_service.py` (`4555d39`), `infrastructure/whisper_adapter.py` (`07df436`): Removed 5 confirmed dead-code items (23 lines total): unused `APIError`/`ClientError`/`ServerError` imports, `FactCheckService.clean_tags`, `PacingService.parse`, `get_audio_enhancements_svc`, and `group_into_chunks`/`chunks_to_srt`. Kept Group B (`transcribe_and_build_ass`) untouched.
+- **Verification**: Related tests passed per batch (`test_gemini.py` 15/15, `test_factcheck.py` 6/6, `test_pacing.py` 23/23, `test_tts.py` 16/16, `test_captions.py` 4/4) and full `python -m pytest -q` (136 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`).
+
 ## [2026-12-09] - T19.8: Extract `static/js/system_status.js` & Cache-Bust Bump
 - **Links**: Plan item `T19.8` (`PLAN.md`).
 - **Changes**:
