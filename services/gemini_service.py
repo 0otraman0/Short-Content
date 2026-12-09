@@ -153,13 +153,15 @@ def get_gemini_client() -> Any:
     return genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
 
 
-async def generate_text(
+async def _generate_response_with_retry(
     prompt: str,
     system_instruction: Optional[str] = SYSTEM_INSTRUCTION_WRITING,
     model: Optional[str] = None,
     max_retries: int = 3,
-) -> str:
-    """Generate text using Gemini with automatic retry on rate limits or service unavailability."""
+    temperature: float = 0.7,
+    tools: Optional[List[Any]] = None,
+) -> Any:
+    """Call Gemini generate_content with retry/fallback for transient errors and fast-fail for client errors."""
     client = get_gemini_client()
     target_model = model or get_configured_model()
 
@@ -171,24 +173,26 @@ async def generate_text(
     last_error = None
 
     for m in models_to_try:
-        config = types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            temperature=0.7,
-        ) if system_instruction else types.GenerateContentConfig(temperature=0.7)
+        cfg_kwargs: Dict[str, Any] = {"temperature": temperature}
+        if system_instruction:
+            cfg_kwargs["system_instruction"] = system_instruction
+        if tools:
+            cfg_kwargs["tools"] = tools
+        config = types.GenerateContentConfig(**cfg_kwargs)
 
         for attempt in range(max_retries):
             try:
                 loop = asyncio.get_running_loop()
                 response = await loop.run_in_executor(
                     None,
-                    lambda: client.models.generate_content(
+                    lambda m=m, config=config: client.models.generate_content(
                         model=m,
                         contents=prompt,
                         config=config,
                     ),
                 )
                 if response and response.text:
-                    return response.text.strip()
+                    return response
                 raise ValueError("Gemini API trả về nội dung rỗng.")
 
             except Exception as e:
@@ -204,6 +208,89 @@ async def generate_text(
                 break
 
     raise RuntimeError(format_gemini_error(last_error))
+
+
+async def generate_text(
+    prompt: str,
+    system_instruction: Optional[str] = SYSTEM_INSTRUCTION_WRITING,
+    model: Optional[str] = None,
+    max_retries: int = 3,
+) -> str:
+    """Generate text using Gemini with automatic retry on rate limits or service unavailability."""
+    response = await _generate_response_with_retry(
+        prompt=prompt,
+        system_instruction=system_instruction,
+        model=model,
+        max_retries=max_retries,
+        temperature=0.7,
+        tools=None,
+    )
+    return response.text.strip()
+
+
+def _extract_grounding_metadata(response: Any) -> Dict[str, Any]:
+    """Extract real-search chunks, supports, and queries from a Gemini response."""
+    grounding_chunks: List[Dict[str, str]] = []
+    grounding_supports: List[Dict[str, Any]] = []
+    web_search_queries: List[str] = []
+
+    candidates = getattr(response, "candidates", None) or []
+    if candidates:
+        gm = getattr(candidates[0], "grounding_metadata", None)
+        if gm is not None:
+            for q in getattr(gm, "web_search_queries", None) or []:
+                if q:
+                    web_search_queries.append(str(q))
+            for chunk in getattr(gm, "grounding_chunks", None) or []:
+                web = getattr(chunk, "web", None)
+                if web is not None:
+                    uri = getattr(web, "uri", None) or ""
+                    if uri:
+                        grounding_chunks.append({
+                            "uri": str(uri),
+                            "title": str(getattr(web, "title", None) or ""),
+                            "domain": str(getattr(web, "domain", None) or ""),
+                        })
+            for sup in getattr(gm, "grounding_supports", None) or []:
+                seg = getattr(sup, "segment", None)
+                seg_text = (getattr(seg, "text", None) or "") if seg is not None else ""
+                indices = list(getattr(sup, "grounding_chunk_indices", None) or [])
+                if seg_text and indices:
+                    grounding_supports.append({
+                        "segment_text": str(seg_text),
+                        "chunk_indices": indices,
+                    })
+
+    return {
+        "grounding_chunks": grounding_chunks,
+        "grounding_supports": grounding_supports,
+        "web_search_queries": web_search_queries,
+        "grounded": len(grounding_chunks) > 0,
+    }
+
+
+async def generate_grounded_text(
+    prompt: str,
+    system_instruction: Optional[str] = SYSTEM_INSTRUCTION_WRITING,
+    model: Optional[str] = None,
+    max_retries: int = 3,
+    temperature: float = 0.3,
+) -> Dict[str, Any]:
+    """Generate text with Google Search grounding enabled and return text + grounding metadata."""
+    tools = [types.Tool(google_search=types.GoogleSearch())] if types is not None else None
+    response = await _generate_response_with_retry(
+        prompt=prompt,
+        system_instruction=system_instruction,
+        model=model,
+        max_retries=max_retries,
+        temperature=temperature,
+        tools=tools,
+    )
+    meta = _extract_grounding_metadata(response)
+    return {
+        "text": response.text.strip(),
+        **meta,
+    }
 
 
 # ------------------------------------------------------------------

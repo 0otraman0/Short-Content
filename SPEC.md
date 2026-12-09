@@ -61,9 +61,9 @@ Each button has a free-text "ghi chú cho AI" box.
 ### R4. Fact check panel (exactly two labels)
 Button "Kiểm chứng":
 - R4.1 Gemini splits the script into atomic factual claims (one checkable fact each, with the exact source sentence).
-- R4.2 For each claim, use Gemini with Google Search grounding if the free tier supports it. If it does not, tell the user clearly and fall back to asking Gemini for sources, marked as less reliable.
-- R4.3 Label "ĐÃ CHỨNG MINH" (Proven): supported by at least one credible source (peer-reviewed paper, university, government or scientific institution, major reference). Must include the source URL(s) and a one-line evidence summary.
-- R4.4 Label "CHƯA RÕ" (Unclear): everything else (disputed, only popular-media claims, wide-uncertainty estimates, no good source). Say briefly why.
+- R4.2 For each claim, verify using Gemini with Google Search grounding (`types.Tool(google_search=types.GoogleSearch())`) and extract source URLs from `grounding_metadata` rather than LLM memory. If Google Search grounding is unavailable or fails, set `grounded=False`, warn the user clearly, and do NOT label any claim "ĐÃ CHỨNG MINH".
+- R4.3 Label "ĐÃ CHỨNG MINH" (Proven): supported by at least one credible source URL returned by a real search (peer-reviewed paper, university, government or scientific institution, major reference). Must include the real-search source URL(s) and a one-line evidence summary.
+- R4.4 Label "CHƯA RÕ" (Unclear): everything else (disputed, only popular-media claims, wide-uncertainty estimates, 0 real-search sources, or ungrounded fallback). Say briefly why.
 - R4.5 Show a list with colored badges (green / yellow). Clicking a claim highlights its sentence in the script.
 - R4.6 Next to each "CHƯA RÕ" claim, button "Sửa câu này cho an toàn": Gemini rewrites the sentence to be accurate (e.g., "estimated to be", "according to one study").
 - R4.7 Never auto-decide for the user: show a warning that labels are AI suggestions and the source links must be opened and checked. The user can manually override any label and add their own source URL.

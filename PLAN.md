@@ -769,6 +769,30 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: `python -m pytest tests/test_gemini.py tests/test_gemini_api.py -q` (16/16 passed).
 
+### T18.1: Grounded Generation Helper (`services/gemini_service.py`)
+- **Goal**: Add `generate_grounded_text()` using `types.Tool(google_search=types.GoogleSearch())` and extract `grounding_chunks`, `grounding_supports`, and `web_search_queries` from `grounding_metadata`, reusing `is_retryable` and `format_gemini_error`.
+- **Files**: `services/gemini_service.py`, `tests/test_gemini.py`
+- **Requirements**: R4.2
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_gemini.py -q` (13/13 passed).
+
+### T18.2: Grounded Fact-Checking & Strict Proven Gate (`services/factcheck_service.py`)
+- **Goal**: Use `generate_grounded_text()` in `extract_and_verify_claims` (and `extract_and_verify_hypotheses`), attach real-search URLs from `grounding_chunks`, set `grounded=True` only when grounding metadata exists, force any claim with 0 real-search sources (or ungrounded fallback) to `"CHƯA RÕ"`, never crash on lookup failure, and show the `notice` in `static/app.js`.
+- **Files**: `services/factcheck_service.py`, `static/app.js`, `tests/test_factcheck.py`
+- **Requirements**: R4.2, R4.3, R4.4
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `node --check static/app.js` and `python -m pytest tests/test_factcheck.py tests/test_p0_fixes.py -q` (14/14 passed).
+
+### T18.3: UI Grounded Notice & Source Display Verification
+- **Goal**: Ensure `static/app.js` clearly displays the `grounded` / ungrounded warning notice and renders real-search source `title`/`domain` links cleanly.
+- **Files**: `static/app.js`, `tests/test_factcheck_api.py`, `tests/test_ui_layout.py`
+- **Requirements**: R4.2, R4.3, R4.4, R4.7
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/app.js` and `python -m pytest tests/test_factcheck_api.py tests/test_ui_layout.py -q`.
+
 ---
 
 ## Where I stopped (Session Hand-off State)

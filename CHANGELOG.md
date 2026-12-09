@@ -2,6 +2,21 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T18.2: Grounded Fact-Checking & Strict Proven Gate
+- **Links**: Plan item `T18.2` (`PLAN.md`), Spec `SPEC.md` (`R4.2–R4.4`).
+- **Changes**:
+  1. `services/factcheck_service.py`: Updated `extract_and_verify_claims` and `extract_and_verify_hypotheses` to use `generate_grounded_text()`, extract URLs exclusively from `grounding_chunks`, enforce `"ĐÃ CHỨNG MINH"` only when `grounded=True` and ≥1 real-search URL exists, and return `success=True, grounded=False, claims=[]` with a clear Vietnamese `notice` without crashing on lookup failures (network/quota).
+  2. `static/app.js`: Updated `renderClaimsList()` to display `factcheck_result.notice` in `#factcheck-disclaimer` and empty state.
+  3. `tests/test_factcheck.py`: Replaced live-network calls with mocked tests verifying grounded proven claims, invalid/dead URL downgrade, and safe lookup failure handling.
+- **Verification**: `node --check static/app.js` (exit 0) and `python -m pytest tests/test_factcheck.py tests/test_p0_fixes.py -q` (14/14 passed).
+
+## [2026-12-09] - T18.1: Grounded Generation Helper (`gemini_service.py`)
+- **Links**: Plan item `T18.1` (`PLAN.md`), Spec `SPEC.md` (`R4.2`).
+- **Changes**:
+  1. `services/gemini_service.py`: Extracted `_generate_response_with_retry()` and added `generate_grounded_text()` using `types.Tool(google_search=types.GoogleSearch())` plus `_extract_grounding_metadata()` to return `grounding_chunks`, `grounding_supports`, `web_search_queries`, and `grounded`.
+  2. `tests/test_gemini.py`: Added 2 mocked unit tests verifying `grounding_metadata` extraction and `grounded=False` when metadata is absent.
+- **Verification**: `python -m pytest tests/test_gemini.py -q` (13/13 passed).
+
 ## [2026-12-09] - T17.2: Fast-Fail Non-Retryable Gemini Errors
 - **Links**: Plan item `T17.2` (`PLAN.md`).
 - **Changes**:

@@ -158,5 +158,68 @@ class TestGeminiClient(unittest.TestCase):
         self.assertIn("rỗng", str(ctx.exception))
         self.assertEqual(mock_client.models.generate_content.call_count, 1)
 
+    def test_generate_grounded_text_extracts_metadata(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+        from services.gemini_service import generate_grounded_text
+
+        fake_response = SimpleNamespace(
+            text="Greenland sharks live over 400 years.",
+            candidates=[
+                SimpleNamespace(
+                    grounding_metadata=SimpleNamespace(
+                        web_search_queries=["Greenland shark lifespan Science"],
+                        grounding_chunks=[
+                            SimpleNamespace(
+                                web=SimpleNamespace(
+                                    uri="https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc",
+                                    title="Eye lens radiocarbon reveals centuries-long lifespan",
+                                    domain="science.org",
+                                )
+                            )
+                        ],
+                        grounding_supports=[
+                            SimpleNamespace(
+                                segment=SimpleNamespace(text="Greenland sharks live over 400 years."),
+                                grounding_chunk_indices=[0],
+                            )
+                        ],
+                    )
+                )
+            ],
+        )
+
+        mock_client = MagicMock()
+        mock_client.models.generate_content.return_value = fake_response
+
+        with patch("services.gemini_service.get_gemini_client", return_value=mock_client):
+            res = asyncio.run(generate_grounded_text("Check Greenland shark lifespan"))
+
+        self.assertTrue(res["grounded"])
+        self.assertEqual(res["text"], "Greenland sharks live over 400 years.")
+        self.assertEqual(len(res["grounding_chunks"]), 1)
+        self.assertEqual(res["grounding_chunks"][0]["domain"], "science.org")
+        self.assertEqual(res["web_search_queries"], ["Greenland shark lifespan Science"])
+        self.assertEqual(res["grounding_supports"][0]["chunk_indices"], [0])
+
+        # Verify google_search tool was passed in config
+        call_kwargs = mock_client.models.generate_content.call_args.kwargs
+        self.assertTrue(call_kwargs["config"].tools[0].google_search is not None)
+
+    def test_generate_grounded_text_without_metadata_marks_ungrounded(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+        from services.gemini_service import generate_grounded_text
+
+        fake_response = SimpleNamespace(text="Plain answer", candidates=[])
+        mock_client = MagicMock()
+        mock_client.models.generate_content.return_value = fake_response
+
+        with patch("services.gemini_service.get_gemini_client", return_value=mock_client):
+            res = asyncio.run(generate_grounded_text("Check something"))
+
+        self.assertFalse(res["grounded"])
+        self.assertEqual(res["grounding_chunks"], [])
+
 if __name__ == "__main__":
     unittest.main()

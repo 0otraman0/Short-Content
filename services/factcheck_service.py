@@ -5,10 +5,10 @@ Contains ALL fact-checking logic (moved from factcheck.py as part of 3-layer cle
 
 import json
 import re
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
-from services.gemini_service import generate_text
+from services.gemini_service import generate_grounded_text, generate_text
 
 
 def _is_valid_url(url: str) -> bool:
@@ -68,6 +68,91 @@ SYSTEM_INSTRUCTION_FACTCHECK = (
 )
 
 
+def _collect_grounded_urls(
+    grounding_chunks: List[Dict[str, str]],
+    grounding_supports: Optional[List[Dict[str, Any]]] = None,
+    claim_text: str = "",
+    sentence: str = "",
+    allow_all_chunks_fallback: bool = True,
+) -> List[str]:
+    """Return deduplicated valid URLs from real search grounding_chunks only."""
+    if not grounding_chunks:
+        return []
+
+    chunk_uris = [c.get("uri", "") for c in grounding_chunks if isinstance(c, dict) and c.get("uri")]
+    matched_uris: List[str] = []
+
+    if grounding_supports and (claim_text or sentence):
+        claim_words = {
+            w.lower()
+            for w in re.findall(r"[a-zA-Z0-9]{4,}", f"{claim_text} {sentence}")
+        }
+        if claim_words:
+            for sup in grounding_supports:
+                seg_words = {
+                    w.lower()
+                    for w in re.findall(r"[a-zA-Z0-9]{4,}", str(sup.get("segment_text", "")))
+                }
+                if len(claim_words & seg_words) >= 2:
+                    for idx in sup.get("chunk_indices") or []:
+                        if 0 <= idx < len(grounding_chunks):
+                            uri = grounding_chunks[idx].get("uri", "")
+                            if uri:
+                                matched_uris.append(uri)
+
+    if matched_uris:
+        return _clean_urls(matched_uris)
+    if allow_all_chunks_fallback:
+        return _clean_urls(chunk_uris)
+    return []
+
+
+async def _run_grounded_factcheck(prompt: str, system_instruction: str, array_mode: bool = True) -> Dict[str, Any]:
+    """Run Gemini with Google Search grounding; never crash on lookup failure (network/quota)."""
+    try:
+        res = await generate_grounded_text(prompt, system_instruction=system_instruction)
+        res["lookup_error"] = ""
+        return res
+    except Exception as e:
+        msg = str(e).lower()
+        if any(k in msg for k in ("google_search", "search grounding", "unsupported", "not supported", "tool")):
+            try:
+                raw_text = await generate_text(prompt, system_instruction=system_instruction)
+                return {
+                    "text": raw_text,
+                    "grounding_chunks": [],
+                    "grounding_supports": [],
+                    "web_search_queries": [],
+                    "grounded": False,
+                    "lookup_error": "",
+                }
+            except Exception as inner_e:
+                e = inner_e
+        return {
+            "text": "[]" if array_mode else "{}",
+            "grounding_chunks": [],
+            "grounding_supports": [],
+            "web_search_queries": [],
+            "grounded": False,
+            "lookup_error": str(e),
+        }
+
+
+def _strip_json_fences(raw_res: str, array_mode: bool = True) -> str:
+    pattern = r"\[\s*\{.*\}\s*\]" if array_mode else r"\{.*\}"
+    match = re.search(pattern, raw_res, re.DOTALL)
+    if match:
+        return match.group(0)
+    json_str = raw_res.strip()
+    if json_str.startswith("```json"):
+        json_str = json_str[7:]
+    if json_str.startswith("```"):
+        json_str = json_str[3:]
+    if json_str.endswith("```"):
+        json_str = json_str[:-3]
+    return json_str.strip()
+
+
 async def extract_and_verify_claims(script: str) -> Dict[str, Any]:
     """
     R4.1 - R4.4: Extract checkable atomic claims from script and verify them.
@@ -93,49 +178,74 @@ async def extract_and_verify_claims(script: str) -> Dict[str, Any]:
     )
 
     try:
-        raw_res = await generate_text(prompt, system_instruction=SYSTEM_INSTRUCTION_FACTCHECK)
-        # Parse JSON from response — handle markdown fences or raw string
-        match = re.search(r"\[\s*\{.*\}\s*\]", raw_res, re.DOTALL)
-        if match:
-            json_str = match.group(0)
-        else:
-            json_str = raw_res.strip()
-            if json_str.startswith("```json"):
-                json_str = json_str[7:]
-            if json_str.startswith("```"):
-                json_str = json_str[3:]
-            if json_str.endswith("```"):
-                json_str = json_str[:-3]
+        gen_res = await _run_grounded_factcheck(prompt, system_instruction=SYSTEM_INSTRUCTION_FACTCHECK, array_mode=True)
+        lookup_error = gen_res.get("lookup_error") or ""
+        if lookup_error:
+            return {
+                "success": True,
+                "grounded": False,
+                "grounding_sources": [],
+                "notice": (
+                    f"Không thể tra cứu nguồn thực tế ({lookup_error}). "
+                    "Tất cả nhận định được giữ ở 'CHƯA RÕ' để đảm bảo an toàn."
+                ),
+                "claims": [],
+            }
 
-        parsed = json.loads(json_str.strip())
+        raw_res = gen_res["text"]
+        grounding_chunks = gen_res.get("grounding_chunks") or []
+        grounding_supports = gen_res.get("grounding_supports") or []
+        grounded = bool(gen_res.get("grounded")) and len(_clean_urls([c.get("uri", "") for c in grounding_chunks])) > 0
+
+        parsed = json.loads(_strip_json_fences(raw_res, array_mode=True))
         claims = []
         for i, item in enumerate(parsed):
             cid = item.get("id") or f"claim_{i+1}"
-            # P0-2: exact label match only; any other string is CHƯA RÕ.
-            # The old loose "contains ĐÃ" check promoted long sentences.
             raw_label = str(item.get("label", "")).strip()
-            label = "ĐÃ CHỨNG MINH" if raw_label == "ĐÃ CHỨNG MINH" else "CHƯA RÕ"
+            claim_text = str(item.get("text", "")).strip()
+            sentence = str(item.get("sentence", "")).strip()
+            evidence = str(item.get("evidence", "")).strip()
 
-            urls = item.get("urls") or []
-            if isinstance(urls, str):
-                urls = [urls]
+            real_urls = _collect_grounded_urls(
+                grounding_chunks,
+                grounding_supports=grounding_supports,
+                claim_text=claim_text,
+                sentence=sentence,
+                allow_all_chunks_fallback=(raw_label == "ĐÃ CHỨNG MINH"),
+            ) if grounded else []
+
+            # R4.2 / R4.3: "ĐÃ CHỨNG MINH" is allowed ONLY with >=1 real-search URL.
+            if raw_label == "ĐÃ CHỨNG MINH" and grounded and real_urls:
+                label = "ĐÃ CHỨNG MINH"
+            else:
+                label = "CHƯA RÕ"
+                if raw_label == "ĐÃ CHỨNG MINH" and not real_urls:
+                    suffix = " (Chưa có nguồn tìm kiếm thực tế xác thực.)"
+                    if suffix.strip() not in evidence:
+                        evidence = f"{evidence}{suffix}".strip()
 
             claims.append({
                 "id": cid,
-                "text": str(item.get("text", "")).strip(),
-                "sentence": str(item.get("sentence", "")).strip(),
+                "text": claim_text,
+                "sentence": sentence,
                 "label": label,
-                # P0-2: drop URLs Gemini invented / malformed ones.
-                "urls": _clean_urls(urls),
-                "evidence": str(item.get("evidence", "")).strip(),
+                "urls": real_urls,
+                "evidence": evidence,
                 "quote": str(item.get("quote", "")).strip(),
                 "read_this_part": str(item.get("read_this_part", "")).strip(),
             })
 
+        notice = (
+            "Kết quả kiểm chứng có đối chiếu Google Search thực tế (Gemini Grounding). Vui lòng mở các liên kết nguồn để kiểm tra trực tiếp."
+            if grounded
+            else "Cảnh báo: Không có nguồn tìm kiếm thực tế từ Google Search (grounded=False). Mọi nhận định được đặt về 'CHƯA RÕ' để đảm bảo an toàn."
+        )
+
         return {
             "success": True,
-            "grounded": False,
-            "notice": "Kết quả kiểm chứng được phân tích bởi Gemini dựa trên quy chuẩn nguồn khoa học uy tín. Vui lòng mở các liên kết nguồn để kiểm tra trực tiếp.",
+            "grounded": grounded,
+            "grounding_sources": grounding_chunks if grounded else [],
+            "notice": notice,
             "claims": claims,
         }
 
@@ -223,17 +333,35 @@ async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
     )
 
     try:
-        raw_res = await generate_text(prompt, system_instruction=SYSTEM_INSTRUCTION_HYPOTHESIS)
-        match = re.search(r"\{.*\}", raw_res, re.DOTALL)
-        json_str = match.group(0) if match else raw_res.strip()
-        if json_str.startswith("```json"):
-            json_str = json_str[7:]
-        if json_str.startswith("```"):
-            json_str = json_str[3:]
-        if json_str.endswith("```"):
-            json_str = json_str[:-3]
+        gen_res = await _run_grounded_factcheck(prompt, system_instruction=SYSTEM_INSTRUCTION_HYPOTHESIS, array_mode=False)
+        lookup_error = gen_res.get("lookup_error") or ""
+        if lookup_error:
+            return {
+                "success": True,
+                "mode": "hypothesis",
+                "grounded": False,
+                "grounding_sources": [],
+                "topic": "",
+                "type": "HYPOTHESIS",
+                "scientific_consensus": "UNKNOWN",
+                "safe_wording_for_video": [],
+                "overall_verdict": "USE_WITH_CAUTION",
+                "summary": "",
+                "established_facts": [],
+                "hypotheses": [],
+                "claims": [],
+                "notice": (
+                    f"Không thể tra cứu nguồn thực tế ({lookup_error}). "
+                    "Tất cả nhận định được giữ ở 'CHƯA RÕ' để đảm bảo an toàn."
+                ),
+            }
 
-        parsed = json.loads(json_str.strip())
+        raw_res = gen_res["text"]
+        grounding_chunks = gen_res.get("grounding_chunks") or []
+        grounding_supports = gen_res.get("grounding_supports") or []
+        grounded = bool(gen_res.get("grounded")) and len(_clean_urls([c.get("uri", "") for c in grounding_chunks])) > 0
+
+        parsed = json.loads(_strip_json_fences(raw_res, array_mode=False))
         established_facts = parsed.get("established_facts") or []
         hypotheses = parsed.get("hypotheses") or []
 
@@ -243,13 +371,20 @@ async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
             fact_text = str(ef.get("fact", "")).strip()
             is_confirmed = str(ef.get("status", "")).upper() == "CONFIRMED"
             srcs = ef.get("sources") or []
-            urls = [s.get("url") for s in srcs if isinstance(s, dict) and s.get("url")]
+            real_urls = _collect_grounded_urls(
+                grounding_chunks,
+                grounding_supports=grounding_supports,
+                claim_text=fact_text,
+                sentence=fact_text,
+                allow_all_chunks_fallback=is_confirmed,
+            ) if grounded else []
+            label = "ĐÃ CHỨNG MINH" if (is_confirmed and grounded and real_urls) else "CHƯA RÕ"
             claims.append({
                 "id": f"fact_{i+1}",
                 "text": fact_text,
                 "sentence": fact_text,
-                "label": "ĐÃ CHỨNG MINH" if is_confirmed else "CHƯA RÕ",
-                "urls": _clean_urls(urls),
+                "label": label,
+                "urls": real_urls,
                 "evidence": f"[Sự thật quan sát] {ef.get('status', 'CONFIRMED')}",
                 "quote": srcs[0].get("quote", "") if srcs and isinstance(srcs[0], dict) else "",
                 "read_this_part": srcs[0].get("read_this_part", "") if srcs and isinstance(srcs[0], dict) else "",
@@ -259,7 +394,13 @@ async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
             hyp_name = str(hyp.get("name", "")).strip()
             sup = str(hyp.get("support_level", "COMPETING")).upper()
             srcs = hyp.get("sources") or []
-            urls = [s.get("url") for s in srcs if isinstance(s, dict) and s.get("url")]
+            real_urls = _collect_grounded_urls(
+                grounding_chunks,
+                grounding_supports=grounding_supports,
+                claim_text=hyp_name,
+                sentence=hyp_name,
+                allow_all_chunks_fallback=False,
+            ) if grounded else []
             proposer = hyp.get("proposed_by", "Researchers")
             yr = hyp.get("year", "")
             evidence_for = hyp.get("evidence_for", "")
@@ -268,7 +409,7 @@ async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
                 "text": f"[Giả thuyết: {sup}] {hyp_name} ({proposer} {yr})",
                 "sentence": hyp_name,
                 "label": "CHƯA RÕ",
-                "urls": _clean_urls(urls),
+                "urls": real_urls,
                 "evidence": f"Ủng hộ: {evidence_for}. Bác bỏ: {hyp.get('evidence_against', '')}",
                 "quote": srcs[0].get("quote", "") if srcs and isinstance(srcs[0], dict) else "",
                 "read_this_part": srcs[0].get("read_this_part", "") if srcs and isinstance(srcs[0], dict) else "",
@@ -277,6 +418,8 @@ async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
         return {
             "success": True,
             "mode": "hypothesis",
+            "grounded": grounded,
+            "grounding_sources": grounding_chunks if grounded else [],
             "topic": parsed.get("topic", ""),
             "type": "HYPOTHESIS",
             "scientific_consensus": parsed.get("scientific_consensus", "OPEN_DEBATE"),
@@ -286,7 +429,11 @@ async def extract_and_verify_hypotheses(script: str) -> Dict[str, Any]:
             "established_facts": established_facts,
             "hypotheses": hypotheses,
             "claims": claims,
-            "notice": "Chế độ phân tích Giả thuyết & Bí ẩn: Bóc tách sự thật quan sát được và các giả thuyết cạnh tranh của giới khoa học.",
+            "notice": (
+                "Chế độ phân tích Giả thuyết & Bí ẩn (có đối chiếu Google Search thực tế)."
+                if grounded
+                else "Chế độ phân tích Giả thuyết & Bí ẩn (chưa có nguồn Google Search thực tế; sự thật chưa được gắn nhãn ĐÃ CHỨNG MINH)."
+            ),
         }
     except Exception as e:
         raise RuntimeError(f"Lỗi phân tích giả thuyết: {str(e)}")

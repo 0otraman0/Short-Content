@@ -2435,13 +2435,29 @@ function renderClaimsList(claims) {
     if (!DOM.claimsList) return;
     DOM.claimsList.innerHTML = '';
 
-    if (!claims || claims.length === 0) {
-        DOM.claimsList.innerHTML = '<p class="empty-hint">Bấm "Bóc tách & Kiểm chứng" để phân tích các luận điểm và nguồn tài liệu tham khảo.</p>';
-        if (DOM.factcheckDisclaimer) DOM.factcheckDisclaimer.classList.add('hidden');
-        return;
+    const fcMeta = state.currentProject && state.currentProject.factcheck_result;
+    const noticeText = fcMeta && fcMeta.notice ? String(fcMeta.notice).trim() : '';
+
+    if (DOM.factcheckDisclaimer) {
+        const span = DOM.factcheckDisclaimer.querySelector('span');
+        if (span) {
+            const defaultMsg = 'Nhãn kiểm chứng là gợi ý từ AI. Hãy bấm mở link để đối chiếu trực tiếp. Bạn có thể tự đổi nhãn hoặc thêm link nguồn cho mỗi luận điểm.';
+            span.textContent = noticeText ? `${noticeText} ${defaultMsg}` : defaultMsg;
+        }
+        if ((claims && claims.length > 0) || noticeText) {
+            DOM.factcheckDisclaimer.classList.remove('hidden');
+        } else {
+            DOM.factcheckDisclaimer.classList.add('hidden');
+        }
     }
 
-    if (DOM.factcheckDisclaimer) DOM.factcheckDisclaimer.classList.remove('hidden');
+    if (!claims || claims.length === 0) {
+        const emptyMsg = noticeText
+            ? escapeHtml(noticeText)
+            : 'Bấm "Bóc tách &amp; Kiểm chứng" để phân tích các luận điểm và nguồn tài liệu tham khảo.';
+        DOM.claimsList.innerHTML = `<p class="empty-hint">${emptyMsg}</p>`;
+        return;
+    }
 
     claims.forEach((claim, idx) => {
         const isProven = claim.label === 'ĐÃ CHỨNG MINH';
