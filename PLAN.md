@@ -789,6 +789,55 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: todo
 - **How to test**: `node --check static/app.js` and `python -m pytest tests/test_factcheck_api.py tests/test_ui_layout.py -q`.
 
+### T19.1: ES Module Bootstrap & `static/js/core.js`
+- **Goal**: Switch `static/app.js` to `<script type="module">`, extract shared `state`, `DOM`, and UI/modal/toast/HTML helpers into `static/js/core.js`, and keep `window.*` bridges for `static/topics.js`.
+- **Files**: `static/index.html`, `static/js/core.js`, `static/app.js`, `tests/test_ui_layout.py`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `node --check static/js/core.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
+### T19.2: Extract `static/js/projects.js`
+- **Goal**: Move stats, project CRUD, autosave, and preview restore into `static/js/projects.js`.
+- **Files**: `static/js/projects.js`, `static/app.js`, `tests/test_ui_layout.py`
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/js/projects.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+
+### T19.3: Extract `static/js/pacing_karaoke.js`
+- **Goal**: Move pacing toolbar, cheatsheet, inline karaoke backdrop, and `handleAudioPreview` into `static/js/pacing_karaoke.js`.
+- **Files**: `static/js/pacing_karaoke.js`, `static/app.js`, `tests/test_ui_layout.py`
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/js/pacing_karaoke.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+
+### T19.4: Extract `static/js/voices_audio.js`
+- **Goal**: Move voice selection modal, audio FX modal, and paragraph takes modal into `static/js/voices_audio.js`.
+- **Files**: `static/js/voices_audio.js`, `static/app.js`, `tests/test_ui_layout.py`
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/js/voices_audio.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+
+### T19.5: Extract `static/js/export.js`
+- **Goal**: Move export modal, progress polling, and export history modal into `static/js/export.js`.
+- **Files**: `static/js/export.js`, `static/app.js`, `tests/test_ui_layout.py`
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/js/export.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+
+### T19.6: Extract `static/js/gemini_assistant.js`
+- **Goal**: Move suggest-next, rewrite, outline, auto-pace, and impact evaluation into `static/js/gemini_assistant.js`.
+- **Files**: `static/js/gemini_assistant.js`, `static/app.js`, `tests/test_ui_layout.py`
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/js/gemini_assistant.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+
+### T19.7: Extract `static/js/factcheck.js`
+- **Goal**: Move claims list, hypothesis view, safe rewrite, and `handleCheckFacts` into `static/js/factcheck.js`, leaving `static/app.js` as a thin entrypoint.
+- **Files**: `static/js/factcheck.js`, `static/app.js`, `tests/test_ui_layout.py`
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/js/factcheck.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+
 ---
 
 ## Where I stopped (Session Hand-off State)

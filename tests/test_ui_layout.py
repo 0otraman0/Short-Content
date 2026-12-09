@@ -6,6 +6,15 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 HTML_FILE = STATIC_DIR / "index.html"
 CSS_FILE = STATIC_DIR / "style.css"
 
+
+def _read_app_bundle() -> str:
+    parts = [(STATIC_DIR / "app.js").read_text(encoding="utf-8")]
+    js_dir = STATIC_DIR / "js"
+    if js_dir.is_dir():
+        for mod in sorted(js_dir.glob("*.js")):
+            parts.append(mod.read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
 class TestUILayout(unittest.TestCase):
     def test_top_actions_nowrap_and_compact_height(self):
         """Test that top-actions buttons do not wrap text vertically and have compact height."""
@@ -95,7 +104,7 @@ class TestUILayout(unittest.TestCase):
     def test_audio_menu_overflow_and_visibility(self):
         """Test that .top-actions and .top-nav do not clip the audio menu dropdown with overflow auto/hidden."""
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        js_text = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        js_text = _read_app_bundle()
 
         # .top-actions must have overflow: visible
         top_actions_block = re.search(r'\.top-actions\s*\{([^}]*)\}', css_text)
@@ -121,7 +130,7 @@ class TestUILayout(unittest.TestCase):
         """Test that audition bar features loading indicator, disables buttons during generation, and supports cancellation."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        js_text = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        js_text = _read_app_bundle()
 
         # HTML must have cancel button in audio preview bar
         self.assertIn('id="btn-cancel-preview"', html_text,
@@ -147,7 +156,7 @@ class TestUILayout(unittest.TestCase):
         """Test that editor includes quick pacing toolbar with all 10 tags and extended cheatsheet."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        js_text = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        js_text = _read_app_bundle()
 
         # HTML must contain the quick pacing toolbar
         self.assertIn('id="pacing-quick-toolbar"', html_text,
@@ -172,7 +181,7 @@ class TestUILayout(unittest.TestCase):
     def test_project_rename_functionality(self):
         """Test that project renaming is supported via top bar and sidebar button (R6.1)."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
-        js_text = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        js_text = _read_app_bundle()
 
         # Top bar project title input must have title/tooltip or edit button indicating it's editable
         self.assertIn('id="btn-edit-title"', html_text,
@@ -192,7 +201,7 @@ class TestUILayout(unittest.TestCase):
         """Regression checks for P-UI-0 functional bug fixes across JS/CSS/HTML."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        app_js = _read_app_bundle()
         topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
 
         # 1. <=1024px must not force collapsed sidebar/assistant-panel back to display:flex
@@ -238,7 +247,7 @@ class TestUILayout(unittest.TestCase):
         """Regression checks for P-UI-1 design foundation (tokens, fonts, icons, hard bans)."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        app_js = _read_app_bundle()
         topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
         icons_svg = STATIC_DIR / "icons.svg"
         fonts_dir = STATIC_DIR / "fonts"
@@ -333,7 +342,7 @@ class TestUILayout(unittest.TestCase):
         """Regression checks for P-UI-2 native <dialog> modals, toasts, confirm/prompt, banner, and list states."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        app_js = _read_app_bundle()
         topics_js = (STATIC_DIR / "topics.js").read_text(encoding="utf-8")
 
         # 1. All 11 modals + shared #app-dialog use native <dialog class="app-dialog ...">
@@ -380,7 +389,7 @@ class TestUILayout(unittest.TestCase):
         """Regression checks for P-UI-3 workspace layout, sticky footer, docked audio bar, popover, and mode persistence."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        app_js = _read_app_bundle()
 
         # 1. Sticky editor footer with word-count & est-duration
         self.assertIn('class="editor-footer"', html_text)
@@ -407,7 +416,7 @@ class TestUILayout(unittest.TestCase):
         """Regression checks for P-UI-5 inline mirror karaoke backdrop, pause marker, and full-script preview priority."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
         css_text = CSS_FILE.read_text(encoding="utf-8")
-        app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        app_js = _read_app_bundle()
 
         self.assertIn('class="editor-stage"', html_text)
         self.assertIn('class="script-karaoke-backdrop hidden"', html_text)

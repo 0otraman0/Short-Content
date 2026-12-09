@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T19.1: ES Module Bootstrap & `static/js/core.js`
+- **Links**: Plan item `T19.1` (`PLAN.md`).
+- **Changes**:
+  1. `static/index.html`: Switched `<script src="/static/app.js?v=32">` to `<script type="module" src="/static/app.js?v=33">`.
+  2. `static/js/core.js`, `static/app.js`: Extracted shared `state`, `DOM`, modal/toast/dialog/HTML helpers (`openModal`, `closeModal`, `setupDialogBehaviors`, `showToast`, `confirmDialog`, `promptDialog`, `iconSvg`, `escapeHtml`, `insertTextAtCursor`) into `static/js/core.js` and exposed `window.openAppModal`, `window.closeAppModal`, `window.updateStatsDisplay`, `window.scheduleAutosave` for `static/topics.js`.
+  3. `tests/test_ui_layout.py`: Added `_read_app_bundle()` so layout/regression checks scan `static/app.js` + `static/js/*.js`.
+- **Verification**: `node --check static/js/core.js`, `node --check static/app.js`, and `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ## [2026-12-09] - T17.7: Eliminate Silent `except Exception` Blocks & Configure Logging
 - **Links**: Plan item `T17.7` (`PLAN.md`).
 - **Changes**:
