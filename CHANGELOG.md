@@ -2,6 +2,11 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - Cleanup: Remove Unused OCR Documentation Entries
+- **Changes**:
+  1. `PLAN.md`, `CHANGELOG.md`, `STATE.md`: Removed all unused Video Subtitle OCR Filter entries (Phase 23 / `T23.1–T23.4`) since no OCR code exists in this repository.
+- **Verification**: Case-insensitive repo search for `ocr` returned 0 matches.
+
 ## [2026-12-09] - T17.4: Consolidate Config Readers & Single `load_dotenv`
 - **Links**: Plan item `T17.4` (`PLAN.md`).
 - **Changes**:
@@ -186,29 +191,6 @@ All finished tasks and notable updates are logged here.
   - `test_suspense_tag_applies_pacing`: xác nhận rate/pitch khác baseline.
   - `test_clean_speech_text_strips_suspense_tag`: xác nhận `clean_speech_text` loại bỏ brackets.
 - **Result**: 23/23 tests pass (tăng từ 20 lên 23).
-
-## [2026-11-29] - Phase 23: Video Subtitle OCR Noise & UI Masking Filter
-- **T23.4**: Nghiệm thu và kiểm thử tích hợp (E2E) trên toàn bộ pipeline OCR & API.
-  - **Upgrade**: Chạy kiểm thử tự động toàn diện (32/32 tests API & OCR pass), xác thực khả năng chống nhiễu chữ giao diện game và linh hoạt vị trí crop.
-- **T23.3**: Tùy chọn vị trí vùng quét phụ đề linh hoạt trên Web UI và API jobs.
-  - **Upgrade**:
-    1. In `backend/db/database.py` & `backend/db/models.py`: Thêm cột và migration `ocr_position TEXT DEFAULT 'bottom'` trong bảng `jobs` cùng trường tương ứng trong `JobResponse`.
-    2. In `backend/api/jobs.py`: Nhận tham số `ocr_position` (`bottom`, `center`, `full`) từ cả Form multipart lẫn JSON request.
-    3. In `backend/core/ocr.py`: Thêm hàm `get_crop_filter_and_dims` tính toán thông số crop động theo vị trí phụ đề, tích hợp vào `_stream_and_ocr_frames`, `_extract_frames_ffmpeg` và `extract_hardsub`.
-    4. In `backend/services/pipeline.py`: Đọc `ocr_position` từ job và truyền xuống `extract_hardsub`.
-    5. In `frontend/src/components/InputSection.jsx`: Bổ sung dropdown "Vị trí phụ đề" khi chọn chế độ OCR (Đáy màn hình / Ở giữa / Toàn bộ màn hình), gửi kèm vào payload tạo job. Đã build lại production bundle thành công với Vite.
-    6. In `tests/test_ocr_noise_filter.py`: Thêm test `test_get_crop_filter_and_dims`, đạt 21/21 tests pass.
-- **T23.2**: Bộ lọc Phụ đề Căn giữa (Center-Alignment & Safe Zone Filter) và loại bỏ nhãn menu góc.
-  - **Upgrade**:
-    1. In `backend/core/config.py`: Khai báo `OCR_SIDEBAR_MARGIN_LEFT` (0.25), `OCR_SIDEBAR_MARGIN_RIGHT` (0.80), và `OCR_CORNER_MAX_WIDTH_RATIO` (0.22).
-    2. In `backend/core/ocr.py`: Bổ sung `is_corner_or_sidebar_widget` phát hiện các menu góc trái (`综合`, `世界`, `队伍`) và nhãn góc phải. Nâng cấp `filter_frame_text_items` với cờ `has_main_sub`: khi có dòng phụ đề căn giữa màn hình, tự động loại bỏ mọi khối chữ rác ở hai bên mép.
-    3. In `tests/test_ocr_noise_filter.py`: Thêm 3 unit tests (`test_is_corner_or_sidebar_widget`, `test_filter_frame_text_items_removes_sidebar_menu_and_keeps_centered_subtitle`, `test_filter_frame_text_items_removes_isolated_corner_widget_when_idle`). Toàn bộ 20/20 tests OCR đều vượt qua thành công.
-- **T23.1**: Xây dựng bộ lọc Bounding Box tĩnh và khử nhiễu UI Placeholder/Nút tương tác cho OCR.
-  - **Upgrade**:
-    1. In `backend/core/config.py`: Khai báo `OCR_UI_BLACKLIST_KEYWORDS` (danh sách từ khóa placeholder phổ biến: `点击输入消息`, `发送`, `输入弹幕`, `点击评论`...) và ngưỡng lề biên an toàn `OCR_HORIZONTAL_MARGIN`.
-    2. In `backend/core/ocr.py`: Thêm `is_ui_placeholder_or_widget`, `clean_ui_prefixes`, và `filter_frame_text_items`. Tích hợp lọc trực tiếp tại các hàm xử lý OCR (`_stitch_and_ocr`, `_ocr_frames_without_stitch`, `_stream_and_ocr_frames`) trước khi ghép chuỗi, loại bỏ triệt để việc đọc dính chữ giao diện game/video vào phụ đề thoại.
-    3. In `backend/core/ocr.py`: Nâng cấp `_filter_watermarks` gọt bỏ tiền tố UI và loại bỏ các segment thuần placeholder.
-    4. In `tests/test_ocr_noise_filter.py`: Bổ sung 4 unit tests kiểm thử độc lập cho trường hợp thanh chat và nút gửi; toàn bộ 17/17 bài test OCR vượt qua thành công.
 
 ## [2026-11-29] - Phase 22: Exact Audio-Aligned Karaoke Timings via Faster-Whisper (R1.6 Bugfix)
 - **T22.1**: Đồng bộ chuẩn xác 100% Karaoke từ mốc thời gian âm thanh thực tế của Whisper và làm sạch dấu ngoặc đơn lẻ.

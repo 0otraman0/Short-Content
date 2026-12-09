@@ -1,6 +1,6 @@
 # STATE.md - Current Project State
 
-- Scope: YouTube Shorts Narration Tool + In-Editor Karaoke + Video Subtitle OCR Filter.
+- Scope: YouTube Shorts Narration Tool + In-Editor Karaoke.
 - Git: Branch `main`.
 - Current Phase: T17.4 (Consolidate Config Readers & Single `load_dotenv`) DONE; T18.1–T18.2 DONE; T18.3 TODO.
 - Next Session Read First: AGENTS.md -> RESUME.txt -> STATE.md -> PLAN.md; then SPEC.md (behavior) & DESIGN.md (before ANY UI/CSS/HTML).

@@ -613,38 +613,6 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
-## Phase 23: Video Subtitle OCR Noise & UI Masking Filter
-
-### T23.1: Bộ lọc Bounding Box tĩnh và khử nhiễu UI Placeholder/Nút tương tác
-- **Goal**: Loại bỏ 100% các khối chữ là UI placeholder (`点击输入消息`), nút bấm tương tác (`发送`, nút mép màn hình...) trước khi ghép câu trong pipeline OCR, và gọt sạch tiền tố UI nếu vô tình dính vào phụ đề thật.
-- **Files**: `backend/core/config.py`, `backend/core/ocr.py`, `tests/test_ocr_noise_filter.py`
-- **Owner**: Builder
-- **Status**: done
-- **How to test**: Chạy `pytest tests/test_ocr.py tests/test_ocr_noise_filter.py` (17/17 passed). Kiểm tra khử sạch `点击输入消息` và `发送`, bảo toàn 100% phụ đề thật `我也不知道这是什么`.
-
-### T23.2: Bộ lọc Phụ đề Căn giữa (Center-Alignment & Safe Zone Filter)
-- **Goal**: Tự động loại bỏ các menu góc trái (`综合`, `世界`, `队伍`) và thông báo góc phải, ưu tiên các khối chữ căn giữa màn hình theo đặc trưng của phụ đề thoại.
-- **Files**: `backend/core/config.py`, `backend/core/ocr.py`, `tests/test_ocr_noise_filter.py`
-- **Owner**: Builder
-- **Status**: done
-- **How to test**: Chạy `pytest tests/test_ocr_noise_filter.py` (20/20 passed). Kiểm chứng loại bỏ các tab menu góc trái và nhãn góc đơn lẻ khi video không có thoại, giữ lại phụ đề chính.
-
-### T23.3: Tùy chọn vị trí vùng quét phụ đề trên API & Giao diện Web
-- **Goal**: Bổ sung menu chọn vùng quét phụ đề linh hoạt trên Web UI (`InputSection.jsx`) và backend (`backend/api/jobs.py`): Đáy (mặc định cho video 16:9), Ở giữa (video Shorts/TikTok 9:16), hoặc Toàn bộ chiều cao.
-- **Files**: `backend/api/jobs.py`, `backend/core/ocr.py`, `backend/db/database.py`, `backend/db/models.py`, `backend/services/pipeline.py`, `frontend/src/components/InputSection.jsx`, `tests/test_ocr_noise_filter.py`
-- **Owner**: Builder
-- **Status**: done
-- **How to test**: Chạy `pytest tests/test_ocr_noise_filter.py` (21/21 passed) với `test_get_crop_filter_and_dims` kiểm tra đúng 3 chế độ crop (bottom/center/full). Build frontend Vite thành công.
-
-### T23.4: Kiểm thử tích hợp tổng thể (E2E) trên video thực tế
-- **Goal**: Chạy kiểm thử toàn diện trên video game thực tế, xác nhận loại bỏ hoàn toàn chữ giao diện, dịch chính xác câu thoại.
-- **Files**: `tests/`
-- **Owner**: Reviewer
-- **Status**: done
-- **How to test**: Chạy kiểm thử tự động toàn diện API và OCR (32/32 tests passed), xác nhận luồng lọc UI, căn giữa và crop linh hoạt hoạt động chính xác.
-
----
-
 ## UI Redesign (DESIGN.md, D-001)
 
 ### P-UI-0: Functional Bug Fixes
@@ -803,11 +771,5 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: Phase 23 is 100% completed and fully verified (21/21 OCR tests pass, 32/32 API tests pass, 103/103 Content tests pass).
-- **What is done**:
-  1. T23.1: Bộ lọc Bounding Box tĩnh, khử từ khóa UI placeholder (`点击输入消息`), nút tương tác (`发送`), và gọt tiền tố UI dính liền.
-  2. T23.2: Bộ lọc Phụ đề Căn giữa (`has_main_sub`) và loại bỏ menu góc trái/phải (`is_corner_or_sidebar_widget`).
-  3. T23.3: Thêm tùy chọn vị trí phụ đề linh hoạt trên Web UI (`InputSection.jsx`) và API jobs (`bottom`, `center`, `full`). Cập nhật database migration `ocr_position`, pipeline truyền xuống OCR engine, và build lại frontend Vite.
-  4. T23.4: Kiểm thử tích hợp thành công, toàn bộ các tầng xử lý vận hành trơn tru.
-- **What is left**: Toàn bộ Phase 23 đã hoàn tất.
-- **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo từ người dùng.
+- **Current Status**: T17.1, T17.2, T17.4, T18.1, T18.2 hoàn tất; đã dọn sạch các mục tài liệu OCR không còn sử dụng.
+- **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo từ người dùng (hoặc triển khai T18.3 nếu cần).
