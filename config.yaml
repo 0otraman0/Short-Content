@@ -6,6 +6,7 @@ tts:
     voice: am_adam
     model_path: assets/kokoro/kokoro-v0_19.onnx
     voices_path: assets/kokoro/voices-v1.0.bin
+  # Optional: install via `pip install -r requirements-chatterbox.txt`
   chatterbox:
     exaggeration: 0.7
     cfg_weight: 0.3

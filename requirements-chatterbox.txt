@@ -1,0 +1,5 @@
+# Optional Chatterbox TTS dependencies (not required for core Edge-TTS / Kokoro).
+# Note: chatterbox-tts pulls pkuseg which may fail to build on Windows without C++ build tools.
+# Install manually only if you want local Chatterbox TTS:
+#   pip install -r requirements-chatterbox.txt
+chatterbox-tts==0.1.7

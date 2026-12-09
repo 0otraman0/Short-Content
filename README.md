@@ -77,7 +77,7 @@ start.bat
 
 The launcher will automatically:
 1. Initialize a Python virtual environment (`venv`) if not already present.
-2. Install all required dependencies from `requirements.txt`.
+2. Install all required core dependencies from `requirements.txt` (if you want optional local Chatterbox TTS, install `pip install -r requirements-chatterbox.txt` separately).
 3. Validate that FFmpeg is accessible.
 4. Auto-generate the `.env` configuration file if missing.
 5. Launch the FastAPI server and open your default browser at:

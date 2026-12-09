@@ -751,6 +751,13 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: `python -m pytest tests/test_gemini.py tests/test_gemini_api.py tests/test_factcheck.py -q` (26/26 passed).
 
+### T17.6: Optional Chatterbox Requirements & Pinned Core Dependencies
+- **Goal**: Move optional `chatterbox-tts` into `requirements-chatterbox.txt`, pin verified core package versions from `venv` in `requirements.txt`, update `README.md` and `config.yaml` comment, and verify app/tests pass without `chatterbox-tts`.
+- **Files**: `requirements.txt`, `requirements-chatterbox.txt`, `README.md`, `config.yaml`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_chatterbox_provider.py -q` (8/8 passed) + app import without `chatterbox`.
+
 ### T18.1: Grounded Generation Helper (`services/gemini_service.py`)
 - **Goal**: Add `generate_grounded_text()` using `types.Tool(google_search=types.GoogleSearch())` and extract `grounding_chunks`, `grounding_supports`, and `web_search_queries` from `grounding_metadata`, reusing `is_retryable` and `format_gemini_error`.
 - **Files**: `services/gemini_service.py`, `tests/test_gemini.py`

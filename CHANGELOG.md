@@ -2,6 +2,13 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T17.6: Optional Chatterbox Requirements & Pinned Core Dependencies
+- **Links**: Plan item `T17.6` (`PLAN.md`), `DECISIONS.md` (`D14`).
+- **Changes**:
+  1. `requirements-chatterbox.txt`, `requirements.txt`: Moved `chatterbox-tts==0.1.7` into optional `requirements-chatterbox.txt` with install instructions; pinned core packages in `requirements.txt` to versions verified in `venv` (`fastapi==0.165.0`, `uvicorn==0.54.0`, `pyyaml==6.0.4`, `python-dotenv==1.2.4`, `edge-tts==7.3.1`, `faster-whisper==1.2.1`, `google-genai==3.6.1`, `kokoro-onnx==0.6.1`, `numpy==2.5.5`, keeping `ruamel.yaml>=0.18.0`).
+  2. `README.md`, `config.yaml`: Documented optional `requirements-chatterbox.txt` in install section and added a comment above `chatterbox:` in `config.yaml`. Checked `start.bat` (no change needed).
+- **Verification**: `python -m pytest tests/test_chatterbox_provider.py -q` (8/8 passed) and verified `main.app` imports cleanly with `chatterbox` missing.
+
 ## [2026-12-09] - T17.5: Trim Duplicate Prompt Rules & Deterministic Temperature
 - **Links**: Plan item `T17.5` (`PLAN.md`).
 - **Changes**:
