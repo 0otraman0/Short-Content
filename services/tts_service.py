@@ -177,8 +177,3 @@ async def synthesize_narration(
         enhancements=enhancements,
     )
     return out_path, duration
-
-
-# Convenience re-export used by export_service
-def get_audio_enhancements_svc(config_path: Optional[Path] = None) -> Dict[str, bool]:
-    return get_audio_enhancements(config_path)
