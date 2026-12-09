@@ -755,6 +755,13 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: Run `python -m pytest` and verify all tests pass.
 
+### T17.1: Atomic Comment-Preserving Config (`infrastructure/config.py`)
+- **Goal**: Replace `yaml.dump` writes in `routers/tts_router.py` and `infrastructure/tts_providers.py` with `ruamel.yaml` round-trip atomic updates via `infrastructure/config.py` (`get_config`, `update_config`) to preserve comments and key order.
+- **Files**: `infrastructure/config.py`, `routers/tts_router.py`, `infrastructure/tts_providers.py`, `requirements.txt`, `tests/test_config_write.py`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_config_write.py tests/test_tts.py -q` (21/21 passed).
+
 ---
 
 ## Where I stopped (Session Hand-off State)

@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T17.1: Atomic Comment-Preserving Config (`config.yaml`)
+- **Links**: Plan item `T17.1` (`PLAN.md`).
+- **Changes**:
+  1. `infrastructure/config.py`, `requirements.txt`: Added `ruamel.yaml>=0.18.0`, mtime-cached `get_config()`, and atomic `update_config(path_of_keys, value)` using temp-file + `os.replace` while preserving comments and key order.
+  2. `routers/tts_router.py`, `infrastructure/tts_providers.py`: Replaced `yaml.dump` writes in `api_save_audio_enhancements` and `lock_voice` with `update_config`.
+  3. `tests/test_config_write.py`: Added 5 tests covering comment/key-order preservation, single-key diff, invalid value/crash safety, and mtime cache invalidation.
+- **Verification**: `python -m pytest tests/test_config_write.py tests/test_tts.py -q` (21/21 passed).
+
 ## [2026-12-08] - Phase 25: Content Impact Score (T25.1–T25.3)
 - **Links**: Plan items `T25.1`, `T25.2`, `T25.3` (`PLAN.md`), Spec `SPEC.md` (`R3.6`), `DESIGN.md`.
 - **Changes**:

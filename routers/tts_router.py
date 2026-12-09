@@ -7,11 +7,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import yaml
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from infrastructure.config import update_config
 from infrastructure.whisper_adapter import get_word_timings
 from infrastructure.ffmpeg_processor import ensure_ffmpeg, check_ffmpeg, get_config_path, get_audio_enhancements
 from infrastructure.tts_providers import (
@@ -78,11 +78,7 @@ async def api_save_audio_enhancements(payload: AudioEnhancementsUpdate):
     """Save audio enhancement toggles to config.yaml (R2.12)."""
     cfg_file = get_config_path()
     try:
-        cfg = {}
-        if cfg_file.exists():
-            cfg = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-        cfg["audio_enhancements"] = payload.enhancements
-        cfg_file.write_text(yaml.dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        update_config(["audio_enhancements"], payload.enhancements, config_path=cfg_file)
         return {"success": True, "enhancements": payload.enhancements}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi lưu cấu hình âm thanh: {str(e)}")

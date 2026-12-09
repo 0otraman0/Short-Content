@@ -14,6 +14,8 @@ from abc import ABC, abstractmethod
 from typing import Dict, List, Optional
 import yaml
 
+from infrastructure.config import update_config
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -54,22 +56,15 @@ def lock_voice(
     """Lock a chosen English male voice into config.yaml permanently, updating provider if specified or inferred."""
     cfg_file = config_path or get_config_path()
     try:
-        cfg = {}
-        if cfg_file.exists():
-            cfg = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-        if "tts" not in cfg:
-            cfg["tts"] = {}
-        cfg["tts"]["voice"] = voice_id
-
         target_provider = provider
         if not target_provider:
             if str(voice_id).startswith("am_") or str(voice_id).startswith("bm_"):
                 target_provider = "kokoro"
             else:
                 target_provider = "edge-tts"
-        cfg["tts"]["provider"] = target_provider
 
-        cfg_file.write_text(yaml.dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        update_config(["tts", "voice"], voice_id, config_path=cfg_file)
+        update_config(["tts", "provider"], target_provider, config_path=cfg_file)
         return True
     except Exception as e:
         print(f"Error locking voice in config: {e}")
