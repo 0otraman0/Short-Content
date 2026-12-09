@@ -16,13 +16,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 try:
     from google import genai
     from google.genai import types
-    from google.genai.errors import APIError, ClientError, ServerError
 except ImportError:
     genai = None
     types = None
-    APIError = Exception
-    ClientError = Exception
-    ServerError = Exception
 
 # R3.4: Mandatory writing rules for YouTube Shorts script narration
 SYSTEM_INSTRUCTION_WRITING = (
