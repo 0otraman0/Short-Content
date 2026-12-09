@@ -835,8 +835,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Goal**: Move claims list, hypothesis view, safe rewrite, and `handleCheckFacts` into `static/js/factcheck.js`, leaving `static/app.js` as a thin entrypoint.
 - **Files**: `static/js/factcheck.js`, `static/app.js`, `tests/test_ui_layout.py`
 - **Owner**: Builder
-- **Status**: todo
-- **How to test**: `node --check static/js/factcheck.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+- **Status**: done
+- **How to test**: `node --check static/js/factcheck.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
 
 ---
 

@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T19.7: Extract `static/js/factcheck.js` (Complete `app.js` Split)
+- **Links**: Plan item `T19.7` (`PLAN.md`).
+- **Changes**:
+  1. `static/js/factcheck.js`, `static/app.js`: Extracted fact-checking UI (`renderClaimsList`, `renderHypothesisView`, `handleCheckFacts`, `handleApplySafeRewrite`) into `static/js/factcheck.js`, leaving `static/app.js` as a clean entrypoint (~590 lines for system status, tabs, workflow UI, and event bindings).
+- **Verification**: `node --check static/js/factcheck.js`, `node --check static/app.js`, and `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ## [2026-12-09] - T19.6: Extract `static/js/gemini_assistant.js`
 - **Links**: Plan item `T19.6` (`PLAN.md`).
 - **Changes**:
