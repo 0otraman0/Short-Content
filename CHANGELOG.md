@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T19.5: Extract `static/js/export.js`
+- **Links**: Plan item `T19.5` (`PLAN.md`).
+- **Changes**:
+  1. `static/js/export.js`, `static/app.js`: Extracted export precheck/audition, progress polling, and export history modal (`handleStartExport`, `handleModalAudition`, `executeActualExport`, `cleanupExportModalState`, `closeExportModal`, `openExportHistoryModal`, `closeExportHistoryModal`) into `static/js/export.js`.
+- **Verification**: `node --check static/js/export.js`, `node --check static/app.js`, and `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ## [2026-12-09] - T19.4: Extract `static/js/voices_audio.js`
 - **Links**: Plan item `T19.4` (`PLAN.md`).
 - **Changes**:

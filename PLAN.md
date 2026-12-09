@@ -821,8 +821,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Goal**: Move export modal, progress polling, and export history modal into `static/js/export.js`.
 - **Files**: `static/js/export.js`, `static/app.js`, `tests/test_ui_layout.py`
 - **Owner**: Builder
-- **Status**: todo
-- **How to test**: `node --check static/js/export.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+- **Status**: done
+- **How to test**: `node --check static/js/export.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
 
 ### T19.6: Extract `static/js/gemini_assistant.js`
 - **Goal**: Move suggest-next, rewrite, outline, auto-pace, and impact evaluation into `static/js/gemini_assistant.js`.
