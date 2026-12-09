@@ -156,12 +156,6 @@ def get_word_timings(audio_file: Path) -> List[WordTiming]:
                     words.append(WordTiming(word=cleaned, start=w.start, end=w.end))
     return words
 
-def group_into_chunks(words: List[WordTiming], words_per_line: int = 7) -> List[CaptionChunk]:
-    return chunk_words_for_srt(words, min_words=min(5, words_per_line), max_words=max(8, words_per_line))
-
-def chunks_to_srt(chunks: List[CaptionChunk]) -> str:
-    return build_srt_content(chunks)
-
 def transcribe_to_srt(
     audio_path: Path,
     output_srt_path: Path,
