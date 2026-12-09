@@ -9,7 +9,8 @@ import shutil
 import subprocess
 import tempfile
 from typing import Dict, List, Optional
-import yaml
+
+from infrastructure.config import get_config as _read_config, get_config_path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -37,18 +38,8 @@ def check_ffmpeg() -> bool:
 ensure_ffmpeg()
 
 
-def get_config_path() -> Path:
-    return BASE_DIR / "config.yaml"
-
-
 def get_config() -> dict:
-    cfg_file = get_config_path()
-    if cfg_file.exists():
-        try:
-            return yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-        except Exception:
-            pass
-    return {}
+    return _read_config(config_path=get_config_path())
 
 
 DEFAULT_AUDIO_ENHANCEMENTS = {

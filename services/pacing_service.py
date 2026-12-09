@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 from typing import Dict, List, Optional, Union
-import yaml
+
+from infrastructure.config import get_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -59,14 +60,10 @@ def load_presets(config_path: Optional[Path] = None) -> Dict[str, dict]:
     """
     if config_path is None:
         config_path = BASE_DIR / "config.yaml"
-    if config_path and config_path.exists():
-        try:
-            cfg = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
-            custom_presets = cfg.get("pacing_presets")
-            if custom_presets and isinstance(custom_presets, dict):
-                return custom_presets
-        except Exception:
-            pass
+    cfg = get_config(config_path=config_path)
+    custom_presets = cfg.get("pacing_presets")
+    if custom_presets and isinstance(custom_presets, dict):
+        return custom_presets
     return DEFAULT_PRESETS
 
 def format_rate(rate_val: float) -> str:

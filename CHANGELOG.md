@@ -2,6 +2,13 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T17.4: Consolidate Config Readers & Single `load_dotenv`
+- **Links**: Plan item `T17.4` (`PLAN.md`).
+- **Changes**:
+  1. `main.py`, `services/gemini_service.py`, `services/pacing_service.py`, `routers/tts_router.py`, `infrastructure/ffmpeg_processor.py`, `infrastructure/tts_providers.py`: Replaced all scattered `yaml.safe_load(config.yaml)` readers with `get_config()` / `get_config_path()` from `infrastructure/config.py`, preserving all function signatures, defaults, and mtime-based hot reload.
+  2. `main.py`, `services/gemini_service.py`: Removed top-level `load_dotenv` from `services/gemini_service.py` so `load_dotenv` runs once at startup in `main.py`, with a lazy fallback inside `get_gemini_client()` when `GEMINI_API_KEY` is unset.
+- **Verification**: `python -m pytest -q` (134 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live-API `429` in `test_factcheck_api.py`).
+
 ## [2026-12-09] - T18.2: Grounded Fact-Checking & Strict Proven Gate
 - **Links**: Plan item `T18.2` (`PLAN.md`), Spec `SPEC.md` (`R4.2–R4.4`).
 - **Changes**:

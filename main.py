@@ -11,12 +11,12 @@ import os
 import subprocess
 from pathlib import Path
 
-import yaml
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from infrastructure.config import get_config
 from infrastructure.ffmpeg_processor import ensure_ffmpeg, check_ffmpeg
 from routers import (
     projects_router,
@@ -77,13 +77,7 @@ def _detect_gpu() -> dict:
 
 
 def _load_config() -> dict:
-    cfg_file = BASE_DIR / "config.yaml"
-    if cfg_file.exists():
-        try:
-            return yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-        except Exception:
-            pass
-    return {}
+    return get_config()
 
 
 # ---------------------------------------------------------------------------

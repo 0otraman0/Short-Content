@@ -11,9 +11,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from infrastructure.config import update_config
+from infrastructure.config import get_config_path, update_config
 from infrastructure.whisper_adapter import get_word_timings
-from infrastructure.ffmpeg_processor import ensure_ffmpeg, check_ffmpeg, get_config_path, get_audio_enhancements
+from infrastructure.ffmpeg_processor import ensure_ffmpeg, check_ffmpeg, get_audio_enhancements
 from infrastructure.tts_providers import (
     EdgeTTSProvider,
     KokoroTTSProvider,

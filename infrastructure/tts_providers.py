@@ -12,9 +12,8 @@ import subprocess
 import tempfile
 from abc import ABC, abstractmethod
 from typing import Dict, List, Optional
-import yaml
 
-from infrastructure.config import update_config
+from infrastructure.config import get_config as _read_config, update_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -25,23 +24,12 @@ def get_config_path() -> Path:
 
 def get_config() -> dict:
     """Read configuration dictionary from config.yaml."""
-    cfg_file = get_config_path()
-    if cfg_file.exists():
-        try:
-            return yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-        except Exception:
-            pass
-    return {}
+    return _read_config(config_path=get_config_path())
 
 
 def get_locked_voice(config_path: Optional[Path] = None) -> str:
     """Retrieve the locked English male voice from config.yaml, or a sensible default."""
-    cfg = get_config() if config_path is None else {}
-    if config_path and config_path.exists():
-        try:
-            cfg = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
-        except Exception:
-            pass
+    cfg = get_config() if config_path is None else _read_config(config_path=config_path)
     voice = cfg.get("tts", {}).get("voice")
     if voice and isinstance(voice, str) and voice.strip():
         return voice.strip()

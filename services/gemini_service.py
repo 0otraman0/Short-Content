@@ -8,11 +8,10 @@ import os
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-import yaml
-from dotenv import load_dotenv
+
+from infrastructure.config import get_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
 
 try:
     from google import genai
@@ -48,13 +47,7 @@ FALLBACK_MODELS = [
 
 
 def load_config() -> dict:
-    cfg_file = BASE_DIR / "config.yaml"
-    if cfg_file.exists():
-        try:
-            return yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
-        except Exception:
-            return {}
-    return {}
+    return get_config()
 
 
 def get_configured_model() -> str:
@@ -145,6 +138,10 @@ def get_gemini_client() -> Any:
         raise RuntimeError("Thư viện 'google-genai' chưa được cài đặt. Vui lòng chạy lệnh: pip install google-genai.")
 
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        from dotenv import load_dotenv
+        load_dotenv(BASE_DIR / ".env")
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key or api_key.startswith("your_"):
         raise ValueError(
             "Chưa cấu hình GEMINI_API_KEY trong file .env. "

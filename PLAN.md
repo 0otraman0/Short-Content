@@ -769,6 +769,13 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: `python -m pytest tests/test_gemini.py tests/test_gemini_api.py -q` (16/16 passed).
 
+### T17.4: Consolidate Config Readers & Single `load_dotenv` (`infrastructure/config.py`)
+- **Goal**: Replace all scattered `yaml.safe_load(config.yaml)` readers (`main.py`, `services/gemini_service.py`, `services/pacing_service.py`, `infrastructure/ffmpeg_processor.py`, `infrastructure/tts_providers.py`, `routers/tts_router.py`) with `get_config()` / `get_config_path()` from `infrastructure/config.py`. Call `load_dotenv` at startup in `main.py` only (with lazy fallback in `get_gemini_client()` for standalone tests).
+- **Files**: `main.py`, `services/gemini_service.py`, `services/pacing_service.py`, `routers/tts_router.py`, `infrastructure/ffmpeg_processor.py`, `infrastructure/tts_providers.py`, `infrastructure/config.py`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: Full suite `python -m pytest -q` (134 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live-API `429` in `test_factcheck_api.py`).
+
 ### T18.1: Grounded Generation Helper (`services/gemini_service.py`)
 - **Goal**: Add `generate_grounded_text()` using `types.Tool(google_search=types.GoogleSearch())` and extract `grounding_chunks`, `grounding_supports`, and `web_search_queries` from `grounding_metadata`, reusing `is_retryable` and `format_gemini_error`.
 - **Files**: `services/gemini_service.py`, `tests/test_gemini.py`
