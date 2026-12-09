@@ -2,6 +2,13 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T17.2: Fast-Fail Non-Retryable Gemini Errors
+- **Links**: Plan item `T17.2` (`PLAN.md`).
+- **Changes**:
+  1. `services/gemini_service.py`: Added `is_retryable(err)` and updated `generate_text()` to raise `RuntimeError(format_gemini_error(e))` immediately without sleeping or trying fallback models on non-retryable errors (`400`, `401`, `403`, `PERMISSION_DENIED`, invalid API key), while keeping retry and fallback-model behavior for `429`/`503`/timeout/network errors.
+  2. `tests/test_gemini.py`: Added 4 unit tests with mocked Gemini client covering `is_retryable`, 403 single-call fast-fail, 429 retry + fallback model, and empty response error.
+- **Verification**: `python -m pytest tests/test_gemini.py tests/test_gemini_api.py -q` (16/16 passed).
+
 ## [2026-12-09] - T17.1: Atomic Comment-Preserving Config (`config.yaml`)
 - **Links**: Plan item `T17.1` (`PLAN.md`).
 - **Changes**:

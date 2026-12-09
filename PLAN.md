@@ -762,6 +762,13 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: `python -m pytest tests/test_config_write.py tests/test_tts.py -q` (21/21 passed).
 
+### T17.2: Fast-Fail Non-Retryable Gemini Errors (`services/gemini_service.py`)
+- **Goal**: Add `is_retryable(err)` and stop retrying/falling back on non-retryable errors (`400`, `401`, `403`, `PERMISSION_DENIED`, invalid API key) in `generate_text()`, raising `format_gemini_error(e)` immediately while preserving retry + fallback for `429`/`503`/timeout/network errors.
+- **Files**: `services/gemini_service.py`, `tests/test_gemini.py`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_gemini.py tests/test_gemini_api.py -q` (16/16 passed).
+
 ---
 
 ## Where I stopped (Session Hand-off State)

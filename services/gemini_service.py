@@ -63,6 +63,54 @@ def get_configured_model() -> str:
     return cfg.get("gemini", {}).get("model", "gemini-flash-lite-latest")
 
 
+def is_retryable(err: Exception) -> bool:
+    """Return True only for transient rate-limit, overload, timeout, or network errors."""
+    code = getattr(err, "code", None) or getattr(err, "status_code", None)
+    if code in (400, 401, 403):
+        return False
+
+    err_lower = str(err).lower()
+    non_retryable_tokens = (
+        "400",
+        "401",
+        "403",
+        "permission_denied",
+        "permission denied",
+        "invalid api key",
+        "api_key_invalid",
+        "api key not valid",
+        "api_key",
+        "unauthenticated",
+        "bad request",
+        "invalid_argument",
+    )
+    if any(tok in err_lower for tok in non_retryable_tokens):
+        return False
+
+    if code in (429, 503):
+        return True
+    if isinstance(err, (TimeoutError, ConnectionError, asyncio.TimeoutError)):
+        return True
+
+    retryable_tokens = (
+        "429",
+        "resource_exhausted",
+        "quota",
+        "rate limit",
+        "503",
+        "unavailable",
+        "high demand",
+        "getaddrinfo failed",
+        "connection",
+        "timeout",
+        "timed out",
+        "handshake",
+        "offline",
+        "network",
+    )
+    return any(tok in err_lower for tok in retryable_tokens)
+
+
 def format_gemini_error(err: Exception) -> str:
     """Translate raw Gemini / network errors into clear, friendly, actionable Vietnamese (R5.7)."""
     err_str = str(err)
@@ -146,6 +194,8 @@ async def generate_text(
             except Exception as e:
                 err_str = str(e)
                 last_error = e
+                if not is_retryable(e):
+                    raise RuntimeError(format_gemini_error(e)) from e
                 if attempt < max_retries - 1:
                     wait_time = (attempt + 1) * 2.5
                     print(f"[Gemini Retry] Model {m} (lần {attempt + 1}/{max_retries}): {err_str[:60]}... Đợi {wait_time}s")

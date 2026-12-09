@@ -90,5 +90,73 @@ class TestGeminiClient(unittest.TestCase):
         self.assertIn("ice-quakes", result)
         self.assertIn("continent itself breaking apart", result)
 
+    def test_is_retryable_classification(self):
+        from services.gemini_service import is_retryable
+
+        self.assertTrue(is_retryable(Exception("429 RESOURCE_EXHAUSTED")))
+        self.assertTrue(is_retryable(Exception("503 Service Unavailable")))
+        self.assertTrue(is_retryable(TimeoutError("request timed out")))
+        self.assertTrue(is_retryable(ConnectionError("connection reset")))
+
+        self.assertFalse(is_retryable(Exception("400 Bad Request")))
+        self.assertFalse(is_retryable(Exception("401 Unauthorized")))
+        self.assertFalse(is_retryable(Exception("403 PERMISSION_DENIED")))
+        self.assertFalse(is_retryable(Exception("API_KEY_INVALID: invalid api key")))
+
+    def test_generate_text_403_stops_immediately_single_call(self):
+        from unittest.mock import MagicMock, patch
+
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = Exception("403 PERMISSION_DENIED: invalid API key")
+
+        with patch("services.gemini_service.get_gemini_client", return_value=mock_client), \
+             patch("services.gemini_service.asyncio.sleep") as mock_sleep:
+            with self.assertRaises(RuntimeError) as ctx:
+                asyncio.run(generate_text("hello", max_retries=3))
+
+        self.assertEqual(mock_client.models.generate_content.call_count, 1)
+        mock_sleep.assert_not_called()
+        self.assertIn("GEMINI_API_KEY", str(ctx.exception))
+
+    def test_generate_text_429_retries_then_uses_fallback_model(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+
+        seen_models = []
+
+        def fake_generate_content(model, contents, config):
+            seen_models.append(model)
+            if model == "gemini-flash-lite-latest":
+                raise Exception("429 RESOURCE_EXHAUSTED")
+            return SimpleNamespace(text="Fallback model succeeded!")
+
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = fake_generate_content
+
+        async def fast_sleep(_seconds):
+            return None
+
+        with patch("services.gemini_service.get_gemini_client", return_value=mock_client), \
+             patch("services.gemini_service.get_configured_model", return_value="gemini-flash-lite-latest"), \
+             patch("services.gemini_service.asyncio.sleep", side_effect=fast_sleep):
+            result = asyncio.run(generate_text("hello", max_retries=2))
+
+        self.assertEqual(result, "Fallback model succeeded!")
+        self.assertEqual(seen_models, ["gemini-flash-lite-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"])
+
+    def test_generate_text_empty_response_still_raises(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+
+        mock_client = MagicMock()
+        mock_client.models.generate_content.return_value = SimpleNamespace(text="")
+
+        with patch("services.gemini_service.get_gemini_client", return_value=mock_client):
+            with self.assertRaises(RuntimeError) as ctx:
+                asyncio.run(generate_text("hello", max_retries=3))
+
+        self.assertIn("rỗng", str(ctx.exception))
+        self.assertEqual(mock_client.models.generate_content.call_count, 1)
+
 if __name__ == "__main__":
     unittest.main()
