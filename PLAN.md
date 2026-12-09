@@ -814,8 +814,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Goal**: Move voice selection modal, audio FX modal, and paragraph takes modal into `static/js/voices_audio.js`.
 - **Files**: `static/js/voices_audio.js`, `static/app.js`, `tests/test_ui_layout.py`
 - **Owner**: Builder
-- **Status**: todo
-- **How to test**: `node --check static/js/voices_audio.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+- **Status**: done
+- **How to test**: `node --check static/js/voices_audio.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
 
 ### T19.5: Extract `static/js/export.js`
 - **Goal**: Move export modal, progress polling, and export history modal into `static/js/export.js`.
