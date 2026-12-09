@@ -828,8 +828,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Goal**: Move suggest-next, rewrite, outline, auto-pace, and impact evaluation into `static/js/gemini_assistant.js`.
 - **Files**: `static/js/gemini_assistant.js`, `static/app.js`, `tests/test_ui_layout.py`
 - **Owner**: Builder
-- **Status**: todo
-- **How to test**: `node --check static/js/gemini_assistant.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q`.
+- **Status**: done
+- **How to test**: `node --check static/js/gemini_assistant.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
 
 ### T19.7: Extract `static/js/factcheck.js`
 - **Goal**: Move claims list, hypothesis view, safe rewrite, and `handleCheckFacts` into `static/js/factcheck.js`, leaving `static/app.js` as a thin entrypoint.
