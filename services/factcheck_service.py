@@ -465,10 +465,6 @@ class FactCheckService:
     """Stateless service facade for all fact-checking operations."""
 
     @staticmethod
-    def clean_tags(text: str) -> str:
-        return clean_pacing_tags(text)
-
-    @staticmethod
     async def extract_and_verify(script: str) -> Dict[str, Any]:
         return await extract_and_verify_claims(script)
 
