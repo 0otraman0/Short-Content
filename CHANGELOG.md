@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T17.5: Trim Duplicate Prompt Rules & Deterministic Temperature
+- **Links**: Plan item `T17.5` (`PLAN.md`).
+- **Changes**:
+  1. `services/gemini_service.py`: Added `temperature: float = 0.7` to `generate_text()`, added concise `SYSTEM_INSTRUCTION_PACING` (218 chars vs 1102 chars), updated `auto_pace()` to use `SYSTEM_INSTRUCTION_PACING` + `temperature=0.2`, and removed duplicated speakability rules from `rewrite_draft()`'s prompt (763 -> 351 chars; `auto_pace` prompt 1419 -> 1075 chars).
+  2. `services/factcheck_service.py`: Passed `temperature=0.2` in `_run_grounded_factcheck()`.
+  3. `tests/test_gemini.py`: Added mocked tests verifying `auto_pace()` receives `SYSTEM_INSTRUCTION_PACING` and `temperature=0.2`, and `rewrite_draft()` omits duplicated speakability rules.
+- **Verification**: `python -m pytest tests/test_gemini.py tests/test_gemini_api.py tests/test_factcheck.py -q` (26/26 passed).
+
 ## [2026-12-09] - Cleanup: Remove Unused OCR Documentation Entries
 - **Changes**:
   1. `PLAN.md`, `CHANGELOG.md`, `STATE.md`: Removed all unused Video Subtitle OCR Filter entries (Phase 23 / `T23.1–T23.4`) since no OCR code exists in this repository.

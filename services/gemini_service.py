@@ -40,6 +40,14 @@ SYSTEM_INSTRUCTION_WRITING = (
     "- Write numbers as spoken words whenever ambiguous (e.g. 'twenty-five hundred' instead of '2,500'; 'four hundred years' instead of '400 yrs') to guarantee accurate neural TTS pronunciation."
 )
 
+SYSTEM_INSTRUCTION_PACING = (
+    "You are an expert audio pacing director for YouTube Shorts narration.\n"
+    "Rules:\n"
+    "1. Only add pacing markup tags.\n"
+    "2. Never change, rephrase, or remove any words from the original script.\n"
+    "3. Return ONLY the marked-up script."
+)
+
 FALLBACK_MODELS = [
     "gemini-flash-lite-latest",
     "gemini-3.5-flash-lite",
@@ -212,6 +220,7 @@ async def generate_text(
     system_instruction: Optional[str] = SYSTEM_INSTRUCTION_WRITING,
     model: Optional[str] = None,
     max_retries: int = 3,
+    temperature: float = 0.7,
 ) -> str:
     """Generate text using Gemini with automatic retry on rate limits or service unavailability."""
     response = await _generate_response_with_retry(
@@ -219,7 +228,7 @@ async def generate_text(
         system_instruction=system_instruction,
         model=model,
         max_retries=max_retries,
-        temperature=0.7,
+        temperature=temperature,
         tools=None,
     )
     return response.text.strip()
@@ -344,11 +353,6 @@ async def rewrite_draft(script: str, notes: str = "", target_duration: Optional[
     prompt = (
         f"Rewrite and polish this YouTube Shorts script draft for spoken narration.\n"
         f"Guidelines:\n"
-        f"- Short, speakable sentences; alternate short punchy sentences with longer flowing ones for musical rhythm.\n"
-        f"- Use commas, em-dashes (—), and ellipses (...) for natural spoken breath pauses.\n"
-        f"- Place the punchline, key fact, or number at the very end of the sentence.\n"
-        f"- Write ambiguous numbers as spoken words (e.g. 'twenty-five hundred', 'four hundred years').\n"
-        f"- Strong curiosity hook in the first 1-2 sentences.\n"
         f"- Keep the user's authentic facts; do not invent fake details.\n"
         f"- Satisfying, memorable conclusion.\n"
         f"{duration_guide}\n\n"
@@ -414,8 +418,7 @@ async def outline_topic(topic: str, notes: str = "", target_duration: int = 90) 
 async def auto_pace(script: str) -> str:
     """R2.8: Insert pacing markup into raw script based on narrative structure."""
     prompt = (
-        "You are an expert audio pacing director for viral YouTube Shorts fact narrations.\n"
-        "Analyze this YouTube Shorts script and strategically insert pacing markup to maximize viewer retention and emotional impact.\n\n"
+        "Insert pacing markup tags into this script (blend tags for variety; keep every original word unchanged).\n\n"
         "AVAILABLE PACING TAGS:\n"
         "- [fast]text[/fast]: Quick, punchy hooks or rapid item lists (+12% speed).\n"
         "- [slow]text[/slow]: Suspenseful, slow buildup before facts (-15% speed).\n"
@@ -427,15 +430,14 @@ async def auto_pace(script: str) -> str:
         "- [urgent]text[/urgent]: Rapid, intense pacing for ticking clock or survival stakes (+22% speed).\n"
         "- [solemn]text[/solemn]: Slow, thoughtful closing takeaway, ancient history, or philosophical reflection (-20% speed).\n"
         "- [loud]text[/loud]: Command attention, loud wake-up warning (+30% volume).\n\n"
-        "RULES:\n"
-        "1. Blend different tags across sentences to create dynamic, musical narration variety.\n"
-        "2. Do NOT change, rephrase, or remove any words from the original script.\n"
-        "3. Only add the pacing markup tags.\n"
-        "4. Return ONLY the marked-up script.\n\n"
         "ORIGINAL SCRIPT:\n\"\"\"" + script.strip() + "\"\"\"\n\n"
         "MARKED-UP SCRIPT:"
     )
-    return await generate_text(prompt)
+    return await generate_text(
+        prompt,
+        system_instruction=SYSTEM_INSTRUCTION_PACING,
+        temperature=0.2,
+    )
 
 
 class GeminiService:

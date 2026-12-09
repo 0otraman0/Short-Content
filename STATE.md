@@ -2,12 +2,12 @@
 
 - Scope: YouTube Shorts Narration Tool + In-Editor Karaoke.
 - Git: Branch `main`.
-- Current Phase: T17.4 (Consolidate Config Readers & Single `load_dotenv`) DONE; T18.1–T18.2 DONE; T18.3 TODO.
+- Current Phase: T17.5 (Prompt Trimming & Deterministic Temperature) DONE; T18.1–T18.2 DONE; T18.3 TODO.
 - Next Session Read First: AGENTS.md -> RESUME.txt -> STATE.md -> PLAN.md; then SPEC.md (behavior) & DESIGN.md (before ANY UI/CSS/HTML).
-- Completed: Phases 0-25, UI Redesign (P-UI-0..P-UI-5), T24.1–T24.3, Phase 25, T17.1, T17.2, T17.4, T18.1, T18.2.
+- Completed: Phases 0-25, UI Redesign (P-UI-0..P-UI-5), T24.1–T24.3, Phase 25, T17.1, T17.2, T17.4, T17.5, T18.1, T18.2.
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/).
 - Root Directory: Clean, ONLY main.py exists as Python entry point at root.
-- Verification: `python -m pytest -q` (134 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`, 2026-12-09).
+- Verification: `python -m pytest tests/test_gemini.py tests/test_gemini_api.py tests/test_factcheck.py -q` (26/26 passed, 2026-12-09).
 - Config Management: `infrastructure/config.py` uses `ruamel.yaml` + atomic temp-file `os.replace` + mtime cache.
 - Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI selectable & auditionable.
 - Speech Sanitization: Eliminates spoken "dash" (—) and "asterisk" (*), keeping compound hyphens.

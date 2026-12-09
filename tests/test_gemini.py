@@ -221,5 +221,36 @@ class TestGeminiClient(unittest.TestCase):
         self.assertFalse(res["grounded"])
         self.assertEqual(res["grounding_chunks"], [])
 
+    def test_auto_pace_uses_pacing_system_instruction_and_temp_0_2(self):
+        from unittest.mock import AsyncMock, patch
+        from services.gemini_service import SYSTEM_INSTRUCTION_PACING, auto_pace
+
+        mock_gen = AsyncMock(return_value="[fast]Hello world.[/fast]")
+        with patch("services.gemini_service.generate_text", mock_gen):
+            res = asyncio.run(auto_pace("Hello world."))
+
+        self.assertEqual(res, "[fast]Hello world.[/fast]")
+        call_kwargs = mock_gen.call_args.kwargs
+        self.assertEqual(call_kwargs["system_instruction"], SYSTEM_INSTRUCTION_PACING)
+        self.assertEqual(call_kwargs["temperature"], 0.2)
+        prompt_sent = mock_gen.call_args.args[0]
+        for tag in ("[fast]", "[slow]", "[pause", "[whisper]", "[deep]", "[shock]", "[urgent]", "[solemn]", "[loud]"):
+            self.assertIn(tag, prompt_sent)
+
+    def test_rewrite_draft_omits_duplicated_speakability_rules(self):
+        from unittest.mock import AsyncMock, patch
+        from services.gemini_service import rewrite_draft
+
+        mock_gen = AsyncMock(return_value="Rewritten script.")
+        with patch("services.gemini_service.generate_text", mock_gen):
+            res = asyncio.run(rewrite_draft("Raw draft text.", target_duration=60))
+
+        self.assertEqual(res, "Rewritten script.")
+        prompt_sent = mock_gen.call_args.args[0]
+        self.assertNotIn("musical rhythm", prompt_sent)
+        self.assertNotIn("em-dashes", prompt_sent)
+        self.assertNotIn("twenty-five hundred", prompt_sent)
+        self.assertNotIn("end of the sentence", prompt_sent)
+
 if __name__ == "__main__":
     unittest.main()

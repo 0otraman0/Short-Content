@@ -110,14 +110,14 @@ def _collect_grounded_urls(
 async def _run_grounded_factcheck(prompt: str, system_instruction: str, array_mode: bool = True) -> Dict[str, Any]:
     """Run Gemini with Google Search grounding; never crash on lookup failure (network/quota)."""
     try:
-        res = await generate_grounded_text(prompt, system_instruction=system_instruction)
+        res = await generate_grounded_text(prompt, system_instruction=system_instruction, temperature=0.2)
         res["lookup_error"] = ""
         return res
     except Exception as e:
         msg = str(e).lower()
         if any(k in msg for k in ("google_search", "search grounding", "unsupported", "not supported", "tool")):
             try:
-                raw_text = await generate_text(prompt, system_instruction=system_instruction)
+                raw_text = await generate_text(prompt, system_instruction=system_instruction, temperature=0.2)
                 return {
                     "text": raw_text,
                     "grounding_chunks": [],
