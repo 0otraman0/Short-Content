@@ -2,6 +2,12 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-10] - Fix: Align In-Editor Karaoke Backdrop Wrapping with `#script-editor`
+- **Changes**:
+  1. `static/style.css`: Removed `scrollbar-color: transparent transparent;` on `.script-karaoke-backdrop` (which caused modern Chromium to fall back to a 17px scrollbar while `#script-editor` used 8px `*::-webkit-scrollbar`, misaligning line wraps) and added matching `letter-spacing`, `word-spacing`, `white-space`, `word-wrap`, and `overflow-wrap` on `#script-editor`.
+  2. `static/index.html`: Bumped `style.css?v=33`.
+- **Verification**: `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ## [2026-12-09] - T17.8: Safe Dead Code Removal
 - **Links**: Plan item `T17.8` (`PLAN.md`).
 - **Changes**:

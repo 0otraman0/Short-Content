@@ -938,6 +938,11 @@ code {
     font-family: var(--font-serif);
     font-size: 1.15rem;
     line-height: 1.75;
+    letter-spacing: normal;
+    word-spacing: normal;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
     resize: none;
     overflow-y: scroll;
     box-sizing: border-box;
@@ -962,7 +967,6 @@ code {
     letter-spacing: normal;
     word-spacing: normal;
     box-sizing: border-box;
-    scrollbar-color: transparent transparent;
 }
 
 .script-karaoke-backdrop::-webkit-scrollbar {
