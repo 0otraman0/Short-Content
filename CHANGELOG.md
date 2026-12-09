@@ -2,6 +2,13 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-09] - T19.8: Extract `static/js/system_status.js` & Cache-Bust Bump
+- **Links**: Plan item `T19.8` (`PLAN.md`).
+- **Changes**:
+  1. `static/js/system_status.js`, `static/app.js`: Moved `updateSystemBanner` and `checkSystemStatus` verbatim into `static/js/system_status.js`.
+  2. `static/index.html`: Bumped `/static/app.js?v=33` -> `/static/app.js?v=34` for cache busting.
+- **Verification**: `node --check static/js/system_status.js`, `node --check static/app.js`, and `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ## [2026-12-09] - T19.7: Extract `static/js/factcheck.js` (Complete `app.js` Split)
 - **Links**: Plan item `T19.7` (`PLAN.md`).
 - **Changes**:

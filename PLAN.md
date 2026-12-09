@@ -838,6 +838,13 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Status**: done
 - **How to test**: `node --check static/js/factcheck.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
 
+### T19.8: Extract `static/js/system_status.js`
+- **Goal**: Move `updateSystemBanner` and `checkSystemStatus` into `static/js/system_status.js` and bump `app.js?v=34` in `static/index.html`.
+- **Files**: `static/js/system_status.js`, `static/app.js`, `static/index.html`
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `node --check static/js/system_status.js`, `node --check static/app.js`, `python -m pytest tests/test_ui_layout.py -q` (16/16 passed).
+
 ---
 
 ## Where I stopped (Session Hand-off State)
