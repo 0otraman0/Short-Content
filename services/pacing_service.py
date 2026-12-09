@@ -503,9 +503,5 @@ def calculate_preview_word_timings(
 class PacingService:
     """Service facade for script pacing operations."""
     @staticmethod
-    def parse(script: str, preset_name: str = "mystery", config_path: Optional[Path] = None, auto_sentence_pauses: bool = False) -> List[Segment]:
-        return parse_script(script, preset_name=preset_name, config_path=config_path, auto_sentence_pauses=auto_sentence_pauses)
-
-    @staticmethod
     def calculate_word_timings(script: str, total_duration: float, preset_name: str = "mystery") -> List[Dict[str, Union[str, float]]]:
         return calculate_preview_word_timings(script, total_duration, preset_name=preset_name)
