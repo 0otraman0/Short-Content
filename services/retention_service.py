@@ -11,6 +11,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from repositories.style_bank_repository import StyleBankRepository
 from services.gemini_service import format_gemini_error, generate_grounded_text, generate_text
+from services.topic_service import load_topics
 
 logger = logging.getLogger(__name__)
 
@@ -306,7 +307,7 @@ def validate_retention_script(
         if hook_at > 3.0:
             problems.append(f"Hook starts at {hook_at:.2f}s, later than 3 seconds.")
 
-    expected_count = expected_rehook_count(duration_seconds)
+    expected_count = expected_rehook_count(duration_seconds) if len(facts) > 1 else 0
     if len(rehooks) != expected_count:
         problems.append(
             f"Expected {expected_count} re-hooks for {duration_seconds}s, received {len(rehooks)}."
@@ -331,7 +332,11 @@ def validate_retention_script(
 
     verify_flags, safety_warnings = _fact_safety_flags(script, facts)
     warnings = list(safety_warnings)
-    if len(facts) < expected_count + 1:
+    if len(facts) == 1:
+        warnings.append(
+            "Only 1 verified fact is available; add more facts or reduce the duration instead of inventing re-hooks."
+        )
+    elif len(facts) < expected_count + 1:
         warnings.append(
             "Too few supplied facts for this duration; use a shorter duration or add more verified facts."
         )
@@ -402,7 +407,7 @@ def _style_analysis_for_prompt(references: List[Dict[str, Any]]) -> str:
     return json.dumps(analysis_list, ensure_ascii=False, indent=2)
 
 
-def _length_plan(duration_seconds: int) -> str:
+def _length_plan(duration_seconds: int, fact_count: Optional[int] = None) -> str:
     """Translate timing rules into word positions, which a model can follow."""
     pause_budget = round(duration_seconds * 0.03, 1)
     total_words = round((duration_seconds - pause_budget) * WORDS_PER_SECOND)
@@ -410,7 +415,7 @@ def _length_plan(duration_seconds: int) -> str:
         f"- Write about {total_words} words (tags not counted).",
         f"- Total of all [pause N] tags: at most {pause_budget} seconds.",
     ]
-    count = expected_rehook_count(duration_seconds)
+    count = expected_rehook_count(duration_seconds) if fact_count is None or fact_count > 1 else 0
     for index in range(1, count + 1):
         word = round(index * 0.8 * duration_seconds / (count + 1) * WORDS_PER_SECOND)
         lines.append(f"- Re-hook {index} starts at about word {word}.")
@@ -462,13 +467,38 @@ def _build_prompt(
     references: List[Dict[str, Any]],
 ) -> str:
     facts_text = "\n".join(f"- {fact}" for fact in facts)
-    return RETENTION_PROMPT_TEMPLATE.format(
+    prompt = RETENTION_PROMPT_TEMPLATE.format(
         topic=topic,
         facts=facts_text,
         duration_seconds=duration_seconds,
-        length_plan=_length_plan(duration_seconds),
+        length_plan=_length_plan(duration_seconds, len(facts)),
         style_analysis=_style_analysis_for_prompt(references),
     )
+    if len(facts) == 1:
+        prompt += (
+            "\nFACT LIMIT: Only 1 verified fact is available. Do not invent facts or re-hooks. "
+            "Use fewer re-hooks if necessary; use only questions or curiosity gaps that remain "
+            "supported by the supplied fact.\n"
+        )
+    return prompt
+
+
+def _facts_from_topic_bank(
+    topic: str,
+    topic_bank_path: Optional[Path] = None,
+) -> Optional[Tuple[List[str], List[Dict[str, str]]]]:
+    normalized_topic = " ".join(topic.casefold().split())
+    for item in load_topics(topic_bank_path):
+        hook = " ".join(str(item.get("hook") or "").casefold().split())
+        fact = str(item.get("fact") or "").strip()
+        source = str(item.get("source") or "").strip()
+        if not fact or not source:
+            continue
+        if normalized_topic == hook or normalized_topic == fact.casefold() or (
+            hook and (normalized_topic.startswith(hook) or hook in normalized_topic)
+        ):
+            return [fact], [{"title": source, "uri": source}]
+    return None
 
 
 class RetentionService:
@@ -484,6 +514,7 @@ class RetentionService:
         generate_fn: Optional[Callable[..., Awaitable[str]]] = None,
         style_bank_path: Optional[Path] = None,
         search_fn: Optional[Callable[..., Awaitable[Dict[str, Any]]]] = None,
+        topic_bank_path: Optional[Path] = None,
     ) -> Dict[str, Any]:
         topic = (topic or "").strip()
         facts = [str(fact).strip() for fact in (facts or []) if str(fact).strip()]
@@ -513,7 +544,10 @@ class RetentionService:
         auto_researched = not facts
         sources: List[Dict[str, str]] = []
         if auto_researched:
-            facts, sources = await research_facts(topic, duration_seconds, search_fn)
+            topic_bank_match = _facts_from_topic_bank(topic, topic_bank_path)
+            if topic_bank_match is None:
+                raise ValueError("Hãy nhập facts")
+            facts, sources = topic_bank_match
 
         prompt = _build_prompt(topic, facts, duration_seconds, references)
         logger.info(
@@ -591,7 +625,7 @@ class RetentionService:
 
         if auto_researched:
             validation["warnings"].insert(
-                0, "Facts do AI tự tra cứu. Hãy mở nguồn kiểm tra trước khi lồng tiếng."
+                0, "Facts được lấy từ ngân hàng chủ đề. Hãy mở nguồn kiểm tra trước khi lồng tiếng."
             )
 
         return {

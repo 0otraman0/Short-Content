@@ -3,8 +3,8 @@
 All finished tasks and notable updates are logged here.
 
 ## [2026-12-11] - Phase 28
-- **T28.1** (D-002): "Dựng khung từ đầu" now always uses the retention structure; the Retention mode toggle and the old duration dropdown are gone. Facts are optional: when empty they are researched with Gemini Google Search grounding and shown with sources. The prompt now gives word positions for re-hooks and storytelling rules, and the better of the two attempts is kept.
-- **Verification**: `python -m pytest` (172 passed, 4 failed: 3 existing topic-bank assertions and 1 live Gemini 429); targeted retention/UI tests passed. Live Windows browser check at `http://127.0.0.1:8001` confirmed the one-click flow.
+- **T28.1** (D-002): "Dựng khung từ đầu" always uses the retention structure. Empty facts are resolved from a matching `data/topics.json` entry without any Gemini search call; unmatched topics return `Hãy nhập facts` before any API call. One-fact drafts omit forced re-hooks and warn users to add facts or reduce duration.
+- **Verification**: `python -m pytest tests/test_retention.py -q` (26 passed); full `python -m pytest` (173 passed, 4 unrelated failures: 3 existing topic-bank assertions and 1 live Gemini 429).
 
 ## [2026-12-11] - Phase 27
 - **T27.1**: Added the Style Bank backend with `data/style_bank.json`, atomic repository persistence, structure-only Gemini analysis, exact transcript quote validation, code-computed re-hook `position_pct`, and list/add/delete/active endpoints. The data file starts empty and is created automatically when needed; failed Gemini calls or invalid JSON save nothing.

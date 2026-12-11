@@ -916,6 +916,6 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo.
 
 ### T28.1: One-click retention outline
-- **Goal**: Topic + one click produces a retention script; facts optional (researched with sources).
+- **Goal**: Topic + one click produces a retention script; empty facts use a matching topic-bank entry, otherwise stop with `Hãy nhập facts`; one-fact drafts never invent re-hooks.
 - **Status**: done
-- **How to test**: choose a topic, open "Dựng khung từ đầu", click "Tạo kịch bản". Verified on Windows at `http://127.0.0.1:8001`; full pytest: 172 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).
+- **How to test**: `python -m pytest tests/test_retention.py -q` (26 passed); full pytest: 173 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).

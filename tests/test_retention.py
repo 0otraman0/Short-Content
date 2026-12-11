@@ -246,7 +246,7 @@ def test_retention_structure_scales_with_duration(duration, expected_rehooks):
         duration,
         response["hook"],
         response["rehooks"],
-        ["A shark can live 400 years."],
+        ["A shark can live 400 years.", "Greenland sharks live in cold water."],
     )
 
     assert result["valid"], result["problems"]
@@ -264,10 +264,24 @@ def test_missing_rehook_fails_validation():
         60,
         response["hook"],
         response["rehooks"][:1],
-        ["A shark can live 400 years."],
+        ["A shark can live 400 years.", "Sharks can live in cold water."],
     )
     assert result["valid"] is False
     assert any("Expected 2 re-hooks" in problem for problem in result["problems"])
+
+
+def test_one_fact_does_not_require_invented_rehooks():
+    response = _valid_retention_response(60)
+    result = validate_retention_script(
+        response["script"],
+        60,
+        response["hook"],
+        [],
+        ["A shark can live 400 years."],
+    )
+
+    assert result["valid"] is True
+    assert any("Only 1 verified fact" in warning for warning in result["warnings"])
 
 
 def test_wrong_length_fails_validation():
@@ -337,7 +351,11 @@ def test_validation_retry_once_then_returns_warnings():
     result = asyncio.run(
         RetentionService.generate(
             topic="A shark mystery",
-            facts=["A shark can live 400 years."],
+            facts=[
+                "A shark can live 400 years.",
+                "Greenland sharks live in cold water.",
+                "Greenland sharks grow slowly.",
+            ],
             duration_seconds=60,
             generate_fn=generate,
         )
@@ -368,6 +386,8 @@ def test_style_prompt_uses_analysis_only_and_not_transcripts():
     assert '"hook_type": "paradox"' in prompt
     assert '"rehook_positions_pct"' in prompt
     assert "33.3" in prompt
+    assert "FACT LIMIT" in prompt
+    assert "Re-hook 1 starts" not in prompt
 
 
 def test_transcript_overlap_returns_warning():
@@ -465,34 +485,61 @@ def test_retention_endpoint_maps_service_errors():
     assert "script" not in failed.json()
 
 
-def test_empty_facts_are_researched_with_sources():
+def test_empty_facts_use_matching_topic_bank_entry_without_search():
     response = _valid_retention_response(30)
-    search = AsyncMock(return_value={
-        "text": "- A shark can live 400 years. [1]\n- It swims slowly.\n- It lives in cold water.",
-        "grounded": True,
-        "grounding_chunks": [{"uri": "https://example.com/a", "title": "Example"}],
-    })
+    search = AsyncMock()
     generate = AsyncMock(return_value=json.dumps(response))
 
-    result = asyncio.run(RetentionService.generate(
-        topic="Greenland shark", facts=[], duration_seconds=30,
-        generate_fn=generate, search_fn=search,
-    ))
+    with tempfile.TemporaryDirectory() as temp_dir:
+        topic_bank_path = Path(temp_dir) / "topics.json"
+        topic_bank_path.write_text(json.dumps([{
+            "id": "01",
+            "hook": "A day on Venus is longer than a year.",
+            "fact": "One spin of Venus takes 243 Earth days, but one orbit around the Sun takes only 225 Earth days.",
+            "source": "Nature Astronomy",
+            "status": "unused",
+        }]), encoding="utf-8")
 
-    assert result["auto_researched"] is True
-    assert result["facts_used"][0] == "A shark can live 400 years."
-    assert result["sources"] == [{"title": "Example", "uri": "https://example.com/a"}]
-    assert "400" not in [flag["text"] for flag in result["verify_flags"]]
-
-
-def test_ungrounded_research_gives_no_script():
-    search = AsyncMock(return_value={"text": "- a\n- b\n- c", "grounded": False})
-    generate = AsyncMock()
-
-    with pytest.raises(RuntimeError):
-        asyncio.run(RetentionService.generate(
-            topic="Greenland shark", facts=[], duration_seconds=30,
-            generate_fn=generate, search_fn=search,
+        result = asyncio.run(RetentionService.generate(
+            topic="A day on Venus is longer than a year.",
+            facts=[],
+            duration_seconds=30,
+            generate_fn=generate,
+            search_fn=search,
+            topic_bank_path=topic_bank_path,
         ))
 
+    assert result["auto_researched"] is True
+    assert result["facts_used"] == [
+        "One spin of Venus takes 243 Earth days, but one orbit around the Sun takes only 225 Earth days."
+    ]
+    assert result["sources"] == [{"title": "Nature Astronomy", "uri": "Nature Astronomy"}]
+    search.assert_not_awaited()
+
+
+def test_empty_facts_without_topic_bank_match_require_manual_facts():
+    search = AsyncMock()
+    generate = AsyncMock()
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        topic_bank_path = Path(temp_dir) / "topics.json"
+        topic_bank_path.write_text(json.dumps([{
+            "id": "01",
+            "hook": "A different topic",
+            "fact": "A different verified fact.",
+            "source": "Example",
+            "status": "unused",
+        }]), encoding="utf-8")
+
+        with pytest.raises(ValueError, match="Hãy nhập facts"):
+            asyncio.run(RetentionService.generate(
+                topic="An unknown topic",
+                facts=[],
+                duration_seconds=30,
+                generate_fn=generate,
+                search_fn=search,
+                topic_bank_path=topic_bank_path,
+            ))
+
+    search.assert_not_awaited()
     generate.assert_not_awaited()
