@@ -1972,6 +1972,29 @@ dialog.app-dialog::backdrop {
     display: block;
 }
 
+.style-reference-card {
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.style-reference-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+}
+
+.style-reference-state {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+}
+
+.style-reference-analysis {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+    margin: var(--s1) 0;
+}
+
 .topics-funnel-box {
     display: flex;
     flex-direction: column;
@@ -1991,6 +2014,98 @@ dialog.app-dialog::backdrop {
 .topics-funnel-row .form-input {
     flex: 1;
     min-width: 220px;
+}
+
+.retention-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.retention-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    font-weight: 600;
+}
+
+.retention-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    padding-top: var(--s3);
+}
+
+.retention-duration-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--s2);
+}
+
+.retention-duration-row output {
+    min-width: 48px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    text-align: right;
+}
+
+.retention-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-top: var(--s2);
+}
+
+.retention-reference-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+.retention-reference-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--text-muted);
+}
+
+.retention-structure {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s3);
+}
+
+.retention-hooks-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.retention-hook-row {
+    display: grid;
+    grid-template-columns: 64px 80px 1fr;
+    gap: var(--s2);
+    padding: var(--s2) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.retention-hook-time,
+.retention-hook-type {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+}
+
+.retention-warnings {
+    margin-top: var(--s3);
+}
+
+.retention-safe-note {
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
 }
 
 .topic-chips-row {

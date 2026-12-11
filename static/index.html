@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=34">
+    <link rel="stylesheet" href="/static/style.css?v=35">
 </head>
 <body>
     <div class="app-layout">
@@ -277,6 +277,7 @@
                 <div class="tabs topics-modal-tabs" role="tablist" aria-label="Phân loại chủ đề">
                     <button type="button" id="topics-tab-btn-ai" class="tab-btn active" role="tab" aria-selected="true" aria-controls="topics-panel-ai" data-topics-tab="ai"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> AI Gợi ý <span id="topics-ai-count" class="topics-tab-badge"></span></button>
                     <button type="button" id="topics-tab-btn-bank" class="tab-btn" role="tab" aria-selected="false" aria-controls="topics-panel-bank" data-topics-tab="bank"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#save"></use></svg> Ngân hàng đã lưu <span id="topics-bank-count" class="topics-tab-badge"></span></button>
+                    <button type="button" id="topics-tab-btn-style" class="tab-btn" role="tab" aria-selected="false" aria-controls="topics-panel-style" data-topics-tab="style"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#layers"></use></svg> Style Bank <span id="topics-style-count" class="topics-tab-badge"></span></button>
                 </div>
                 <div id="topics-panel-ai" class="topics-tab-panel active" role="tabpanel" aria-labelledby="topics-tab-btn-ai">
                     <div class="topics-funnel-box">
@@ -330,6 +331,27 @@
                         </div>
                     </div>
                     <div id="topics-modal-list" class="topics-modal-list"></div>
+                </div>
+                <div id="topics-panel-style" class="topics-tab-panel" role="tabpanel" aria-labelledby="topics-tab-btn-style">
+                    <div class="topics-toolbar-row">
+                        <span class="topics-count">Transcript thật dùng để học cấu trúc giữ lượt xem.</span>
+                        <button id="btn-new-style-reference" class="btn-primary btn-compact" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#plus"></use></svg> Thêm reference</button>
+                    </div>
+                    <div id="style-reference-form" class="topic-form hidden">
+                        <label for="style-reference-channel" class="form-label">Channel:</label>
+                        <input type="text" id="style-reference-channel" class="form-input">
+                        <label for="style-reference-title" class="form-label">Video title:</label>
+                        <input type="text" id="style-reference-title" class="form-input">
+                        <label for="style-reference-url" class="form-label">URL (không bắt buộc):</label>
+                        <input type="url" id="style-reference-url" class="form-input">
+                        <label for="style-reference-transcript" class="form-label">Transcript (giữ nguyên):</label>
+                        <textarea id="style-reference-transcript" class="form-textarea" placeholder="Dán transcript thật..."></textarea>
+                        <div class="topic-form-actions">
+                            <span id="style-reference-status" class="form-status-text"></span>
+                            <button id="btn-save-style-reference" class="btn-primary" type="button">Phân tích &amp; lưu</button>
+                        </div>
+                    </div>
+                    <div id="style-reference-list" class="topics-modal-list"></div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -487,6 +509,46 @@
                         <option value="120">120 giây (~260 - 330 từ)</option>
                         <option value="180">180 giây (~400 - 500 từ)</option>
                     </select>
+                </div>
+                <div class="retention-mode-row">
+                    <label class="retention-mode-toggle" for="retention-mode">
+                        <input type="checkbox" id="retention-mode">
+                        <span>Retention mode</span>
+                    </label>
+                    <small>Giữ lượt xem bằng hook và re-hook theo cấu trúc.</small>
+                </div>
+                <div id="retention-controls" class="retention-controls hidden">
+                    <div class="form-group">
+                        <label for="retention-duration" class="form-label">Thời lượng (15-180 giây):</label>
+                        <div class="retention-duration-row">
+                            <input type="range" id="retention-duration" min="15" max="180" step="1" value="60">
+                            <output id="retention-duration-output" for="retention-duration">60s</output>
+                        </div>
+                        <div class="retention-presets">
+                            <button type="button" class="btn-chip retention-duration-preset" data-duration="30">30s</button>
+                            <button type="button" class="btn-chip retention-duration-preset" data-duration="60">60s</button>
+                            <button type="button" class="btn-chip retention-duration-preset" data-duration="90">90s</button>
+                            <button type="button" class="btn-chip retention-duration-preset" data-duration="120">120s</button>
+                            <button type="button" class="btn-chip retention-duration-preset" data-duration="180">180s</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="retention-facts" class="form-label">Facts đã xác minh (mỗi dòng một fact):</label>
+                        <textarea id="retention-facts" class="form-textarea" placeholder="A Greenland shark can live for centuries.&#10;..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Style references đang bật:</label>
+                        <div id="retention-references" class="retention-reference-list"><span class="empty-hint">Không có reference nào.</span></div>
+                    </div>
+                    <div id="retention-structure" class="retention-structure hidden">
+                        <h4>Cấu trúc giữ lượt xem</h4>
+                        <div id="retention-hooks-list" class="retention-hooks-list"></div>
+                        <div id="retention-warnings" class="retention-warnings"></div>
+                    </div>
+                    <div id="retention-result-section" class="hidden">
+                        <label for="retention-result" class="form-label form-label-accent">Kịch bản Retention mode:</label>
+                        <textarea id="retention-result" class="modal-textarea modal-textarea-outline modal-textarea-accent" readonly></textarea>
+                    </div>
                 </div>
                 <div id="outline-loading" class="loading-note hidden">
                     <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#loader"></use></svg>
@@ -750,7 +812,7 @@
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Client Script -->
-    <script type="module" src="/static/app.js?v=35"></script>
-    <script src="/static/topics.js?v=28"></script>
+    <script type="module" src="/static/app.js?v=36"></script>
+    <script src="/static/topics.js?v=29"></script>
 </body>
 </html>

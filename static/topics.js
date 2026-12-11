@@ -29,25 +29,40 @@
   const recentChipsEl = document.getElementById("topic-recent-chips");
   const tabBtnAi = document.getElementById("topics-tab-btn-ai");
   const tabBtnBank = document.getElementById("topics-tab-btn-bank");
+  const tabBtnStyle = document.getElementById("topics-tab-btn-style");
   const panelAi = document.getElementById("topics-panel-ai");
   const panelBank = document.getElementById("topics-panel-bank");
+  const panelStyle = document.getElementById("topics-panel-style");
   const aiCountBadge = document.getElementById("topics-ai-count");
   const bankCountBadge = document.getElementById("topics-bank-count");
+  const styleCountBadge = document.getElementById("topics-style-count");
+  const styleListEl = document.getElementById("style-reference-list");
+  const styleFormEl = document.getElementById("style-reference-form");
+  const newStyleBtn = document.getElementById("btn-new-style-reference");
+  const saveStyleBtn = document.getElementById("btn-save-style-reference");
+  const styleStatusEl = document.getElementById("style-reference-status");
   const sessionGeneratedHooks = [];
   if (!modalEl || !listEl || !openBtn) return; // Modal HTML not added yet: do nothing.
 
   function switchTopicsTab(tabName) {
     const isBank = tabName === "bank";
+    const isStyle = tabName === "style";
     if (tabBtnAi) {
-      tabBtnAi.classList.toggle("active", !isBank);
-      tabBtnAi.setAttribute("aria-selected", !isBank ? "true" : "false");
+      tabBtnAi.classList.toggle("active", !isBank && !isStyle);
+      tabBtnAi.setAttribute("aria-selected", !isBank && !isStyle ? "true" : "false");
     }
     if (tabBtnBank) {
       tabBtnBank.classList.toggle("active", isBank);
       tabBtnBank.setAttribute("aria-selected", isBank ? "true" : "false");
     }
-    if (panelAi) panelAi.classList.toggle("active", !isBank);
+    if (tabBtnStyle) {
+      tabBtnStyle.classList.toggle("active", isStyle);
+      tabBtnStyle.setAttribute("aria-selected", isStyle ? "true" : "false");
+    }
+    if (panelAi) panelAi.classList.toggle("active", !isBank && !isStyle);
     if (panelBank) panelBank.classList.toggle("active", isBank);
+    if (panelStyle) panelStyle.classList.toggle("active", isStyle);
+    if (isStyle) loadStyleReferences();
   }
 
   function iconSvg(name, extraClass) {
@@ -161,6 +176,118 @@
         "</div>";
       const retryBtn = listEl.querySelector(".btn-retry-list");
       if (retryBtn) retryBtn.onclick = loadTopics;
+    }
+
+    async function loadStyleReferences() {
+      if (!styleListEl) return;
+      styleListEl.innerHTML = "<div class='list-state list-loading'>" + iconSvg("loader", "icon-sm") + " <span>Đang tải Style Bank...</span></div>";
+      try {
+        const res = await fetch("/api/style-bank");
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.detail || "Không tải được Style Bank.");
+        renderStyleReferences(data.references || []);
+      } catch (e) {
+        styleListEl.innerHTML =
+          "<div class='list-state list-error'>" +
+          iconSvg("alert-triangle", "icon-sm") +
+          " <span>Lỗi: " + escapeHtml(e.message) + "</span>" +
+          "<button type='button' class='btn-secondary btn-compact btn-retry-list'>Thử lại</button>" +
+          "</div>";
+        const retryBtn = styleListEl.querySelector(".btn-retry-list");
+        if (retryBtn) retryBtn.onclick = loadStyleReferences;
+      }
+    }
+
+    function renderStyleReferences(references) {
+      if (styleCountBadge) styleCountBadge.textContent = "(" + references.length + ")";
+      if (!references.length) {
+        styleListEl.innerHTML = "<div class='list-state list-empty'>Chưa có reference. Dán transcript thật để bắt đầu.</div>";
+        return;
+      }
+      styleListEl.innerHTML = "";
+      references.forEach(function (reference) {
+        const card = document.createElement("div");
+        card.className = "style-reference-card";
+        card.innerHTML =
+          "<div class='style-reference-head'>" +
+          "<strong>" + escapeHtml(reference.channel) + " — " + escapeHtml(reference.video_title) + "</strong>" +
+          "<span class='style-reference-state'>" + (reference.active ? "Đang bật" : "Đã tắt") + "</span>" +
+          "</div>" +
+          "<p class='topic-card-source'>" + escapeHtml(reference.url || "Không có URL") + "</p>" +
+          "<p class='style-reference-analysis'>" +
+          escapeHtml(reference.analysis && reference.analysis.hook_type ? "Hook: " + reference.analysis.hook_type : "Chưa có phân tích") +
+          "</p>";
+
+        const actions = document.createElement("div");
+        actions.className = "topic-card-actions";
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "btn-secondary btn-compact";
+        toggleBtn.textContent = reference.active ? "Tắt" : "Bật";
+        toggleBtn.onclick = async function () {
+          try {
+            const res = await fetch("/api/style-bank/" + encodeURIComponent(reference.id) + "/active", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ active: !reference.active }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.detail || "Không cập nhật được.");
+            loadStyleReferences();
+          } catch (e) {
+            if (styleStatusEl) styleStatusEl.textContent = "Lỗi: " + e.message;
+          }
+        };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn-secondary btn-compact";
+        deleteBtn.textContent = "Xóa";
+        deleteBtn.onclick = async function () {
+          try {
+            const res = await fetch("/api/style-bank/" + encodeURIComponent(reference.id), { method: "DELETE" });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.detail || "Không xóa được.");
+            loadStyleReferences();
+          } catch (e) {
+            if (styleStatusEl) styleStatusEl.textContent = "Lỗi: " + e.message;
+          }
+        };
+
+        actions.appendChild(toggleBtn);
+        actions.appendChild(deleteBtn);
+        card.appendChild(actions);
+        styleListEl.appendChild(card);
+      });
+    }
+
+    async function saveStyleReference() {
+      const channel = document.getElementById("style-reference-channel").value.trim();
+      const videoTitle = document.getElementById("style-reference-title").value.trim();
+      const url = document.getElementById("style-reference-url").value.trim();
+      const transcript = document.getElementById("style-reference-transcript").value.trim();
+      if (!channel || !videoTitle || !transcript) {
+        styleStatusEl.textContent = "Nhập channel, title và transcript thật.";
+        return;
+      }
+      saveStyleBtn.disabled = true;
+      styleStatusEl.textContent = "Đang phân tích cấu trúc bằng Gemini...";
+      try {
+        const res = await fetch("/api/style-bank", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channel: channel, video_title: videoTitle, url: url, transcript: transcript }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.detail || "Không lưu được reference.");
+        styleStatusEl.textContent = "Đã lưu và phân tích reference.";
+        styleFormEl.classList.add("hidden");
+        loadStyleReferences();
+      } catch (e) {
+        styleStatusEl.textContent = "Lỗi: " + e.message;
+      } finally {
+        saveStyleBtn.disabled = false;
+      }
     }
   }
 
@@ -415,6 +542,7 @@
   openBtn.addEventListener("click", openModal);
   if (tabBtnAi) tabBtnAi.addEventListener("click", () => switchTopicsTab("ai"));
   if (tabBtnBank) tabBtnBank.addEventListener("click", () => switchTopicsTab("bank"));
+  if (tabBtnStyle) tabBtnStyle.addEventListener("click", () => switchTopicsTab("style"));
   if (closeBtn) closeBtn.addEventListener("click", closeModal);
   if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
   modalEl.addEventListener("click", function (e) {
@@ -440,4 +568,11 @@
     });
   }
   if (saveBtn) saveBtn.addEventListener("click", saveNewTopic);
+  if (newStyleBtn) {
+    newStyleBtn.addEventListener("click", function () {
+      styleFormEl.classList.toggle("hidden");
+      styleStatusEl.textContent = "";
+    });
+  }
+  if (saveStyleBtn) saveStyleBtn.addEventListener("click", saveStyleReference);
 })();

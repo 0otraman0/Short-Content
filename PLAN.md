@@ -898,8 +898,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Files**: `static/index.html`, `static/style.css`, `static/topics.js`, `static/js/core.js`, `static/js/gemini_assistant.js`, `static/app.js`, `tests/test_retention.py`, `tests/test_ui_layout.py`
 - **Requirements**: R3.7.1, R3.7.3, R3.7.4
 - **Owner**: Builder
-- **Status**: todo
-- **How to test**: `node --check static/topics.js static/js/core.js static/js/gemini_assistant.js static/app.js` and `python -m pytest tests/test_retention.py tests/test_ui_layout.py -q`.
+- **Status**: done
+- **How to test**: `node --check static/topics.js static/js/core.js static/js/gemini_assistant.js static/app.js` and `python -m pytest tests/test_retention.py tests/test_ui_layout.py -q` (41/41 passed).
 
 ### T27.5: Phase 2 Documentation and Full Regression
 - **Goal**: Update CHANGELOG, state hand-off, and verify the complete project without changing dependency manifests or configuration.
@@ -912,5 +912,5 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: T27.2 and T27.3 backend generation/validation/endpoint completed and verified; Phase 2 done.
-- **Exact next step**: Wait for approval before starting T27.4 frontend.
+- **Current Status**: T27.4 frontend completed and verified; Phase 3 done.
+- **Exact next step**: Wait for approval before starting T27.5 documentation/full regression.

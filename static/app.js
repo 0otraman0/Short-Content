@@ -14,7 +14,7 @@ import {
     confirmDialog,
     promptDialog,
     insertTextAtCursor
-} from './js/core.js';
+} from './js/core.js?v=2';
 import {
     registerProjectHooks,
     updateStatsDisplay,
@@ -70,7 +70,7 @@ import {
     handleAutoPace,
     handleApplyAutoPace,
     handleEvaluateImpact
-} from './js/gemini_assistant.js';
+} from './js/gemini_assistant.js?v=2';
 import {
     renderClaimsList,
     renderHypothesisView,

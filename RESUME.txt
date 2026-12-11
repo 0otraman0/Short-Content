@@ -1,5 +1,5 @@
 0. Trạng thái hiện tại & Thứ tự đọc phiên mới
-Current phase: T27.2-T27.3 Retention backend DONE. Phase 3 TODO; wait for approval before starting.
+Current phase: T27.4 Retention frontend DONE. T27.5 TODO; wait for approval before starting.
 Next session MUST read first: AGENTS.md -> RESUME.txt -> STATE.md -> PLAN.md; sau đó đọc SPEC.md (hành vi/nghiệp vụ) và DESIGN.md (trước MỌI việc UI/CSS/HTML).
 
 1. Làm tiếp sau khi hết token hoặc mở chat mới
