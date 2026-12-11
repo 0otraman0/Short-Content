@@ -88,3 +88,7 @@
 ## D-001. UI Redesign Architecture: Vanilla HTML/CSS/JS, Dark-Only, Textarea Preserved
 - **Choice**: UI redesign stays vanilla HTML/CSS/JS, dark-only, textarea editor kept, one amber accent (`#e0a458`), no build step (per `DESIGN.md`).
 - **Reason**: Zero build step keeps single-click Windows startup (`start.bat`), preserves ~90 existing JS-bound DOM IDs across `static/app.js` and `static/topics.js`, and preserves 7 textarea selection/caret flows (quick pacing insertion, cheatsheet click-to-insert, highlight-to-preview, claim sentence highlighting, etc.).
+
+## D-002. Retention structure is the only outline flow; facts may be researched
+- **Choice**: The outline panel always calls `/api/scripts/generate-retention`. Empty facts are filled by Google Search grounding; ungrounded answers are refused.
+- **Reason**: The user wants to pick a topic and click once. This differs from SPEC R3.7.2 (facts required); SPEC.md was not edited.

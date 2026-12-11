@@ -30,7 +30,7 @@ class ProofreadRequest(BaseModel):
 
 class RetentionGenerateRequest(BaseModel):
     topic: str = Field(min_length=1)
-    facts: List[str] = Field(min_length=1)
+    facts: List[str] = Field(default_factory=list)
     duration_seconds: int = Field(default=60, ge=15, le=180)
     active_reference_ids: List[str] = Field(default_factory=list)
     language: Literal["en"] = "en"
@@ -80,7 +80,7 @@ async def api_proofread_script(payload: ProofreadRequest):
 
 @router.post("/generate-retention")
 async def api_generate_retention(payload: RetentionGenerateRequest):
-    """Generate a retention-structured draft from user facts and active Style Bank analysis."""
+    """Generate a retention-structured draft from user or researched facts and active Style Bank analysis."""
     logger.info(
         "POST /api/scripts/generate-retention received: duration=%s, facts=%d, references=%d",
         payload.duration_seconds,

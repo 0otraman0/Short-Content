@@ -498,26 +498,10 @@
             </div>
             <div class="modal-body">
                 <div class="form-group">
-                    <label for="outline-topic" class="form-label">Chủ đề hoặc sự thật:</label>
+                    <label for="outline-topic" class="form-label">Chủ đề:</label>
                     <input type="text" id="outline-topic" class="form-input" placeholder="VD: Greenland sharks live 400 years in the freezing Arctic...">
                 </div>
-                <div class="form-group">
-                    <label for="outline-duration" class="form-label">Mục tiêu thời lượng:</label>
-                    <select id="outline-duration" class="preset-dropdown preset-dropdown-full">
-                        <option value="60">60 giây (~130 - 170 từ)</option>
-                        <option value="90" selected>90 giây (~200 - 250 từ)</option>
-                        <option value="120">120 giây (~260 - 330 từ)</option>
-                        <option value="180">180 giây (~400 - 500 từ)</option>
-                    </select>
-                </div>
-                <div class="retention-mode-row">
-                    <label class="retention-mode-toggle" for="retention-mode">
-                        <input type="checkbox" id="retention-mode">
-                        <span>Retention mode</span>
-                    </label>
-                    <small>Giữ lượt xem bằng hook và re-hook theo cấu trúc.</small>
-                </div>
-                <div id="retention-controls" class="retention-controls hidden">
+                <div id="retention-controls" class="retention-controls">
                     <div class="form-group">
                         <label for="retention-duration" class="form-label">Thời lượng (15-180 giây):</label>
                         <div class="retention-duration-row">
@@ -533,7 +517,7 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="retention-facts" class="form-label">Facts đã xác minh (mỗi dòng một fact):</label>
+                        <label for="retention-facts" class="form-label">Facts (không bắt buộc, để trống thì AI tự tra, mỗi dòng một fact):</label>
                         <textarea id="retention-facts" class="form-textarea" placeholder="A Greenland shark can live for centuries.&#10;..."></textarea>
                     </div>
                     <div class="form-group">
@@ -544,19 +528,16 @@
                         <h4>Cấu trúc giữ lượt xem</h4>
                         <div id="retention-hooks-list" class="retention-hooks-list"></div>
                         <div id="retention-warnings" class="retention-warnings"></div>
+                        <div id="retention-sources" class="retention-sources"></div>
                     </div>
                     <div id="retention-result-section" class="hidden">
-                        <label for="retention-result" class="form-label form-label-accent">Kịch bản Retention mode:</label>
-                        <textarea id="retention-result" class="modal-textarea modal-textarea-outline modal-textarea-accent" readonly></textarea>
+                        <label for="retention-result" class="form-label form-label-accent">Kịch bản:</label>
+                        <textarea id="retention-result" class="modal-textarea modal-textarea-outline modal-textarea-accent"></textarea>
                     </div>
                 </div>
                 <div id="outline-loading" class="loading-note hidden">
                     <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#loader"></use></svg>
                     <span>Đang dựng dàn ý và soạn kịch bản với Gemini...</span>
-                </div>
-                <div id="outline-result-section" class="hidden">
-                    <label for="outline-result" class="form-label form-label-accent">Kịch bản phác thảo:</label>
-                    <textarea id="outline-result" class="modal-textarea modal-textarea-outline modal-textarea-accent"></textarea>
                 </div>
             </div>
             <div class="modal-footer">
@@ -812,7 +793,7 @@
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Client Script -->
-    <script type="module" src="/static/app.js?v=36"></script>
+    <script type="module" src="/static/app.js?v=37"></script>
     <script src="/static/topics.js?v=29"></script>
 </body>
 </html>

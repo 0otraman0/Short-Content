@@ -116,14 +116,16 @@ export function handleApplyRewrite() {
 
 export function handleOpenOutlineModal() {
     const sel = DOM.scriptEditor.value.substring(DOM.scriptEditor.selectionStart, DOM.scriptEditor.selectionEnd).trim();
-    DOM.outlineTopic.value = sel || '';
+    // "Dùng chủ đề này" leaves a short hook + fact in the editor: use it without selecting.
+    const draft = DOM.scriptEditor.value.trim();
+    const topic = (sel || (draft.length <= 300 ? draft : '')).replace(/\s+/g, ' ');
+    if (topic !== DOM.outlineTopic.value) DOM.retentionFacts.value = '';
+    DOM.outlineTopic.value = topic;
     DOM.outlineLoading.classList.add('hidden');
-    DOM.outlineResultSection.classList.add('hidden');
     DOM.btnApplyOutline.classList.add('hidden');
     DOM.btnApplyOutline.textContent = 'Đưa vào trình soạn thảo';
     if (DOM.retentionResultSection) DOM.retentionResultSection.classList.add('hidden');
     if (DOM.retentionStructure) DOM.retentionStructure.classList.add('hidden');
-    syncRetentionControls();
     loadRetentionReferences();
     openModal(DOM.outlineModal);
 }
@@ -135,61 +137,36 @@ export async function handleGenerateOutline() {
         return;
     }
 
-    const notes = DOM.aiNotes ? DOM.aiNotes.value.trim() : '';
-    const duration = parseInt(DOM.outlineDuration.value) || 90;
-
     DOM.outlineLoading.classList.remove('hidden');
-    DOM.outlineResultSection.classList.add('hidden');
+    DOM.retentionResultSection.classList.add('hidden');
+    DOM.retentionStructure.classList.add('hidden');
     DOM.btnApplyOutline.classList.add('hidden');
     DOM.btnGenerateOutline.disabled = true;
 
     try {
-        if (DOM.retentionMode && DOM.retentionMode.checked) {
-            const facts = DOM.retentionFacts.value
-                .split('\n')
-                .map((fact) => fact.trim())
-                .filter(Boolean);
-            if (!facts.length) {
-                throw new Error('Nhập ít nhất một fact đã xác minh, mỗi dòng một fact.');
-            }
-            const retentionDuration = parseInt(DOM.retentionDuration.value, 10) || 60;
-            const activeReferenceIds = Array.from(DOM.retentionReferences.querySelectorAll('[data-reference-id]'))
-                .filter((input) => input.checked)
-                .map((input) => input.dataset.referenceId);
-            const res = await fetch('/api/scripts/generate-retention', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    topic,
-                    facts,
-                    duration_seconds: retentionDuration,
-                    active_reference_ids: activeReferenceIds,
-                    language: 'en'
-                })
-            });
-            const data = await res.json();
-            if (!res.ok || data.error) {
-                throw new Error(data.detail || data.error_message || 'Không thể tạo kịch bản Retention mode.');
-            }
-            renderRetentionResult(data);
-            return;
-        }
-
-        const res = await fetch('/api/gemini/outline', {
+        const facts = DOM.retentionFacts.value
+            .split('\n')
+            .map((fact) => fact.trim())
+            .filter(Boolean);
+        const activeReferenceIds = Array.from(DOM.retentionReferences.querySelectorAll('[data-reference-id]'))
+            .filter((input) => input.checked)
+            .map((input) => input.dataset.referenceId);
+        const res = await fetch('/api/scripts/generate-retention', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ topic, notes, target_duration: duration })
+            body: JSON.stringify({
+                topic,
+                facts,
+                duration_seconds: parseInt(DOM.retentionDuration.value, 10) || 60,
+                active_reference_ids: activeReferenceIds,
+                language: 'en'
+            })
         });
-
-        if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || 'Không thể dựng khung kịch bản');
-        }
-
         const data = await res.json();
-        DOM.outlineResult.value = data.draft || '';
-        DOM.outlineResultSection.classList.remove('hidden');
-        DOM.btnApplyOutline.classList.remove('hidden');
+        if (!res.ok || data.error) {
+            throw new Error(data.detail || data.error_message || 'Không thể tạo kịch bản.');
+        }
+        renderRetentionResult(data);
     } catch (err) {
         showToast('Lỗi tạo khung: ' + err.message, 'error');
     } finally {
@@ -199,10 +176,7 @@ export async function handleGenerateOutline() {
 }
 
 export async function handleApplyOutline() {
-    const retentionActive = DOM.retentionMode && DOM.retentionMode.checked;
-    const draft = retentionActive
-        ? DOM.retentionResult.value.trim()
-        : DOM.outlineResult.value.trim();
+    const draft = DOM.retentionResult.value.trim();
     if (draft) {
         const proceed = DOM.scriptEditor.value.trim() === '' || await confirmDialog('Thay thế nội dung kịch bản hiện tại bằng kịch bản vừa dựng?', {
             title: 'Áp dụng kịch bản phác thảo',
@@ -215,16 +189,6 @@ export async function handleApplyOutline() {
         }
     }
     closeModal(DOM.outlineModal);
-}
-
-function syncRetentionControls() {
-    if (!DOM.retentionMode || !DOM.retentionControls) return;
-    const enabled = DOM.retentionMode.checked;
-    DOM.retentionControls.classList.toggle('hidden', !enabled);
-    DOM.outlineDuration.disabled = enabled;
-    if (enabled && DOM.retentionDuration && DOM.retentionDurationOutput) {
-        DOM.retentionDurationOutput.textContent = `${DOM.retentionDuration.value}s`;
-    }
 }
 
 async function loadRetentionReferences() {
@@ -251,11 +215,18 @@ async function loadRetentionReferences() {
 }
 
 function renderRetentionResult(data) {
+    // Show researched facts so a wrong one can be removed before generating again.
+    if (data.auto_researched) DOM.retentionFacts.value = (data.facts_used || []).join('\n');
+    const sources = document.getElementById('retention-sources');
+    sources.innerHTML = (data.sources || []).map((source) => `
+        <div><a href="${escapeHtml(source.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a></div>
+    `).join('');
+
     DOM.retentionResult.value = data.script || '';
     DOM.retentionResultSection.classList.remove('hidden');
     DOM.retentionStructure.classList.remove('hidden');
     DOM.btnApplyOutline.classList.remove('hidden');
-    DOM.btnApplyOutline.textContent = 'Use this script';
+    DOM.btnApplyOutline.textContent = 'Đưa vào trình soạn thảo';
 
     DOM.retentionHooksList.innerHTML = (data.hooks || []).map((hook) => `
         <div class="retention-hook-row">
@@ -271,9 +242,6 @@ function renderRetentionResult(data) {
         : '<p class="retention-safe-note">Không có cảnh báo; vẫn cần kiểm tra facts trước khi ghi âm.</p>';
 }
 
-if (DOM.retentionMode) {
-    DOM.retentionMode.addEventListener('change', syncRetentionControls);
-}
 if (DOM.retentionDuration) {
     DOM.retentionDuration.addEventListener('input', () => {
         DOM.retentionDurationOutput.textContent = `${DOM.retentionDuration.value}s`;

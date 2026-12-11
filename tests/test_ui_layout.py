@@ -444,7 +444,7 @@ class TestUILayout(unittest.TestCase):
         self.assertIn('id="topics-tab-btn-style"', html_text)
         self.assertIn('id="topics-panel-style"', html_text)
         self.assertIn('id="style-reference-form"', html_text)
-        self.assertIn('id="retention-mode"', html_text)
+        self.assertNotIn('id="retention-mode"', html_text)
         self.assertIn('id="retention-duration"', html_text)
         self.assertIn('id="retention-facts"', html_text)
         self.assertIn('id="retention-hooks-list"', html_text)
@@ -452,7 +452,7 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("loadStyleReferences", topics_js)
         self.assertIn("renderRetentionResult", app_js)
         self.assertIn("core.js?v=2", app_js)
-        self.assertIn("gemini_assistant.js?v=2", app_js)
+        self.assertIn("gemini_assistant.js?v=3", app_js)
         # Default auto preview prioritizes full script unless selection exists
         preview_fn = app_js.split("async function handleAudioPreview")[1].split("if (!targetText)")[0]
         self.assertIn('scopeTag = "Toàn bài"', preview_fn)

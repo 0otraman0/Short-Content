@@ -423,7 +423,7 @@ def test_retention_endpoint_returns_structured_draft():
     [
         {"topic": "A shark mystery", "facts": ["fact"], "duration_seconds": 14},
         {"topic": "A shark mystery", "facts": ["fact"], "duration_seconds": 181},
-        {"topic": "A shark mystery", "facts": []},
+        {"topic": "", "facts": []},
     ],
 )
 def test_retention_endpoint_rejects_invalid_input(payload):
@@ -463,3 +463,36 @@ def test_retention_endpoint_maps_service_errors():
         )
     assert failed.status_code == 502
     assert "script" not in failed.json()
+
+
+def test_empty_facts_are_researched_with_sources():
+    response = _valid_retention_response(30)
+    search = AsyncMock(return_value={
+        "text": "- A shark can live 400 years. [1]\n- It swims slowly.\n- It lives in cold water.",
+        "grounded": True,
+        "grounding_chunks": [{"uri": "https://example.com/a", "title": "Example"}],
+    })
+    generate = AsyncMock(return_value=json.dumps(response))
+
+    result = asyncio.run(RetentionService.generate(
+        topic="Greenland shark", facts=[], duration_seconds=30,
+        generate_fn=generate, search_fn=search,
+    ))
+
+    assert result["auto_researched"] is True
+    assert result["facts_used"][0] == "A shark can live 400 years."
+    assert result["sources"] == [{"title": "Example", "uri": "https://example.com/a"}]
+    assert "400" not in [flag["text"] for flag in result["verify_flags"]]
+
+
+def test_ungrounded_research_gives_no_script():
+    search = AsyncMock(return_value={"text": "- a\n- b\n- c", "grounded": False})
+    generate = AsyncMock()
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(RetentionService.generate(
+            topic="Greenland shark", facts=[], duration_seconds=30,
+            generate_fn=generate, search_fn=search,
+        ))
+
+    generate.assert_not_awaited()

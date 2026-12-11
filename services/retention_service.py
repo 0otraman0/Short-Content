@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from repositories.style_bank_repository import StyleBankRepository
-from services.gemini_service import format_gemini_error, generate_text
+from services.gemini_service import format_gemini_error, generate_grounded_text, generate_text
 
 logger = logging.getLogger(__name__)
 
@@ -44,11 +44,19 @@ TOPIC: {topic}
 FACTS:
 {facts}
 DURATION_SECONDS: {duration_seconds}
+LENGTH PLAN:
+{length_plan}
 STYLE_ANALYSIS:
 {style_analysis}
 
 RULES:
 - Write simple English at Flesch-Kincaid grade 8 or below.
+- Tell a story, not a list. Sentences are short (mostly under 15 words) and concrete.
+- Open with the most surprising supplied fact. Never open with "them", "it" or "this" before the viewer knows what it is.
+- After the hook, give about 12 seconds of one vivid scene the viewer can picture.
+- Each re-hook must be more surprising than the one before. Do not say the same idea twice.
+- Hold back the best explanation for the payoff.
+- End with a specific question that asks the viewer to choose or imagine.
 - The script must use only the supplied facts. Never invent numbers, names, dates, quotes, or studies.
 - The first sentence is the hook and must occur within the first 3 seconds. It must be a shocking true sentence: a number, paradox, or question. No greeting, intro, or delayed setup.
 - The last approximately 5 seconds must be one question for the comments.
@@ -394,6 +402,59 @@ def _style_analysis_for_prompt(references: List[Dict[str, Any]]) -> str:
     return json.dumps(analysis_list, ensure_ascii=False, indent=2)
 
 
+def _length_plan(duration_seconds: int) -> str:
+    """Translate timing rules into word positions, which a model can follow."""
+    pause_budget = round(duration_seconds * 0.03, 1)
+    total_words = round((duration_seconds - pause_budget) * WORDS_PER_SECOND)
+    lines = [
+        f"- Write about {total_words} words (tags not counted).",
+        f"- Total of all [pause N] tags: at most {pause_budget} seconds.",
+    ]
+    count = expected_rehook_count(duration_seconds)
+    for index in range(1, count + 1):
+        word = round(index * 0.8 * duration_seconds / (count + 1) * WORDS_PER_SECOND)
+        lines.append(f"- Re-hook {index} starts at about word {word}.")
+    return "\n".join(lines)
+
+
+async def research_facts(
+    topic: str,
+    duration_seconds: int,
+    search_fn: Optional[Callable[..., Awaitable[Dict[str, Any]]]] = None,
+) -> Tuple[List[str], List[Dict[str, str]]]:
+    """Look up facts with Google Search grounding. Ungrounded answers are refused."""
+    wanted = expected_rehook_count(duration_seconds) + 4
+    prompt = (
+        f"Use Google Search to research this topic for a short video: {topic}\n"
+        f"List {wanted} surprising, accurate facts from reliable sources.\n"
+        "One fact per line, each line starting with '- '. Write numbers as digits. "
+        "Skip anything you could not find in a source. No other text."
+    )
+    try:
+        result = await (search_fn or generate_grounded_text)(prompt, temperature=0.2)
+    except Exception as exc:
+        logger.error("Retention fact research failed: %s", exc, exc_info=True)
+        raise RuntimeError(format_gemini_error(exc)) from exc
+
+    facts = [
+        re.sub(r"\s*\[\d+(?:,\s*\d+)*\]", "", line.strip()[2:]).strip()
+        for line in str(result.get("text") or "").splitlines()
+        if line.strip().startswith(("- ", "* "))
+    ]
+    facts = [fact for fact in facts if fact]
+    if not result.get("grounded") or len(facts) < 3:
+        raise RuntimeError(
+            "Không tra được đủ facts có nguồn cho chủ đề này. "
+            "Hãy ghi chủ đề cụ thể hơn hoặc tự nhập facts."
+        )
+    sources = [
+        {"title": chunk.get("title") or chunk.get("domain") or chunk["uri"], "uri": chunk["uri"]}
+        for chunk in result.get("grounding_chunks", [])
+        if str(chunk.get("uri", "")).startswith(("http://", "https://"))
+    ]
+    return facts, sources
+
+
 def _build_prompt(
     topic: str,
     facts: List[str],
@@ -405,6 +466,7 @@ def _build_prompt(
         topic=topic,
         facts=facts_text,
         duration_seconds=duration_seconds,
+        length_plan=_length_plan(duration_seconds),
         style_analysis=_style_analysis_for_prompt(references),
     )
 
@@ -421,6 +483,7 @@ class RetentionService:
         language: str = "en",
         generate_fn: Optional[Callable[..., Awaitable[str]]] = None,
         style_bank_path: Optional[Path] = None,
+        search_fn: Optional[Callable[..., Awaitable[Dict[str, Any]]]] = None,
     ) -> Dict[str, Any]:
         topic = (topic or "").strip()
         facts = [str(fact).strip() for fact in (facts or []) if str(fact).strip()]
@@ -428,8 +491,6 @@ class RetentionService:
 
         if not topic:
             raise ValueError("Topic is required.")
-        if not facts:
-            raise ValueError("At least one verified fact is required.")
         if language != "en":
             raise ValueError("Retention mode currently supports language 'en' only.")
         if not MIN_DURATION_SECONDS <= duration_seconds <= MAX_DURATION_SECONDS:
@@ -449,6 +510,11 @@ class RetentionService:
             raise ValueError(f"Unknown or inactive Style Bank reference IDs: {', '.join(unknown_ids)}")
         references = [active_by_id[reference_id] for reference_id in active_reference_ids]
 
+        auto_researched = not facts
+        sources: List[Dict[str, str]] = []
+        if auto_researched:
+            facts, sources = await research_facts(topic, duration_seconds, search_fn)
+
         prompt = _build_prompt(topic, facts, duration_seconds, references)
         logger.info(
             "Retention generation requested: duration=%s, facts=%d, references=%d",
@@ -463,7 +529,7 @@ class RetentionService:
             raw_response = await caller(
                 prompt,
                 system_instruction=RETENTION_SYSTEM_INSTRUCTION,
-                temperature=0.2,
+                temperature=0.7,
             )
             logger.debug("Retention Gemini response:\n%s", raw_response)
             parsed = parse_retention_response(raw_response)
@@ -484,8 +550,10 @@ class RetentionService:
         )
 
         if not validation["valid"]:
+            first_parsed, first_validation = parsed, validation
             retry_prompt = (
                 f"{prompt}\n\n"
+                f"PREVIOUS SCRIPT:\n{parsed['script']}\n\n"
                 "THE PREVIOUS RESPONSE FAILED VALIDATION. Fix only these problems:\n"
                 + "\n".join(f"- {problem}" for problem in validation["problems"])
                 + "\nReturn the corrected JSON only."
@@ -495,7 +563,7 @@ class RetentionService:
                 retry_response = await caller(
                     retry_prompt,
                     system_instruction=RETENTION_SYSTEM_INSTRUCTION,
-                    temperature=0.2,
+                    temperature=0.4,
                 )
                 logger.debug("Retention Gemini retry response:\n%s", retry_response)
                 parsed = parse_retention_response(retry_response)
@@ -514,12 +582,22 @@ class RetentionService:
                 facts,
                 references,
             )
+            if len(validation["problems"]) > len(first_validation["problems"]):
+                parsed, validation = first_parsed, first_validation
             if not validation["valid"]:
                 validation["warnings"].append(
                     "The generated draft still failed validation; review it carefully before use."
                 )
 
+        if auto_researched:
+            validation["warnings"].insert(
+                0, "Facts do AI tự tra cứu. Hãy mở nguồn kiểm tra trước khi lồng tiếng."
+            )
+
         return {
+            "facts_used": facts,
+            "sources": sources,
+            "auto_researched": auto_researched,
             "error": False,
             "script": parsed["script"],
             "hooks": validation["hooks"],

@@ -914,3 +914,8 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 ## Where I stopped (Session Hand-off State)
 - **Current Status**: T27.5 documentation/full regression completed; Retention mode implementation is done.
 - **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo.
+
+### T28.1: One-click retention outline
+- **Goal**: Topic + one click produces a retention script; facts optional (researched with sources).
+- **Status**: done
+- **How to test**: choose a topic, open "Dựng khung từ đầu", click "Tạo kịch bản". Verified on Windows at `http://127.0.0.1:8001`; full pytest: 172 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).
