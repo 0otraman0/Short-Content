@@ -877,8 +877,40 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **How to test**: `python -m pytest tests/test_retention.py -q` covering mocked Gemini add, delete, toggle, empty/invalid transcript, bad JSON, Gemini failure, exact quote preservation, and code-computed position_pct.
 - **Seed policy**: Start with an empty `data/style_bank.json`; the user adds real references later. No placeholder or fabricated transcripts are allowed.
 
+### T27.2: Retention Script Generation and Pure Validation
+- **Goal**: Reuse `services/gemini_service.py` to generate a retention-structured draft from verified user facts and active Style Bank analysis only. Validate duration, word count, hook, re-hook scaling/placement, question ending, pacing tags, fact safety, and transcript similarity with a pure function; retry validation once and return clear warnings if it still fails.
+- **Files**: `services/retention_service.py`, `tests/test_retention.py`
+- **Requirements**: R3.7.2, R3.7.3, R3.7.5
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_retention.py -q` for durations 15/30/60/180, re-hook scaling, wrong length, missing re-hooks, invented numbers, `[VERIFY]`, bad JSON, Gemini failure, style-reference privacy, and transcript similarity warnings.
+
+### T27.3: Retention Generation Endpoint
+- **Goal**: Expose `POST /api/scripts/generate-retention` with strict request validation for topic, required verified facts, language, duration 15-180 seconds, and active reference IDs; return the validated draft or an explicit error without a fallback script.
+- **Files**: `routers/scripts_router.py`, `tests/test_retention.py`
+- **Requirements**: R3.7.2, R3.7.3, R3.7.5
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_retention.py -q` covering valid endpoint response, invalid duration/facts/IDs, bad JSON, and Gemini failure (23/23 passed).
+
+### T27.4: Retention Mode Frontend
+- **Goal**: Add a Style Bank tab to the existing Topics modal and Retention mode controls/structure preview to the existing outline panel, while preserving the existing flow when disabled.
+- **Files**: `static/index.html`, `static/style.css`, `static/topics.js`, `static/js/core.js`, `static/js/gemini_assistant.js`, `static/app.js`, `tests/test_retention.py`, `tests/test_ui_layout.py`
+- **Requirements**: R3.7.1, R3.7.3, R3.7.4
+- **Owner**: Builder
+- **Status**: todo
+- **How to test**: `node --check static/topics.js static/js/core.js static/js/gemini_assistant.js static/app.js` and `python -m pytest tests/test_retention.py tests/test_ui_layout.py -q`.
+
+### T27.5: Phase 2 Documentation and Full Regression
+- **Goal**: Update CHANGELOG, state hand-off, and verify the complete project without changing dependency manifests or configuration.
+- **Files**: `CHANGELOG.md`, `PLAN.md`, `STATE.md`, `RESUME.txt`
+- **Requirements**: R7.3
+- **Owner**: Builder / Reviewer
+- **Status**: todo
+- **How to test**: `python -m pytest`; do not run `pip install -r requirements.txt`.
+
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: T27.1 Style Bank backend/tests completed and verified; Phase 1 done.
-- **Exact next step**: Wait for approval before starting Phase 2 script generation.
+- **Current Status**: T27.2 and T27.3 backend generation/validation/endpoint completed and verified; Phase 2 done.
+- **Exact next step**: Wait for approval before starting T27.4 frontend.

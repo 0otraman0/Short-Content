@@ -5,7 +5,9 @@ All finished tasks and notable updates are logged here.
 ## [2026-12-11] - Phase 27
 - **T27.1**: Added the Style Bank backend with `data/style_bank.json`, atomic repository persistence, structure-only Gemini analysis, exact transcript quote validation, code-computed re-hook `position_pct`, and list/add/delete/active endpoints. The data file starts empty and is created automatically when needed; failed Gemini calls or invalid JSON save nothing.
 - **T27.1**: Added mocked tests for add, delete, toggle, empty/invalid transcript, bad JSON, Gemini failure, exact quotes, and position calculation.
-- **Verification**: `python -m pytest tests/test_retention.py -q` (7 passed); `python -m pytest` (153 passed, 4 unrelated failures: 1 live Gemini 429 and 3 existing topic-bank assertions). Test passed.
+- **T27.2**: Added retention script generation using the existing Gemini service, exact hook/re-hook sentence checks, duration-scaled re-hook placement, 2.3 words/second timing, fact safety flags, transcript-overlap warnings, and one retry after validation failure.
+- **T27.3**: Added `POST /api/scripts/generate-retention` with duration/facts/reference validation and explicit 400/502 errors without fallback scripts.
+- **Verification**: `python -m pytest tests/test_retention.py -q` (23 passed); `python -m pytest` (169 passed, 4 unrelated failures: 1 live Gemini 429 and 3 existing topic-bank assertions). Test passed.
 
 ## [2026-12-11] - T18.3: Grounded Notice & Source Metadata in Fact-Check UI
 - **Links**: Plan item `T18.3` (`PLAN.md`), Spec `SPEC.md` (`R4.2-R4.4`, `R4.7`).

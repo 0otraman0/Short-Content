@@ -13,6 +13,13 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from main import app
+from services.retention_service import (
+    RetentionService,
+    _build_prompt,
+    expected_rehook_count,
+    parse_retention_response,
+    validate_retention_script,
+)
 from services.style_bank_service import StyleBankService, parse_style_analysis
 
 
@@ -188,3 +195,271 @@ def test_style_bank_api_add_and_list():
 
     assert response.status_code == 200
     assert response.json()["reference"]["transcript"] == "A real transcript."
+
+
+def _valid_retention_response(duration_seconds):
+    hook = "Could a shark live 400 years?"
+    rehook_count = expected_rehook_count(duration_seconds)
+    rehook_texts = [
+        f"But could the truth be stranger than we expected {index}?"
+        for index in range(1, rehook_count + 1)
+    ]
+    payoff = 0.8 * duration_seconds
+    target_words = round(duration_seconds * 2.3)
+    words = hook.split()
+    current = len(words)
+    filler_words = ["A", "new", "detail", "makes", "the", "mystery", "deeper"]
+
+    for index, rehook in enumerate(rehook_texts, start=1):
+        target_position = round(index * payoff / (rehook_count + 1) * 2.3)
+        filler_count = max(0, target_position - current)
+        for filler_index in range(filler_count):
+            words.append(filler_words[filler_index % len(filler_words)])
+        words.extend(rehook.split())
+        current = len(words)
+
+    closing = "Could this mystery change everything?"
+    final_fill = max(0, target_words - current - len(closing.split()))
+    for filler_index in range(final_fill):
+        words.append(filler_words[filler_index % len(filler_words)])
+    words.extend(closing.split())
+    script = " ".join(words)
+
+    return {
+        "script": script,
+        "hook": {"type": "question", "text": hook},
+        "rehooks": [
+            {"type": "question", "text": text}
+            for text in rehook_texts
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("duration", "expected_rehooks"),
+    [(15, 0), (30, 1), (60, 2), (180, 7)],
+)
+def test_retention_structure_scales_with_duration(duration, expected_rehooks):
+    response = _valid_retention_response(duration)
+    result = validate_retention_script(
+        response["script"],
+        duration,
+        response["hook"],
+        response["rehooks"],
+        ["A shark can live 400 years."],
+    )
+
+    assert result["valid"], result["problems"]
+    assert len(result["hooks"]) == expected_rehooks + 1
+    assert result["word_count"] >= duration * 2.3 * 0.90
+    assert result["word_count"] <= duration * 2.3 * 1.10
+    assert result["estimated_seconds"] >= duration * 0.90
+    assert result["estimated_seconds"] <= duration * 1.10
+
+
+def test_missing_rehook_fails_validation():
+    response = _valid_retention_response(60)
+    result = validate_retention_script(
+        response["script"],
+        60,
+        response["hook"],
+        response["rehooks"][:1],
+        ["A shark can live 400 years."],
+    )
+    assert result["valid"] is False
+    assert any("Expected 2 re-hooks" in problem for problem in result["problems"])
+
+
+def test_wrong_length_fails_validation():
+    response = _valid_retention_response(60)
+    short_script = " ".join(response["script"].split()[:40])
+    result = validate_retention_script(
+        short_script,
+        60,
+        response["hook"],
+        response["rehooks"],
+        ["A shark can live 400 years."],
+    )
+    assert result["valid"] is False
+    assert any("Word count" in problem for problem in result["problems"])
+
+
+def test_invented_number_and_verify_marker_are_flagged():
+    response = _valid_retention_response(30)
+    script = response["script"].replace("400 years", "777 years", 1)
+    script = script.replace("Could", "[VERIFY] Could", 1)
+    result = validate_retention_script(
+        script,
+        30,
+        response["hook"],
+        response["rehooks"],
+        ["A shark can live 400 years."],
+    )
+
+    assert any(flag["type"] == "verify_marker" for flag in result["verify_flags"])
+    assert any(flag["text"] == "777" for flag in result["verify_flags"])
+    assert any("Review required" in warning for warning in result["warnings"])
+
+
+def test_bad_json_and_gemini_failure_return_no_script():
+    with pytest.raises(RuntimeError):
+        asyncio.run(
+            RetentionService.generate(
+                topic="A shark mystery",
+                facts=["A shark can live 400 years."],
+                duration_seconds=30,
+                generate_fn=AsyncMock(return_value="not-json"),
+            )
+        )
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(
+            RetentionService.generate(
+                topic="A shark mystery",
+                facts=["A shark can live 400 years."],
+                duration_seconds=30,
+                generate_fn=AsyncMock(side_effect=RuntimeError("Gemini unavailable")),
+            )
+        )
+
+
+def test_validation_retry_once_then_returns_warnings():
+    first = _valid_retention_response(60)
+    first["rehooks"] = first["rehooks"][:1]
+    second = _valid_retention_response(60)
+    generate = AsyncMock(
+        side_effect=[
+            json.dumps(first),
+            json.dumps(second),
+        ]
+    )
+
+    result = asyncio.run(
+        RetentionService.generate(
+            topic="A shark mystery",
+            facts=["A shark can live 400 years."],
+            duration_seconds=60,
+            generate_fn=generate,
+        )
+    )
+
+    assert result["error"] is False
+    assert len(result["hooks"]) == 3
+    assert generate.await_count == 2
+
+
+def test_style_prompt_uses_analysis_only_and_not_transcripts():
+    reference = {
+        "analysis": {
+            "hook_type": "paradox",
+            "hook_text": "SECRET EXACT HOOK",
+            "rehook_points": [{"text": "SECRET EXACT REHOOK", "position_pct": 33.3}],
+            "open_loops": ["loop"],
+            "pacing_notes": "fast",
+            "ending_type": "question",
+        },
+        "transcript": "SECRET TRANSCRIPT CONTENT",
+    }
+    prompt = _build_prompt("topic", ["fact"], 60, [reference])
+
+    assert "SECRET TRANSCRIPT CONTENT" not in prompt
+    assert "SECRET EXACT HOOK" not in prompt
+    assert "SECRET EXACT REHOOK" not in prompt
+    assert '"hook_type": "paradox"' in prompt
+    assert '"rehook_positions_pct"' in prompt
+    assert "33.3" in prompt
+
+
+def test_transcript_overlap_returns_warning():
+    response = _valid_retention_response(30)
+    overlap = "one two three four five six seven eight"
+    response["script"] = f"{overlap}. {response['script']}"
+    result = validate_retention_script(
+        response["script"],
+        30,
+        response["hook"],
+        response["rehooks"],
+        ["A shark can live 400 years."],
+        [{"channel": "Reference", "transcript": overlap}],
+    )
+    assert any("8 or more consecutive words" in warning for warning in result["warnings"])
+
+
+def test_retention_endpoint_returns_structured_draft():
+    client = TestClient(app)
+    generated = {
+        "error": False,
+        "script": "Could a shark live 400 years? Could this mystery change everything?",
+        "hooks": [{"type": "question", "at": 2.61, "text": "Could a shark live 400 years?"}],
+        "word_count": 12,
+        "estimated_seconds": 5.22,
+        "verify_flags": [],
+        "warnings": [],
+        "validation_problems": [],
+    }
+
+    with patch(
+        "routers.scripts_router.RetentionService.generate",
+        new=AsyncMock(return_value=generated),
+    ):
+        response = client.post(
+            "/api/scripts/generate-retention",
+            json={
+                "topic": "A shark mystery",
+                "facts": ["A shark can live 400 years."],
+                "duration_seconds": 30,
+                "active_reference_ids": [],
+                "language": "en",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["script"] == generated["script"]
+    assert response.json()["hooks"][0]["at"] == 2.61
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"topic": "A shark mystery", "facts": ["fact"], "duration_seconds": 14},
+        {"topic": "A shark mystery", "facts": ["fact"], "duration_seconds": 181},
+        {"topic": "A shark mystery", "facts": []},
+    ],
+)
+def test_retention_endpoint_rejects_invalid_input(payload):
+    client = TestClient(app)
+    response = client.post("/api/scripts/generate-retention", json=payload)
+    assert response.status_code == 422
+
+
+def test_retention_endpoint_maps_service_errors():
+    client = TestClient(app)
+    with patch(
+        "routers.scripts_router.RetentionService.generate",
+        new=AsyncMock(side_effect=ValueError("Unknown or inactive Style Bank reference IDs")),
+    ):
+        invalid = client.post(
+            "/api/scripts/generate-retention",
+            json={
+                "topic": "A shark mystery",
+                "facts": ["fact"],
+                "duration_seconds": 60,
+                "active_reference_ids": ["missing"],
+            },
+        )
+    assert invalid.status_code == 400
+
+    with patch(
+        "routers.scripts_router.RetentionService.generate",
+        new=AsyncMock(side_effect=RuntimeError("Gemini JSON invalid")),
+    ):
+        failed = client.post(
+            "/api/scripts/generate-retention",
+            json={
+                "topic": "A shark mystery",
+                "facts": ["fact"],
+                "duration_seconds": 60,
+            },
+        )
+    assert failed.status_code == 502
+    assert "script" not in failed.json()
