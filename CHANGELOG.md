@@ -8,7 +8,7 @@ All finished tasks and notable updates are logged here.
   2. `routers/scripts_router.py`: Added `POST /api/scripts/proofread` accepting `{text, input_type}` with request/response/error logging and 400/502 error handling.
   3. `static/index.html`, `static/js/core.js`, `static/js/proofread.js`, `static/app.js`, `static/style.css`: Added the `🔍 Soát lỗi` toolbar button, summary counts badge, and `#proofread-modal` grouping issues by severity (`critical` red, `major` amber, `minor` grey) with explicit Accept/Reject controls, `Apply accepted`, and `Discard` (never auto-applying).
   4. `tests/test_proofread.py`: Added 7 stubbed unit and FastAPI endpoint tests covering proper noun (`Benjamin-Feir instability`), grammar/homophone (`their sheer size`), hyphen spacing (`glass-flat`, `10-story`), SRT timestamp/order preservation, pacing tag preservation, and Gemini failure/bad JSON handling.
-- **Verification**: `python -m pytest tests/test_proofread.py -v` (7/7 passed), `python -m pytest tests/test_ui_layout.py -q` (16/16 passed), `node --check static/js/proofread.js static/js/core.js static/app.js`, and full `python -m pytest -q` (143 passed, 4 pre-existing failures: 3 `test_topics.py` + 1 live `429` in `test_factcheck_api.py`).
+- **Verification**: `python -m pytest tests/test_proofread.py -v` (7/7 passed), `python -m pytest tests/test_ui_layout.py -q` (16/16 passed), `node --check static/js/proofread.js static/js/core.js static/app.js`, and full `python -m pytest -q` (144 passed, 4 pre-existing failures: 3 `test_topics.py` + 1 live `429` in `test_factcheck_api.py`).
 
 ## [2026-12-10] - Fix: Align In-Editor Karaoke Backdrop Wrapping with `#script-editor`
 - **Changes**:

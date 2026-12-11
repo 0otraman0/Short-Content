@@ -2,12 +2,12 @@
 
 - Scope: YouTube Shorts Narration Tool + In-Editor Karaoke.
 - Git: Branch `main`.
-- Current Phase: T17.8 (Safe Dead Code Removal) DONE; Phase 19 DONE; T18.1–T18.2 DONE; T18.3 TODO.
+- Current Phase: T26.1 (Proofread & Fact-check) DONE; T18.3 (UI grounded notice & source display verification) TODO.
 - Next Session Read First: AGENTS.md -> RESUME.txt -> STATE.md -> PLAN.md; then SPEC.md (behavior) & DESIGN.md (before ANY UI/CSS/HTML).
-- Completed: Phases 0-25, UI Redesign (P-UI-0..P-UI-5), T24.1–T24.3, Phase 25, T17.1, T17.2, T17.4–T17.8, T18.1, T18.2, T19.1–T19.8.
+- Completed: Phases 0-25, UI Redesign (P-UI-0..P-UI-5), T24.1–T24.3, Phase 25, T17.1, T17.2, T17.4–T17.8, T18.1, T18.2, T19.1–T19.8, T26.1.
 - Architecture: 100% 3-Layer (routers/ | services/ | infrastructure/, repositories/) + ES module frontend (`static/js/*.js`).
 - Root Directory: Clean, ONLY main.py exists as Python entry point at root.
-- Verification: `python -m pytest -q` (136 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`, 2026-12-09).
+- Verification: `python -m pytest -q` (144 passed, 4 failed: 3 pre-existing `test_topics.py` + 1 live `429` in `test_factcheck_api.py`, 2026-12-11).
 - Config Management: `infrastructure/config.py` uses `ruamel.yaml` + atomic temp-file `os.replace` + mtime cache.
 - Multi-Provider TTS: Microsoft Edge-TTS + Kokoro Offline AI selectable & auditionable.
 - Speech Sanitization: Eliminates spoken "dash" (—) and "asterisk" (*), keeping compound hyphens.

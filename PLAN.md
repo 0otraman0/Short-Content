@@ -854,6 +854,18 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 26: Proofread & Fact-check (Soát lỗi)
+
+### T26.1: Proofread Script and SRT Corrections
+- **Goal**: Add a read-only proofread workflow for scripts and SRT captions, with severity-grouped issues, explicit Accept/Reject decisions, and user-controlled application of accepted corrections.
+- **Files**: `services/proofread_service.py`, `routers/scripts_router.py`, `static/index.html`, `static/js/core.js`, `static/js/proofread.js`, `static/app.js`, `static/style.css`, `tests/test_proofread.py`
+- **Requirements**: R4.1-R4.7, R7.3
+- **Owner**: Builder / Reviewer
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_proofread.py tests/test_ui_layout.py -q` (23/23 passed), `node --check static/js/proofread.js static/js/core.js static/app.js`, and full `python -m pytest -q` (144 passed, 4 unrelated failures: 3 topic-bank assertions and 1 live Gemini 429).
+
+---
+
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: T17.1, T17.2, T17.4, T18.1, T18.2 hoàn tất; đã dọn sạch các mục tài liệu OCR không còn sử dụng.
-- **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo từ người dùng (hoặc triển khai T18.3 nếu cần).
+- **Current Status**: T26.1 Proofread & Fact-check hoàn tất và đã commit; repository sạch.
+- **Exact next step**: Triển khai T18.3 (UI grounded notice & source display verification) nếu được yêu cầu.
