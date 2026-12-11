@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from services.research_service import is_trusted, research_topic, verify_facts
+from services.research_service import _search_queries, is_trusted, research_topic, verify_facts
 
 PAGE = (
     "Milky seas glow steadily across the ocean at night. "
@@ -27,6 +27,23 @@ PAGE = (
 )
 def test_trusted_domains(url, expected):
     assert is_trusted(url) is expected
+
+
+def test_long_topic_is_split_into_short_search_queries():
+    topic = (
+        "What powers the sudden, intense bioluminescent milky seas in the Indian Ocean? "
+        "Satellites have captured glowing white patches of ocean the size of small countries "
+        "lasting for consecutive nights. Micro"
+    )
+
+    queries = _search_queries(topic)
+
+    assert len(queries) == 3
+    assert all(len(query) <= 80 for query in queries)
+    assert queries[0].startswith("What powers the sudden")
+    assert " OR " not in " ".join(queries)
+    assert queries[1].endswith("NASA")
+    assert queries[2].endswith("university research")
 
 
 def test_invented_quote_and_number_are_rejected():

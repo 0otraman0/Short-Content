@@ -10,7 +10,8 @@ All finished tasks and notable updates are logged here.
 
 ## [2026-12-11] - Phase 29
 - **T29.1** (D-003): Added trusted web research for empty facts when no topic-bank match exists. `ddgs` searches the web, `trafilatura` reads page text, and Gemini extracts facts only from supplied page text. Every accepted fact must have an exact quote and all numbers verified on the source page; failed/unreadable research returns an explicit error and no script. The outline UI displays source URLs with their verified quotes.
-- **Verification**: `node --check static/js/gemini_assistant.js static/app.js`; `python -m pytest tests/test_research.py tests/test_retention.py tests/test_ui_layout.py -q` (53 passed); full `python -m pytest` (182 passed, 4 unrelated failures: 3 existing topic-bank assertions and 1 live Gemini 429).
+- **T29.1 fix**: Shortened each research query to 80 characters, removed the brittle `NASA OR ...` query syntax, and split the topic into separate NASA/university searches. A live check for the reported milky-seas topic returned a trusted National Geographic URL.
+- **Verification**: `node --check static/js/gemini_assistant.js static/app.js`; `python -m pytest tests/test_research.py tests/test_retention.py tests/test_ui_layout.py -q` (54 passed); full `python -m pytest` (183 passed, 4 unrelated failures: 3 existing topic-bank assertions and 1 live Gemini 429).
 
 ## [2026-12-11] - Phase 27
 - **T27.1**: Added the Style Bank backend with `data/style_bank.json`, atomic repository persistence, structure-only Gemini analysis, exact transcript quote validation, code-computed re-hook `position_pct`, and list/add/delete/active endpoints. The data file starts empty and is created automatically when needed; failed Gemini calls or invalid JSON save nothing.

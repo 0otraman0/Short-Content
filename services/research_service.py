@@ -34,6 +34,7 @@ TRUSTED_DOMAINS = (
 MAX_PAGES = 5
 MAX_PAGE_CHARS = 6000
 MIN_FACTS = 3
+MAX_QUERY_CHARS = 80
 
 _NUMBER_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 
@@ -52,6 +53,25 @@ def _normalize(text: str) -> str:
     text = text.replace("\u2019", "'").replace("\u2018", "'")
     text = text.replace("\u201c", '"').replace("\u201d", '"')
     return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _search_queries(topic: str) -> List[str]:
+    compact = re.sub(r"\s+", " ", topic).strip()
+    first_sentence = re.split(r"[.!?]", compact, maxsplit=1)[0].strip()
+    base = first_sentence or compact
+    limit = MAX_QUERY_CHARS - len(" university research")
+    words = []
+    for word in base.split():
+        candidate = " ".join([*words, word])
+        if len(candidate) > limit:
+            break
+        words.append(word)
+    query = " ".join(words).rstrip(" ,;-")
+    return [
+        query,
+        f"{query} NASA",
+        f"{query} university research",
+    ]
 
 
 def verify_facts(items: List[Any], pages: List[Dict[str, str]]) -> List[Dict[str, str]]:
@@ -76,10 +96,9 @@ def verify_facts(items: List[Any], pages: List[Dict[str, str]]) -> List[Dict[str
 
 
 async def _collect_pages(topic: str) -> List[Dict[str, str]]:
-    query = topic[:200]
     urls: List[str] = []
-    for text in (query, f"{query} NASA OR university OR museum research"):
-        for url in await asyncio.to_thread(search_urls, text):
+    for query in _search_queries(topic):
+        for url in await asyncio.to_thread(search_urls, query):
             if is_trusted(url) and url not in urls:
                 urls.append(url)
     candidates = urls[: MAX_PAGES * 2]

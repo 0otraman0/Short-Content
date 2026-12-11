@@ -934,4 +934,4 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Requirements**: R3.7.2, R3.7.3, R3.7.5
 - **Owner**: Builder / Reviewer
 - **Status**: done
-- **How to test**: `node --check static/js/gemini_assistant.js static/app.js`; `python -m pytest tests/test_research.py tests/test_retention.py tests/test_ui_layout.py -q` (53 passed); full pytest: 182 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).
+- **How to test**: `node --check static/js/gemini_assistant.js static/app.js`; `python -m pytest tests/test_research.py tests/test_retention.py tests/test_ui_layout.py -q` (54 passed); live milky-seas query returned a trusted National Geographic URL; full pytest: 183 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).
