@@ -366,6 +366,19 @@ export const DOM = {
     btnCloseImpactModal: document.getElementById('btn-close-impact-modal'),
     btnCloseImpact: document.getElementById('btn-close-impact'),
 
+    // Proofread & Fact-check Modal
+    btnProofread: document.getElementById('btn-proofread'),
+    proofreadModal: document.getElementById('proofread-modal'),
+    proofreadModeBadge: document.getElementById('proofread-mode-badge'),
+    proofreadLoading: document.getElementById('proofread-loading'),
+    proofreadError: document.getElementById('proofread-error'),
+    proofreadResults: document.getElementById('proofread-results'),
+    proofreadSummaryText: document.getElementById('proofread-summary-text'),
+    proofreadGroups: document.getElementById('proofread-groups'),
+    btnCloseProofreadModal: document.getElementById('btn-close-proofread-modal'),
+    btnDiscardProofread: document.getElementById('btn-discard-proofread'),
+    btnApplyProofread: document.getElementById('btn-apply-proofread'),
+
     // Fact Check (R4)
     btnModeFact: document.getElementById('btn-mode-fact'),
     btnModeHypo: document.getElementById('btn-mode-hypo'),

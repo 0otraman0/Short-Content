@@ -4,6 +4,7 @@ Part of 3-Layer Architecture (Infrastructure Layer).
 """
 
 from dataclasses import dataclass
+import difflib
 import logging
 import os
 from pathlib import Path
@@ -156,17 +157,105 @@ def get_word_timings(audio_file: Path) -> List[WordTiming]:
                     words.append(WordTiming(word=cleaned, start=w.start, end=w.end))
     return words
 
+_PACING_TAG_RE = re.compile(r"\[/?[a-zA-Z]+(?:\s+[^\]]+)?\]")
+
+
+def clean_script_for_alignment(script: str) -> str:
+    """Strip pacing tags, emphasis markers, and em-dashes to get spoken reference tokens."""
+    if not script:
+        return ""
+    cleaned = _PACING_TAG_RE.sub(" ", script)
+    cleaned = re.sub(r"\*([^*]+)\*", r"\1", cleaned)
+    cleaned = re.sub(r"—+", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _norm_token(token: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", token.lower())
+
+
+def align_words_to_script(
+    whisper_words: List[WordTiming],
+    reference_script: str,
+) -> List[WordTiming]:
+    """Align Whisper-recognized words to the original script so proper nouns and spelling match."""
+    if not whisper_words or not reference_script or not reference_script.strip():
+        return whisper_words
+
+    clean_ref = clean_script_for_alignment(reference_script)
+    ref_tokens = [tok for tok in clean_ref.split(" ") if tok.strip()]
+    if not ref_tokens:
+        return whisper_words
+
+    norm_w = [_norm_token(w.word) for w in whisper_words]
+    norm_r = [_norm_token(t) for t in ref_tokens]
+
+    sm = difflib.SequenceMatcher(None, norm_w, norm_r, autojunk=False)
+    if sm.ratio() < 0.45:
+        logger.warning(
+            "Whisper/script alignment ratio too low (%.2f); keeping raw Whisper transcription.",
+            sm.ratio(),
+        )
+        return whisper_words
+
+    aligned: List[WordTiming] = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for wi, ri in zip(range(i1, i2), range(j1, j2)):
+                aligned.append(
+                    WordTiming(
+                        word=ref_tokens[ri],
+                        start=whisper_words[wi].start,
+                        end=whisper_words[wi].end,
+                    )
+                )
+        elif tag == "replace":
+            span_start = whisper_words[i1].start
+            span_end = whisper_words[i2 - 1].end
+            count = j2 - j1
+            step = (span_end - span_start) / count if count > 0 else 0.0
+            for offset, ri in enumerate(range(j1, j2)):
+                aligned.append(
+                    WordTiming(
+                        word=ref_tokens[ri],
+                        start=span_start + offset * step,
+                        end=span_start + (offset + 1) * step,
+                    )
+                )
+        elif tag == "insert":
+            gap_start = aligned[-1].end if aligned else (whisper_words[i1].start if i1 < len(whisper_words) else 0.0)
+            gap_end = whisper_words[i1].start if i1 < len(whisper_words) else gap_start + 0.15 * (j2 - j1)
+            if gap_end < gap_start:
+                gap_end = gap_start
+            count = j2 - j1
+            step = (gap_end - gap_start) / count if count > 0 else 0.0
+            for offset, ri in enumerate(range(j1, j2)):
+                aligned.append(
+                    WordTiming(
+                        word=ref_tokens[ri],
+                        start=gap_start + offset * step,
+                        end=gap_start + (offset + 1) * step,
+                    )
+                )
+        # "delete": drop extra Whisper-hallucinated token not in reference script
+
+    return aligned or whisper_words
+
+
 def transcribe_to_srt(
     audio_path: Path,
     output_srt_path: Path,
     model_size: str = DEFAULT_WHISPER_MODEL,
-    device: Optional[str] = None
+    device: Optional[str] = None,
+    reference_script: Optional[str] = None,
 ) -> Path:
     """
     Transcribe audio with faster-whisper and export clean .srt subtitle file
     with natural phrases of about 5-8 words per line.
     P0-5: reuse the cached model from get_whisper_model() instead of
     loading a second model for every export.
+    When reference_script is provided, uses initial_prompt and aligns Whisper
+    word timings back to the script so proper nouns and compound words match.
     """
     audio_path = Path(audio_path)
     output_srt_path = Path(output_srt_path)
@@ -176,10 +265,17 @@ def transcribe_to_srt(
 
     model = get_whisper_model(model_size, device=device)
 
+    clean_ref = clean_script_for_alignment(reference_script) if reference_script else ""
+    transcribe_kwargs = {
+        "word_timestamps": True,
+        "language": "en",
+    }
+    if clean_ref:
+        transcribe_kwargs["initial_prompt"] = clean_ref[:1000]
+
     segments_gen, info = model.transcribe(
         str(audio_path),
-        word_timestamps=True,
-        language="en"
+        **transcribe_kwargs,
     )
 
     words: List[WordTiming] = []
@@ -189,6 +285,9 @@ def transcribe_to_srt(
                 cleaned = w.word.strip()
                 if cleaned:
                     words.append(WordTiming(word=cleaned, start=w.start, end=w.end))
+
+    if reference_script:
+        words = align_words_to_script(words, reference_script)
 
     chunks = chunk_words_for_srt(words, min_words=5, max_words=8)
     srt_content = build_srt_content(chunks)

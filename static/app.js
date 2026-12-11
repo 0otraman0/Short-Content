@@ -78,6 +78,13 @@ import {
     handleApplySafeRewrite
 } from './js/factcheck.js';
 import { checkSystemStatus } from './js/system_status.js';
+import {
+    registerProofreadHooks,
+    handleProofread,
+    handleProofreadListClick,
+    handleApplyProofread,
+    handleDiscardProofread
+} from './js/proofread.js';
 
 window.openAppModal = openModal;
 window.closeAppModal = closeModal;
@@ -396,6 +403,23 @@ async function init() {
     }
     if (DOM.btnCloseImpact) {
         DOM.btnCloseImpact.addEventListener('click', () => closeModal(DOM.impactModal));
+    }
+
+    registerProofreadHooks({ updateStats: updateStatsDisplay, scheduleAutosave });
+    if (DOM.btnProofread) {
+        DOM.btnProofread.addEventListener('click', handleProofread);
+    }
+    if (DOM.btnCloseProofreadModal) {
+        DOM.btnCloseProofreadModal.addEventListener('click', handleDiscardProofread);
+    }
+    if (DOM.btnDiscardProofread) {
+        DOM.btnDiscardProofread.addEventListener('click', handleDiscardProofread);
+    }
+    if (DOM.btnApplyProofread) {
+        DOM.btnApplyProofread.addEventListener('click', handleApplyProofread);
+    }
+    if (DOM.proofreadGroups) {
+        DOM.proofreadGroups.addEventListener('click', handleProofreadListClick);
     }
     if (DOM.btnCloseAutoPaceModal) {
         DOM.btnCloseAutoPaceModal.addEventListener('click', () => closeModal(DOM.autoPaceModal));

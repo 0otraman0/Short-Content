@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from infrastructure.whisper_adapter import (
     WordTiming,
+    align_words_to_script,
     build_srt_content,
     chunk_words_for_srt,
     format_srt_time,
@@ -77,6 +78,32 @@ class TestCaptionsSRT(unittest.TestCase):
         self.assertIn("1\n00:00:", content)
         self.assertIn("-->", content)
         print("SRT transcription test passed. Generated SRT content:\n" + content[:200])
+
+    def test_align_words_to_script_preserves_proper_nouns_and_hyphens(self):
+        script = "[fast]The Benjamin-Feir instability turns a glass-flat ocean deadly.[/fast]"
+        whisper_words = [
+            WordTiming("The", 0.0, 0.2),
+            WordTiming("Benjamin", 0.2, 0.5),
+            WordTiming("Faire", 0.5, 0.8),
+            WordTiming("instability", 0.8, 1.3),
+            WordTiming("turns", 1.3, 1.6),
+            WordTiming("a", 1.6, 1.7),
+            WordTiming("glass", 1.7, 2.0),
+            WordTiming("flat", 2.0, 2.3),
+            WordTiming("ocean", 2.3, 2.7),
+            WordTiming("deadly.", 2.7, 3.1),
+        ]
+        aligned = align_words_to_script(whisper_words, script)
+        words_text = [w.word for w in aligned]
+        self.assertEqual(
+            words_text,
+            ["The", "Benjamin-Feir", "instability", "turns", "a", "glass-flat", "ocean", "deadly."],
+        )
+        # Timestamps merged across replaced spans
+        self.assertAlmostEqual(aligned[1].start, 0.2)
+        self.assertAlmostEqual(aligned[1].end, 0.8)
+        self.assertAlmostEqual(aligned[5].start, 1.7)
+        self.assertAlmostEqual(aligned[5].end, 2.3)
 
 if __name__ == "__main__":
     unittest.main()

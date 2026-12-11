@@ -4,6 +4,7 @@ Orchestrates: TTS narration → Whisper SRT → sources.txt → project.json upd
 """
 
 import asyncio
+import functools
 import json
 import shutil
 from datetime import datetime
@@ -74,7 +75,10 @@ class ExportService:
 
         srt_file = job_dir / "subtitles.srt"
         loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, transcribe_to_srt, audio_file, srt_file)
+        await loop.run_in_executor(
+            None,
+            functools.partial(transcribe_to_srt, audio_file, srt_file, reference_script=script),
+        )
 
         # Step 3 (90%): Write sources.txt
         if progress_callback:

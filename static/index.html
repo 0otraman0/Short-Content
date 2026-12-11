@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>YouTube Shorts Maker - Khoa học &amp; Sự thật</title>
-    <link rel="stylesheet" href="/static/style.css?v=33">
+    <link rel="stylesheet" href="/static/style.css?v=34">
 </head>
 <body>
     <div class="app-layout">
@@ -106,6 +106,7 @@
                         <button id="btn-random-length" class="btn-chip" title="Chọn ngẫu nhiên thời lượng mục tiêu 60-180s"><svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#shuffle"></use></svg> Đổi mục tiêu</button>
                     </div>
                     <div class="editor-toolbar-right">
+                        <button id="btn-proofread" class="btn-secondary" title="Soát lỗi tên riêng, ngữ pháp, dấu câu và phụ đề SRT (chỉ gợi ý, không tự sửa)">🔍 Soát lỗi</button>
                         <button id="btn-evaluate-impact" class="btn-secondary" title="Đánh giá mức độ thu hút và giữ chân người xem Shorts (chỉ đọc, không sửa kịch bản)"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#gauge"></use></svg> Đánh giá impact</button>
                         <button id="btn-topics-toolbar" class="btn-secondary" title="Mở bảng chọn chủ đề"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#sparkles"></use></svg> Chủ đề <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#chevron-down"></use></svg></button>
                         <details class="cheatsheet-dropdown">
@@ -701,6 +702,32 @@
         </div>
     </dialog>
 
+    <!-- Proofread & Fact-check Modal -->
+    <dialog id="proofread-modal" class="app-dialog modal-card modal-card-lg">
+        <div class="modal-header">
+            <h3>🔍 Soát lỗi &amp; Kiểm tra thuật ngữ <span id="proofread-mode-badge" class="proofread-mode-badge">Script</span></h3>
+            <button id="btn-close-proofread-modal" class="btn-icon" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#x"></use></svg></button>
+        </div>
+        <div class="modal-body">
+            <div id="proofread-loading" class="loading-note hidden">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="/static/icons.svg#loader"></use></svg>
+                <span>Đang soát lỗi bằng Gemini...</span>
+            </div>
+            <div id="proofread-error" class="impact-error hidden"></div>
+            <div id="proofread-results" class="hidden">
+                <div class="proofread-summary-bar">
+                    <span>Tổng kết: <strong id="proofread-summary-text">0 critical, 0 major, 0 minor</strong></span>
+                    <span class="proofread-hint">Chỉ áp dụng những sửa lỗi bạn bấm Accept.</span>
+                </div>
+                <div id="proofread-groups" class="proofread-groups"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button id="btn-discard-proofread" type="button" class="btn-secondary">Discard</button>
+            <button id="btn-apply-proofread" type="button" class="btn-primary" disabled>Apply accepted</button>
+        </div>
+    </dialog>
+
     <!-- Shared Confirm / Prompt Dialog -->
     <dialog id="app-dialog" class="app-dialog modal-card modal-card-xs">
         <div class="modal-header">
@@ -723,7 +750,7 @@
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Main Client Script -->
-    <script type="module" src="/static/app.js?v=34"></script>
+    <script type="module" src="/static/app.js?v=35"></script>
     <script src="/static/topics.js?v=28"></script>
 </body>
 </html>
