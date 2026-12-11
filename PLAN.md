@@ -935,3 +935,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder / Reviewer
 - **Status**: done
 - **How to test**: `node --check static/js/gemini_assistant.js static/app.js`; `python -m pytest tests/test_research.py tests/test_retention.py tests/test_ui_layout.py -q` (54 passed); live milky-seas query returned a trusted National Geographic URL; full pytest: 183 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).
+
+### T29.2: Preserve karaoke after playback ends
+- **Goal**: Keep the in-editor read-along visible at the end of playback and preserve the final word as a paused marker instead of clearing the overlay.
+- **Files**: `static/app.js`, `tests/test_ui_layout.py`
+- **Requirements**: R1.6
+- **Owner**: Builder / Reviewer
+- **Status**: done
+- **How to test**: `node --check static/app.js static/js/pacing_karaoke.js`; `python -m pytest tests/test_ui_layout.py -q` (18 passed); full pytest: 183 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).

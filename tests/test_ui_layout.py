@@ -439,6 +439,8 @@ class TestUILayout(unittest.TestCase):
         self.assertNotIn('id="btn-exit-karaoke"', html_text)
         self.assertIn(".karaoke-word.paused", css_text)
         self.assertIn("Bản cũ (đã sửa chữ)", app_js)
+        self.assertIn("state.karaokePausedRange = { start: lastRange.start, end: lastRange.end }", app_js)
+        self.assertIn("DOM.audioPlayer.addEventListener('ended'", app_js)
 
     def test_t27_4_retention_mode_ui_and_style_bank_tab(self):
         html_text = HTML_FILE.read_text(encoding="utf-8")

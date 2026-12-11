@@ -237,7 +237,14 @@ async function init() {
             }
         });
         DOM.audioPlayer.addEventListener('ended', () => {
-            hideInEditorKaraoke();
+            if (state.karaokeRanges && state.karaokeRanges.length > 0) {
+                const lastRange = state.karaokeRanges[state.karaokeRanges.length - 1];
+                state.karaokePausedRange = { start: lastRange.start, end: lastRange.end };
+                state.karaokeActiveIndex = -1;
+                renderKaraokeBackdrop();
+            } else {
+                hideInEditorKaraoke();
+            }
         });
     }
 
