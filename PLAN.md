@@ -866,6 +866,19 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 
 ---
 
+## Phase 27: Retention Mode (Style Bank + Structured Generation)
+
+### T27.1: Style Bank Data, Repository, Service, and API
+- **Goal**: Add `data/style_bank.json` and a 3-layer Style Bank workflow that creates the file if missing, validates/persists reference scripts verbatim, asks Gemini once to extract structure-only analysis with exact quote text, computes re-hook `position_pct` from word position, lists references, deletes references, and toggles active status.
+- **Files**: `data/style_bank.json`, `repositories/style_bank_repository.py`, `services/style_bank_service.py`, `routers/style_bank_router.py`, `routers/__init__.py`, `main.py`, `tests/test_retention.py`
+- **Requirements**: R3.7.1, R7.3
+- **Owner**: Builder
+- **Status**: done
+- **How to test**: `python -m pytest tests/test_retention.py -q` covering mocked Gemini add, delete, toggle, empty/invalid transcript, bad JSON, Gemini failure, exact quote preservation, and code-computed position_pct.
+- **Seed policy**: Start with an empty `data/style_bank.json`; the user adds real references later. No placeholder or fabricated transcripts are allowed.
+
+---
+
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: T18.3 UI grounded notice & source display verification hoàn tất và đã commit; repository sạch.
-- **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo.
+- **Current Status**: T27.1 Style Bank backend/tests completed and verified; Phase 1 done.
+- **Exact next step**: Wait for approval before starting Phase 2 script generation.
