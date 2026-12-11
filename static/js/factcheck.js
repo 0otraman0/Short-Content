@@ -198,6 +198,26 @@ export function renderHypothesisView(data) {
 
     const container = document.createElement('div');
     container.className = 'hypothesis-view';
+    const groundedUrls = new Set(
+        (data.grounding_sources || [])
+            .map(source => source && source.uri)
+            .filter(Boolean)
+    );
+    const claimUrlsAt = (index) => {
+        const urls = data.claims && data.claims[index] && data.claims[index].urls;
+        return Array.isArray(urls)
+            ? urls.filter(url => groundedUrls.has(url))
+            : [];
+    };
+    const sourceHtml = (urls, source) => {
+        if (urls.length === 0) {
+            return '<div class="hypo-source-row claim-empty-url">Chưa có nguồn</div>';
+        }
+        return urls.map(url => {
+            const label = source.site_name || source.page_title || url;
+            return `<div class="hypo-source-row"><a class="claim-url-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(label)}</a></div>`;
+        }).join('');
+    };
 
     const headerHtml = `
         <div class="hypo-summary-card">
@@ -240,12 +260,12 @@ export function renderHypothesisView(data) {
                     ${iconSvg('pin', 'icon-sm')} Sự thật đã quan sát &amp; chứng minh (${facts.length}):
                 </div>
                 <div class="hypo-list">
-                    ${facts.map(f => {
+                    ${facts.map((f, index) => {
                         const s = (f.sources && f.sources[0]) || {};
                         return `
                             <div class="hypo-card is-established">
                                 <div class="hypo-card-title">${escapeHtml(f.fact || '')}</div>
-                                ${s.url ? `<div class="hypo-source-row"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
+                                ${sourceHtml(claimUrlsAt(index), s)}
                                 ${s.quote ? `<div class="claim-quote">“${escapeHtml(s.quote)}”</div>` : ''}
                                 ${s.read_this_part ? `<div class="claim-read-part">${iconSvg('book', 'icon-sm')} Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
                             </div>
@@ -265,7 +285,7 @@ export function renderHypothesisView(data) {
                     ${iconSvg('lightbulb', 'icon-sm')} Các giả thuyết khoa học đang cạnh tranh (${hypos.length}):
                 </div>
                 <div class="hypo-list">
-                    ${hypos.map(h => {
+                    ${hypos.map((h, index) => {
                         const supMap = {
                             'LEADING': { text: 'CHỦ ĐẠO', cls: 'support-leading' },
                             'COMPETING': { text: 'CẠNH TRANH', cls: 'support-competing' },
@@ -285,7 +305,7 @@ export function renderHypothesisView(data) {
                                 </div>
                                 ${h.evidence_for ? `<div class="hypo-evidence-for">${iconSvg('check', 'icon-sm')} <strong>Ủng hộ:</strong> ${escapeHtml(h.evidence_for)}</div>` : ''}
                                 ${h.evidence_against ? `<div class="hypo-evidence-against">${iconSvg('x', 'icon-sm')} <strong>Chống lại:</strong> ${escapeHtml(h.evidence_against)}</div>` : ''}
-                                ${s.url ? `<div class="hypo-source-row"><a class="claim-url-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(s.site_name || s.url)}</a></div>` : ''}
+                                ${sourceHtml(claimUrlsAt(facts.length + index), s)}
                                 ${s.quote ? `<div class="claim-quote">“${escapeHtml(s.quote)}”</div>` : ''}
                                 ${s.read_this_part ? `<div class="claim-read-part">${iconSvg('book', 'icon-sm')} Đọc: ${escapeHtml(s.read_this_part)}</div>` : ''}
                             </div>

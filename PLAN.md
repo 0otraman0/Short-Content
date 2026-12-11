@@ -919,3 +919,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Goal**: Topic + one click produces a retention script; empty facts use a matching topic-bank entry, otherwise stop with `Hãy nhập facts`; one-fact drafts never invent re-hooks.
 - **Status**: done
 - **How to test**: `python -m pytest tests/test_retention.py -q` (26 passed); full pytest: 173 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).
+
+### T28.2: Grounded-only fact-check links
+- **Goal**: Render hypothesis sources only from Google Search-grounded claim URLs; show `Chưa có nguồn` when unavailable; keep `sources.txt` free of model-authored URLs.
+- **Files**: `static/js/factcheck.js`, `tests/test_factcheck.py`, `tests/test_ui_layout.py`, `tests/test_export_pipeline.py`
+- **Requirements**: R4.2, R4.3, R4.4, R4.9, R5.4
+- **Owner**: Builder / Reviewer
+- **Status**: done
+- **How to test**: `node --check static/js/factcheck.js`; `python -m pytest tests/test_factcheck.py tests/test_ui_layout.py -q` (24 passed); `python -m pytest tests/test_export_pipeline.py -q` (1 passed); full pytest: 173 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).

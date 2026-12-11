@@ -111,7 +111,11 @@ class TestFactCheck(unittest.TestCase):
             "topic": "Wow! Signal",
             "type": "HYPOTHESIS",
             "established_facts": [
-                {"fact": "Detected in 1977 at 1420 MHz.", "status": "CONFIRMED", "sources": []}
+                {
+                    "fact": "Detected in 1977 at 1420 MHz.",
+                    "status": "CONFIRMED",
+                    "sources": [{"url": "https://invented-by-llm.example/fake"}],
+                }
             ],
             "hypotheses": [
                 {
@@ -121,7 +125,7 @@ class TestFactCheck(unittest.TestCase):
                     "support_level": "COMPETING",
                     "evidence_for": "Hydrogen cloud emission",
                     "evidence_against": "Disputed by Big Ear team",
-                    "sources": [],
+                    "sources": [{"url": "https://invented-by-llm.example/fake-hypothesis"}],
                 }
             ],
             "scientific_consensus": "OPEN_DEBATE",
@@ -144,6 +148,8 @@ class TestFactCheck(unittest.TestCase):
         self.assertTrue(res["grounded"])
         self.assertEqual(res["claims"][0]["label"], "ĐÃ CHỨNG MINH")
         self.assertEqual(res["claims"][1]["label"], "CHƯA RÕ")
+        self.assertEqual(res["claims"][0]["urls"], [real_url])
+        self.assertEqual(res["claims"][1]["urls"], [])
 
 
 if __name__ == "__main__":

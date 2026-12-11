@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient
 from main import app, PROJECTS_DIR
+from repositories.project_repository import ProjectRepository
 
 def test_full_export_pipeline():
     client = TestClient(app)
@@ -31,6 +32,22 @@ def test_full_export_pipeline():
             ]
         })
         assert update_res.status_code == 200
+
+        repository = ProjectRepository()
+        project_data = repository.get_project(proj_id)
+        project_data["factcheck_result"] = {
+            "grounding_sources": [
+                {"uri": "https://en.wikipedia.org/wiki/Greenland_shark"}
+            ],
+            "established_facts": [
+                {
+                    "sources": [
+                        {"url": "https://invented-by-llm.example/fake-source"}
+                    ]
+                }
+            ],
+        }
+        repository.save_project(project_data)
 
         # 2. Trigger background export
         export_res = client.post(f"/api/projects/{proj_id}/export")
@@ -86,6 +103,7 @@ def test_full_export_pipeline():
         sources_text = sources_res.text
         assert "Greenland shark" in sources_text
         assert "ĐÃ CHỨNG MINH" in sources_text
+        assert "invented-by-llm.example" not in sources_text
 
         # Verify files on disk (Root and isolated job directory R5.8)
         folder = PROJECTS_DIR / proj_id

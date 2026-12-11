@@ -423,6 +423,9 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("source.domain", app_js)
         self.assertIn("new URL(url).hostname", app_js)
         self.assertIn("noticeText", app_js)
+        self.assertIn("claimUrlsAt", app_js)
+        self.assertIn("Chưa có nguồn", app_js)
+        self.assertNotIn("${s.url}", app_js)
 
     def test_p_ui_5_inline_karaoke_and_full_preview_default(self):
         """Regression checks for P-UI-5 inline mirror karaoke backdrop, pause marker, and full-script preview priority."""
