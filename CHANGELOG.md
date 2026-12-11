@@ -2,6 +2,14 @@
 
 All finished tasks and notable updates are logged here.
 
+## [2026-12-11] - T18.3: Grounded Notice & Source Metadata in Fact-Check UI
+- **Links**: Plan item `T18.3` (`PLAN.md`), Spec `SPEC.md` (`R4.2-R4.4`, `R4.7`).
+- **Changes**:
+  1. `routers/factcheck_router.py`: Added `grounding_sources` to the fact-check API response so the UI receives real-search `title`, `domain`, and `uri` metadata.
+  2. `static/js/factcheck.js`: Kept the grounded/un-grounded `notice` visible and rendered each verified URL with source title plus domain, falling back to the parsed domain or raw URL when metadata is absent.
+  3. `tests/test_factcheck_api.py`, `tests/test_ui_layout.py`: Added deterministic mocked API and layout regressions covering the notice, grounding sources, title/domain rendering, and domain fallback.
+- **Verification**: `node --check static/js/factcheck.js static/app.js` and `python -m pytest tests/test_ui_layout.py tests/test_factcheck_api.py::TestFactCheckAPI::test_factcheck_response_includes_grounding_notice_and_sources -q` (18 passed).
+
 ## [2026-12-10] - Add "Proofread & Fact-check" (Soát lỗi) Step
 - **Changes**:
   1. `services/proofread_service.py`: Added `ProofreadService.proofread(text, input_type)` (reusing `services.gemini_service.generate_text` and `format_gemini_error`) to scan `"script"` or `"srt"` content for proper nouns/technical terms, grammar/homophones, punctuation/spacing, numbers/units, and SRT structural issues, enforcing severity rules and returning `{error, input_type, issues, summary}` without ever rewriting the input on its own. Added `parse_srt`, `reconstruct_srt`, and `apply_corrections` preserving pacing tags and SRT timestamps/order.

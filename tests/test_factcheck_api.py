@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -67,6 +68,52 @@ class TestFactCheckAPI(unittest.TestCase):
             self.assertIn("scientific_consensus", hypo_data)
             self.assertIn("hypotheses", hypo_data)
 
+        finally:
+            self.client.delete(f"/api/projects/{proj_id}")
+
+    def test_factcheck_response_includes_grounding_notice_and_sources(self):
+        create_res = self.client.post("/api/projects", json={
+            "title": "Grounded Factcheck API Test",
+            "script": "Greenland sharks can live for centuries."
+        })
+        self.assertEqual(create_res.status_code, 200)
+        proj_id = create_res.json()["id"]
+
+        grounded_result = {
+            "success": True,
+            "grounded": True,
+            "grounding_sources": [
+                {
+                    "uri": "https://www.nature.com/articles/example",
+                    "title": "Longevity of Greenland sharks",
+                    "domain": "nature.com",
+                }
+            ],
+            "notice": "Kết quả có đối chiếu Google Search thực tế.",
+            "claims": [
+                {
+                    "id": "claim_1",
+                    "text": "Greenland sharks can live for centuries.",
+                    "sentence": "Greenland sharks can live for centuries.",
+                    "label": "ĐÃ CHỨNG MINH",
+                    "urls": ["https://www.nature.com/articles/example"],
+                    "evidence": "A peer-reviewed source supports the claim.",
+                }
+            ],
+        }
+
+        try:
+            with patch(
+                "routers.factcheck_router.FactCheckService.extract_and_verify",
+                new=AsyncMock(return_value=grounded_result),
+            ):
+                response = self.client.post(f"/api/projects/{proj_id}/factcheck")
+
+            self.assertEqual(response.status_code, 200)
+            body = response.json()
+            self.assertTrue(body["grounded"])
+            self.assertIn("Google Search", body["notice"])
+            self.assertEqual(body["grounding_sources"], grounded_result["grounding_sources"])
         finally:
             self.client.delete(f"/api/projects/{proj_id}")
 

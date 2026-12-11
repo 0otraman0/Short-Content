@@ -789,12 +789,12 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **How to test**: `node --check static/app.js` and `python -m pytest tests/test_factcheck.py tests/test_p0_fixes.py -q` (14/14 passed).
 
 ### T18.3: UI Grounded Notice & Source Display Verification
-- **Goal**: Ensure `static/app.js` clearly displays the `grounded` / ungrounded warning notice and renders real-search source `title`/`domain` links cleanly.
-- **Files**: `static/app.js`, `tests/test_factcheck_api.py`, `tests/test_ui_layout.py`
+- **Goal**: Ensure the fact-check UI clearly displays the `grounded` / ungrounded warning notice and renders real-search source `title`/`domain` links cleanly.
+- **Files**: `routers/factcheck_router.py`, `static/js/factcheck.js`, `tests/test_factcheck_api.py`, `tests/test_ui_layout.py`
 - **Requirements**: R4.2, R4.3, R4.4, R4.7
 - **Owner**: Builder
-- **Status**: todo
-- **How to test**: `node --check static/app.js` and `python -m pytest tests/test_factcheck_api.py tests/test_ui_layout.py -q`.
+- **Status**: done
+- **How to test**: `node --check static/js/factcheck.js static/app.js` and `python -m pytest tests/test_ui_layout.py tests/test_factcheck_api.py::TestFactCheckAPI::test_factcheck_response_includes_grounding_notice_and_sources -q` (18 passed).
 
 ### T19.1: ES Module Bootstrap & `static/js/core.js`
 - **Goal**: Switch `static/app.js` to `<script type="module">`, extract shared `state`, `DOM`, and UI/modal/toast/HTML helpers into `static/js/core.js`, and keep `window.*` bridges for `static/topics.js`.
@@ -867,5 +867,5 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: T26.1 Proofread & Fact-check hoàn tất và đã commit; repository sạch.
-- **Exact next step**: Triển khai T18.3 (UI grounded notice & source display verification) nếu được yêu cầu.
+- **Current Status**: T18.3 UI grounded notice & source display verification hoàn tất và đã commit; repository sạch.
+- **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo.

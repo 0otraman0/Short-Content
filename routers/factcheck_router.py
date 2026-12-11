@@ -52,6 +52,7 @@ async def api_project_factcheck(project_id: str, mode: Optional[str] = "fact"):
             "mode": mode or "fact",
             "claims": claims,
             "grounded": result.get("grounded", False),
+            "grounding_sources": result.get("grounding_sources", []),
             "notice": result.get("notice", ""),
         }
         for k in ("type", "topic", "scientific_consensus", "safe_wording_for_video", "overall_verdict", "summary", "established_facts", "hypotheses"):

@@ -15,6 +15,9 @@ export function renderClaimsList(claims) {
 
     const fcMeta = state.currentProject && state.currentProject.factcheck_result;
     const noticeText = fcMeta && fcMeta.notice ? String(fcMeta.notice).trim() : '';
+    const groundingSources = fcMeta && Array.isArray(fcMeta.grounding_sources)
+        ? fcMeta.grounding_sources
+        : [];
 
     if (DOM.factcheckDisclaimer) {
         const span = DOM.factcheckDisclaimer.querySelector('span');
@@ -43,7 +46,7 @@ export function renderClaimsList(claims) {
         card.className = `claim-card ${isProven ? 'status-proven' : 'status-unclear'}`;
 
         const urlsHtml = (claim.urls && claim.urls.length > 0)
-            ? claim.urls.map(u => `<a class="claim-url-link" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(u)}</a>`).join('')
+            ? claim.urls.map(u => renderSourceLink(u, groundingSources)).join('')
             : '<span class="claim-empty-url">Chưa có link nguồn tài liệu</span>';
 
         card.innerHTML = `
@@ -114,6 +117,25 @@ export function renderClaimsList(claims) {
 
         DOM.claimsList.appendChild(card);
     });
+}
+
+function renderSourceLink(url, groundingSources) {
+    const source = groundingSources.find((item) => item && item.uri === url) || {};
+    let domain = source.domain || '';
+    if (!domain) {
+        try {
+            domain = new URL(url).hostname.replace(/^www\./i, '');
+        } catch (_) {
+            domain = '';
+        }
+    }
+
+    const title = source.title || source.page_title || source.site_name || '';
+    const label = title && domain
+        ? `${title} · ${domain}`
+        : title || domain || url;
+
+    return `<a class="claim-url-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${iconSvg('link', 'icon-sm')} ${escapeHtml(label)}</a>`;
 }
 
 function highlightSentenceInEditor(sentence) {

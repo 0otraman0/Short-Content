@@ -412,6 +412,18 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("status-meta", app_js)
         self.assertIn("status-meta", css_text)
 
+    def test_t18_3_grounded_notice_and_source_metadata_rendering(self):
+        """T18.3: Fact-check UI exposes grounding warnings and source title/domain."""
+        app_js = _read_app_bundle()
+
+        self.assertIn("grounding_sources", app_js)
+        self.assertIn("renderSourceLink", app_js)
+        self.assertIn("source.title", app_js)
+        self.assertIn("source.page_title", app_js)
+        self.assertIn("source.domain", app_js)
+        self.assertIn("new URL(url).hostname", app_js)
+        self.assertIn("noticeText", app_js)
+
     def test_p_ui_5_inline_karaoke_and_full_preview_default(self):
         """Regression checks for P-UI-5 inline mirror karaoke backdrop, pause marker, and full-script preview priority."""
         html_text = HTML_FILE.read_text(encoding="utf-8")
