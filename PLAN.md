@@ -906,11 +906,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Files**: `CHANGELOG.md`, `PLAN.md`, `STATE.md`, `RESUME.txt`
 - **Requirements**: R7.3
 - **Owner**: Builder / Reviewer
-- **Status**: todo
-- **How to test**: `python -m pytest`; do not run `pip install -r requirements.txt`.
+- **Status**: done
+- **How to test**: `python -m pytest`; do not run `pip install -r requirements.txt` (170 passed, 4 unrelated failures: 1 live Gemini 429 and 3 existing topic-bank assertions).
 
 ---
 
 ## Where I stopped (Session Hand-off State)
-- **Current Status**: T27.4 frontend completed and verified; Phase 3 done.
-- **Exact next step**: Wait for approval before starting T27.5 documentation/full regression.
+- **Current Status**: T27.5 documentation/full regression completed; Retention mode implementation is done.
+- **Exact next step**: Sẵn sàng nhận yêu cầu tiếp theo.

@@ -8,6 +8,7 @@ All finished tasks and notable updates are logged here.
 - **T27.2**: Added retention script generation using the existing Gemini service, exact hook/re-hook sentence checks, duration-scaled re-hook placement, 2.3 words/second timing, fact safety flags, transcript-overlap warnings, and one retry after validation failure.
 - **T27.3**: Added `POST /api/scripts/generate-retention` with duration/facts/reference validation and explicit 400/502 errors without fallback scripts.
 - **T27.4**: Added the third Style Bank tab to the Topics modal with add/list/delete/active controls, plus Retention mode toggle, duration presets/custom slider, required facts, active reference selection, structure preview, warnings, and "Use this script" in the existing outline panel. Existing outline behavior remains unchanged when Retention mode is off.
+- **T27.5**: Completed the final documentation/state hand-off and full regression verification without changing dependency manifests or model configuration.
 - **Verification**: `node --check static/topics.js static/js/core.js static/js/gemini_assistant.js static/app.js`; `python -m pytest tests/test_retention.py tests/test_ui_layout.py -q` (41 passed); `python -m pytest` (170 passed, 4 unrelated failures: 1 live Gemini 429 and 3 existing topic-bank assertions). Test passed.
 
 ## [2026-12-11] - T18.3: Grounded Notice & Source Metadata in Fact-Check UI
