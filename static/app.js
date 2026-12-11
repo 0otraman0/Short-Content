@@ -70,7 +70,7 @@ import {
     handleAutoPace,
     handleApplyAutoPace,
     handleEvaluateImpact
-} from './js/gemini_assistant.js?v=3';
+} from './js/gemini_assistant.js?v=4';
 import {
     renderClaimsList,
     renderHypothesisView,

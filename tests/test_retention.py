@@ -487,7 +487,7 @@ def test_retention_endpoint_maps_service_errors():
 
 def test_empty_facts_use_matching_topic_bank_entry_without_search():
     response = _valid_retention_response(30)
-    search = AsyncMock()
+    research = AsyncMock()
     generate = AsyncMock(return_value=json.dumps(response))
 
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -505,7 +505,7 @@ def test_empty_facts_use_matching_topic_bank_entry_without_search():
             facts=[],
             duration_seconds=30,
             generate_fn=generate,
-            search_fn=search,
+            research_fn=research,
             topic_bank_path=topic_bank_path,
         ))
 
@@ -514,11 +514,16 @@ def test_empty_facts_use_matching_topic_bank_entry_without_search():
         "One spin of Venus takes 243 Earth days, but one orbit around the Sun takes only 225 Earth days."
     ]
     assert result["sources"] == [{"title": "Nature Astronomy", "uri": "Nature Astronomy"}]
-    search.assert_not_awaited()
+    research.assert_not_awaited()
 
 
-def test_empty_facts_without_topic_bank_match_require_manual_facts():
-    search = AsyncMock()
+def test_empty_facts_without_topic_bank_match_use_verified_research():
+    response = _valid_retention_response(30)
+    research = AsyncMock(return_value=(["A verified fact."], [{
+        "title": "nasa.gov",
+        "uri": "https://nasa.gov/a",
+        "quotes": ["A verified quote from the page."],
+    }]))
     generate = AsyncMock()
 
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -531,15 +536,28 @@ def test_empty_facts_without_topic_bank_match_require_manual_facts():
             "status": "unused",
         }]), encoding="utf-8")
 
-        with pytest.raises(ValueError, match="Hãy nhập facts"):
-            asyncio.run(RetentionService.generate(
-                topic="An unknown topic",
-                facts=[],
-                duration_seconds=30,
-                generate_fn=generate,
-                search_fn=search,
-                topic_bank_path=topic_bank_path,
-            ))
+        result = asyncio.run(RetentionService.generate(
+            topic="An unknown topic",
+            facts=[],
+            duration_seconds=30,
+            generate_fn=AsyncMock(return_value=json.dumps(response)),
+            research_fn=research,
+            topic_bank_path=topic_bank_path,
+        ))
 
-    search.assert_not_awaited()
+    assert result["facts_used"] == ["A verified fact."]
+    assert result["sources"][0]["quotes"] == ["A verified quote from the page."]
+    research.assert_awaited_once()
+
+
+def test_failed_research_gives_no_script():
+    generate = AsyncMock()
+    with pytest.raises(RuntimeError):
+        asyncio.run(RetentionService.generate(
+            topic="An unknown topic",
+            facts=[],
+            duration_seconds=30,
+            generate_fn=generate,
+            research_fn=AsyncMock(side_effect=RuntimeError("no sources")),
+        ))
     generate.assert_not_awaited()

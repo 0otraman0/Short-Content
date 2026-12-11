@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from repositories.style_bank_repository import StyleBankRepository
-from services.gemini_service import format_gemini_error, generate_grounded_text, generate_text
+from services.gemini_service import format_gemini_error, generate_text
+from services.research_service import research_topic
 from services.topic_service import load_topics
 
 logger = logging.getLogger(__name__)
@@ -513,7 +514,7 @@ class RetentionService:
         language: str = "en",
         generate_fn: Optional[Callable[..., Awaitable[str]]] = None,
         style_bank_path: Optional[Path] = None,
-        search_fn: Optional[Callable[..., Awaitable[Dict[str, Any]]]] = None,
+        research_fn: Optional[Callable[..., Awaitable[Any]]] = None,
         topic_bank_path: Optional[Path] = None,
     ) -> Dict[str, Any]:
         topic = (topic or "").strip()
@@ -542,12 +543,16 @@ class RetentionService:
         references = [active_by_id[reference_id] for reference_id in active_reference_ids]
 
         auto_researched = not facts
-        sources: List[Dict[str, str]] = []
+        sources: List[Dict[str, Any]] = []
         if auto_researched:
             topic_bank_match = _facts_from_topic_bank(topic, topic_bank_path)
-            if topic_bank_match is None:
-                raise ValueError("Hãy nhập facts")
-            facts, sources = topic_bank_match
+            if topic_bank_match is not None:
+                facts, sources = topic_bank_match
+            else:
+                facts, sources = await (research_fn or research_topic)(
+                    topic,
+                    expected_rehook_count(duration_seconds) + 4,
+                )
 
         prompt = _build_prompt(topic, facts, duration_seconds, references)
         logger.info(
@@ -625,7 +630,7 @@ class RetentionService:
 
         if auto_researched:
             validation["warnings"].insert(
-                0, "Facts được lấy từ ngân hàng chủ đề. Hãy mở nguồn kiểm tra trước khi lồng tiếng."
+                0, "Facts được lấy từ nguồn đã xác minh. Hãy mở nguồn kiểm tra trước khi lồng tiếng."
             )
 
         return {

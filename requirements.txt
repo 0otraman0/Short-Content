@@ -8,3 +8,5 @@ faster-whisper==1.2.1
 google-genai==3.6.1
 kokoro-onnx==0.6.1
 numpy==2.5.5
+ddgs==9.16.1
+trafilatura==2.4.0

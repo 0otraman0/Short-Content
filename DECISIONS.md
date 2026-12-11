@@ -92,3 +92,7 @@
 ## D-002. Retention structure is the only outline flow; facts may be researched
 - **Choice**: The outline panel always calls `/api/scripts/generate-retention`. Empty facts are filled by Google Search grounding; ungrounded answers are refused.
 - **Reason**: The user wants to pick a topic and click once. This differs from SPEC R3.7.2 (facts required); SPEC.md was not edited.
+
+## D-003. Trusted web research for empty retention facts
+- **Choice**: If an empty-facts topic does not match `data/topics.json`, search with `ddgs`, read trusted domains with `trafilatura`, and ask Gemini to extract facts only from supplied page text. Keep a fact only when its exact quote and numbers are present on the source page.
+- **Reason**: Google Search grounding can hit free-tier quota limits and model-authored URLs can be dead. This keeps source links tied to pages actually fetched and verifies model output against their text.

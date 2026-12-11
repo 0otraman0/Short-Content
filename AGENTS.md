@@ -22,7 +22,7 @@ At the start of a session read ONLY STATE.md (AGENTS.md loads automatically). Th
 - Fix bugs with the smallest possible change. Never rewrite a whole module to fix a small bug.
 - After each task: update PLAN.md status, add a line to CHANGELOG.md, make a git commit, then summarize in Vietnamese in 3-5 lines and tell me how to test it.
 - Windows only: use pathlib, no bash-only commands.
-- Free tools only. The only external API allowed is Gemini (free key in .env).
+- Free tools only. The only external API allowed is Gemini (free key in .env), plus free web search and page reading via ddgs/trafilatura (D-003).
 
 ## Reading budget
 - Do NOT read CHANGELOG.md or DECISIONS.md at the start. Read them only when a task needs them.

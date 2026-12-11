@@ -927,3 +927,11 @@ Rules: One task at a time. Builder touches ONLY the files listed for that task. 
 - **Owner**: Builder / Reviewer
 - **Status**: done
 - **How to test**: `node --check static/js/factcheck.js`; `python -m pytest tests/test_factcheck.py tests/test_ui_layout.py -q` (24 passed); `python -m pytest tests/test_export_pipeline.py -q` (1 passed); full pytest: 173 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).
+
+### T29.1: Trusted-source research for empty facts
+- **Goal**: If no topic-bank match exists, search trusted web pages with ddgs/trafilatura and accept only Gemini-extracted facts whose exact quote and numbers are verified on the fetched page.
+- **Files**: `AGENTS.md`, `requirements.txt`, `infrastructure/web_research.py`, `services/research_service.py`, `services/retention_service.py`, `static/app.js`, `static/index.html`, `static/js/gemini_assistant.js`, `tests/test_research.py`, `tests/test_retention.py`, `tests/test_ui_layout.py`
+- **Requirements**: R3.7.2, R3.7.3, R3.7.5
+- **Owner**: Builder / Reviewer
+- **Status**: done
+- **How to test**: `node --check static/js/gemini_assistant.js static/app.js`; `python -m pytest tests/test_research.py tests/test_retention.py tests/test_ui_layout.py -q` (53 passed); full pytest: 182 passed, 4 unrelated failures (3 topic-bank assertions, 1 live Gemini 429).

@@ -423,6 +423,7 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("source.domain", app_js)
         self.assertIn("new URL(url).hostname", app_js)
         self.assertIn("noticeText", app_js)
+        self.assertIn("source.quotes", app_js)
         self.assertIn("claimUrlsAt", app_js)
         self.assertIn("Chưa có nguồn", app_js)
         self.assertNotIn("${s.url}", app_js)
@@ -455,7 +456,7 @@ class TestUILayout(unittest.TestCase):
         self.assertIn("loadStyleReferences", topics_js)
         self.assertIn("renderRetentionResult", app_js)
         self.assertIn("core.js?v=2", app_js)
-        self.assertIn("gemini_assistant.js?v=3", app_js)
+        self.assertIn("gemini_assistant.js?v=4", app_js)
         # Default auto preview prioritizes full script unless selection exists
         preview_fn = app_js.split("async function handleAudioPreview")[1].split("if (!targetText)")[0]
         self.assertIn('scopeTag = "Toàn bài"', preview_fn)

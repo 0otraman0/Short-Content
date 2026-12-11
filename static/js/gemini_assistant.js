@@ -219,7 +219,10 @@ function renderRetentionResult(data) {
     if (data.auto_researched) DOM.retentionFacts.value = (data.facts_used || []).join('\n');
     const sources = document.getElementById('retention-sources');
     sources.innerHTML = (data.sources || []).map((source) => `
-        <div><a href="${escapeHtml(source.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a></div>
+        <div>
+            <a href="${escapeHtml(source.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a>
+            <ul>${(source.quotes || []).map((quote) => `<li>${escapeHtml(quote)}</li>`).join('')}</ul>
+        </div>
     `).join('');
 
     DOM.retentionResult.value = data.script || '';
